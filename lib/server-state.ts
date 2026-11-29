@@ -2,10 +2,8 @@ import { auth } from "../auth";
 import { prisma } from "./prisma";
 
 const plannerKey = "focus-planner-state-v1";
-const diaryKey = "diary-v1";
 const notesKey = "simple-notes-v1";
 const roadmap2Key = "roadmap-2-v1";
-const visionKey = "vision-v1";
 const wantsKey = "wants-v1";
 const shoppingListKey = "shopping-list-v1";
 const fixedCostsKey = "fixed-costs-v1";
@@ -29,17 +27,6 @@ export async function getPlannerState() {
 
   const state = await prisma.appState.findUnique({
     where: { key: getScopedKey(userId, plannerKey) },
-  });
-
-  return state ? JSON.parse(state.value) : null;
-}
-
-export async function getDiaryState() {
-  const userId = await getUserId();
-  if (!userId) return null;
-
-  const state = await prisma.appState.findUnique({
-    where: { key: getScopedKey(userId, diaryKey) },
   });
 
   return state ? JSON.parse(state.value) : null;
@@ -81,15 +68,6 @@ export async function getRoadmap2State() {
     where: { key: getScopedKey(userId, roadmap2Key) },
   });
 
-  return state ? JSON.parse(state.value) : null;
-}
-
-export async function getVisionState() {
-  const userId = await getUserId();
-  if (!userId) return null;
-  const state = await prisma.appState.findUnique({
-    where: { key: getScopedKey(userId, visionKey) },
-  });
   return state ? JSON.parse(state.value) : null;
 }
 

@@ -16,8 +16,7 @@ type PeriodOffsets = Record<GoalKey, number>;
 type HomeTab =
   | "today"
   | "tasks"
-  | "roadmap"
-  | "habits";
+  | "roadmap";
 type ScheduledInboxBucket = "today" | "week" | "month";
 type RoadmapScheduledTask = { id: string; title: string; scheduledDate: string; scheduledTime?: string; parentTitle?: string };
 
@@ -514,7 +513,7 @@ function getRemainingDaysInMonth(date: Date, fromFirstDay = false) {
 function getWeekStartDate(offset = 0) {
   const today = new Date();
   const day = today.getDay();
-  const distanceFromMonday = day === 0 ? 1 : 1 - day;
+  const distanceFromMonday = day === 0 ? -6 : 1 - day;
   const monday = new Date(today);
   monday.setHours(0, 0, 0, 0);
   monday.setDate(today.getDate() + distanceFromMonday + offset * 7);
@@ -1068,19 +1067,17 @@ export default function HomeClient({
     { key: "today", label: "今日" },
     { key: "roadmap", label: "ロードマップ" },
     { key: "tasks", label: "タスク" },
-    { key: "habits", label: "習慣" },
   ];
   const showTodayTab = selectedHomeTab === "today";
   const showTasksTab = selectedHomeTab === "tasks";
   const showRoadmapTab = selectedHomeTab === "roadmap";
-  const showHabitsTab = selectedHomeTab === "habits";
 
   useEffect(() => {
     try {
       const storedTab = window.localStorage.getItem(homeTabStorageKey);
       if (
         storedTab === "today" ||
-        storedTab === "tasks" || storedTab === "roadmap" || storedTab === "habits"
+        storedTab === "tasks" || storedTab === "roadmap"
       ) {
         setSelectedHomeTab(storedTab);
       } else if (storedTab === "inbox" || storedTab === "recurring") {
@@ -2766,7 +2763,6 @@ export default function HomeClient({
             </section>
           )}
           {showRoadmapTab && <AnnualRoadmapClient initialValue={annualRoadmapValue} birthday={planner.birthday} onStateChange={setAnnualRoadmapValue} />}
-          {showHabitsTab && <AnnualRoadmapClient initialValue={annualRoadmapValue} birthday={planner.birthday} onStateChange={setAnnualRoadmapValue} view="habits" />}
 
         </section>
       </section>
