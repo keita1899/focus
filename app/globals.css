@@ -165,7 +165,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDailyReportForm { display: grid; gap: 14px; }
 .studyDailyReportSimple { border: 0; background: none; padding: 0; box-shadow: none; }
 .studyDailyReportSimple > label { display: grid; gap: 6px; color: var(--muted); font-size: .84rem; font-weight: 900; }
-.studyReportDateTimeRow { display: grid; grid-template-columns: minmax(180px, 1fr) 120px; gap: 12px; }
+.studyReportDateTimeRow { display: grid; grid-template-columns: 170px 120px; gap: 12px; justify-content: start; }
 .studyReportDateTimeRow > label { display: grid; gap: 6px; color: var(--muted); font-size: .84rem; font-weight: 900; }
 .studyDailyReportSimple input, .studyDailyReportSimple textarea { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); padding: 9px 10px; }
 .studyDailyReportSimple textarea { min-height: 70px; overflow-y: hidden; resize: none; line-height: 1.65; }
@@ -747,7 +747,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .navLink {
   padding: 0 12px;
 }
-.navLink.active { border-color: var(--accent); background: var(--accent); color: white; }
+.navLink.active, .settingsLink.active { border-color: var(--accent); background: var(--accent); color: white; }
 .studyNavLink { border-color: #c9d5f0; background: #eef2fb; color: #3159a7; }
 
 .userBadge {
@@ -1506,6 +1506,8 @@ h2 {
 .visionExamDisplay strong { color: var(--accent-strong); font-size: .78rem; }
 .studyMasterSettings .masterRow button { width: 38px; overflow: hidden; padding: 0; font-size: 0; }
 .studyMasterSettings .masterRow button::before { content: "×"; font-size: 1.05rem; }
+.studyMasterSettings .masterRow > button { opacity: 0; pointer-events: none; transition: opacity .15s ease; }
+.studyMasterSettings .masterRow:hover > button, .studyMasterSettings .masterRow:focus-within > button { opacity: 1; pointer-events: auto; }
 .studyReportDoubtItem { display: grid !important; gap: 7px; }
 .studyReportDoubtItem textarea { width: 100%; }
 .studyReportDoubtItem label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .8rem; font-weight: 900; }

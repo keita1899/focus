@@ -17,6 +17,7 @@ export default function AppHeader() {
   const pathname = usePathname();
   const [todayLabel, setTodayLabel] = useState(() => getTodayLabel());
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const [isStudySettingsOpen, setIsStudySettingsOpen] = useState(false);
   const isActivePath = (href: string) => href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   useEffect(() => {
@@ -41,7 +42,7 @@ export default function AppHeader() {
 
   return (
     <header className="topbar">
-      {pathname === "/study" ? <div className="studyModeHeader"><a className="navLink homeNavLink active" href="/study" aria-label="日報ホーム" title="日報ホーム"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3.5 10 8.5-7 8.5 7v9.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M9.5 21v-6h5v6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg></a><button className="settingsLink studySettingsButton" type="button" aria-label="設定" title="設定" onClick={() => window.dispatchEvent(new CustomEvent("open-study-settings"))}>⚙</button><a className="navLink studyNormalLink" href="/">通常</a></div> : <>
+      {pathname === "/study" ? <div className="studyModeHeader"><a className={`navLink homeNavLink${isStudySettingsOpen ? "" : " active"}`} href="/study" aria-label="日報ホーム" title="日報ホーム"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3.5 10 8.5-7 8.5 7v9.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M9.5 21v-6h5v6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg></a><button className={`settingsLink studySettingsButton${isStudySettingsOpen ? " active" : ""}`} type="button" aria-label="設定" title="設定" onClick={() => { setIsStudySettingsOpen(true); window.dispatchEvent(new CustomEvent("open-study-settings")); }}>⚙</button><a className="navLink studyNormalLink" href="/">通常</a></div> : <>
       <div className="headerDateBlock">
         <time className="todayLabel" dateTime={todayLabel}>
           {todayLabel}
@@ -63,7 +64,7 @@ export default function AppHeader() {
           </a>
         </nav>
         <div className="accountMenu">
-          <button className="settingsLink" type="button" aria-label="アカウントメニュー" aria-expanded={isAccountMenuOpen} onClick={() => setIsAccountMenuOpen((current) => !current)}>⚙</button>
+          <button className={`settingsLink${isActivePath("/settings") ? " active" : ""}`} type="button" aria-label="アカウントメニュー" aria-expanded={isAccountMenuOpen} onClick={() => setIsAccountMenuOpen((current) => !current)}>⚙</button>
           {isAccountMenuOpen && <div className="accountMenuPopup">
             <span>{session?.user?.name || session?.user?.email || "ログイン中"}</span>
             <a href="/settings" onClick={() => setIsAccountMenuOpen(false)}>設定</a>

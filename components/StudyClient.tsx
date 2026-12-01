@@ -495,7 +495,6 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
               <DynamicReportFields label="復習" values={reportReviewItems} onChange={(values) => { setReportReviewItems(values); setReportSaved(false); }} />
               <DynamicDoubtFields values={reportDoubtItems} onChange={(values) => { setReportDoubtItems(values); setReportSaved(false); }} />
               <DynamicReportFields label="間違えた問題" values={reportMistakeItems} onChange={(values) => { setReportMistakeItems(values); setReportSaved(false); }} />
-              <label>メモ<textarea value={reportMemo} onChange={(event) => { setReportMemo(event.currentTarget.value); setReportSaved(false); }} onInput={(event) => resizeTextarea(event.currentTarget)} ref={(node) => { if (node) resizeTextarea(node); }} /></label>
               <div className="studyReportSaveActions">{reportSaved && <span className="studyReportSavedStatus">保存しました</span>}<button className="studyReportSaveButton" type="submit">保存</button></div>
             </form>
           </section>
