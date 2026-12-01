@@ -132,7 +132,7 @@ function TaskSchedulePicker({ task, isOpen, onOpenChange, onChange }: { task: Ro
     onOpenChange(false);
   };
 
-  return <>{task.scheduledDate && <h4 className="annualRoadmapDateHeading">{formatDateHeading(task.scheduledDate)}</h4>}<div className="roadmapSchedulePicker" ref={pickerRef}>
+  return <>{task.scheduledDate && <h4 className="annualRoadmapDateHeading" data-roadmap-date-heading={task.scheduledDate}>{formatDateHeading(task.scheduledDate)}</h4>}<div className="roadmapSchedulePicker" ref={pickerRef}>
     <button className={`roadmapScheduleTrigger${isPastSchedule(task.scheduledDate) ? " isOverdue" : isTodaySchedule(task.scheduledDate) ? " isToday" : ""}`} type="button" aria-label={`${task.title || "タスク"}の予定を設定`} aria-expanded={isOpen} onClick={() => onOpenChange(!isOpen)}>
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /></svg>
       {task.scheduledDate && <span>{formatScheduleLabel(task.scheduledDate, task.scheduledTime)}</span>}
@@ -188,6 +188,17 @@ export default function AnnualRoadmapClient({ initialValue, birthday = "", onSta
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [openTaskFormKey]);
+
+  useEffect(() => {
+    document.querySelectorAll<HTMLElement>(".annualRoadmapTaskGroup").forEach((group) => {
+      const displayedDates = new Set<string>();
+      group.querySelectorAll<HTMLElement>("[data-roadmap-date-heading]").forEach((heading) => {
+        const scheduledDate = heading.dataset.roadmapDateHeading || "";
+        heading.hidden = displayedDates.has(scheduledDate);
+        displayedDates.add(scheduledDate);
+      });
+    });
+  }, [roadmap, selectedYear, openMonths]);
 
   function enqueue(value: string) {
     if (pendingRef.current === value) return;
