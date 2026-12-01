@@ -16,7 +16,9 @@ type Doubt = { id: string; text: string; answer: string; resolved: boolean; crea
 type StudyMaterial = { id: string; name: string; subject: string };
 type UnderstandingLevel = { id: string; level: number; name: string; description: string };
 type ReportDoubt = { question: string; answer: string; resolved: boolean };
-type DailyReport = { date: string; learned: string; minutes: number; hours: number; reviewItems: string[]; doubtItems: ReportDoubt[]; mistakeItems: string[]; memo: string };
+type ReportLearned = { subject: string; text: string };
+type ReportMistake = { question: string; answer: string };
+type DailyReport = { date: string; learned: string; learnedItems: ReportLearned[]; minutes: number; hours: number; reviewItems: string[]; doubtItems: ReportDoubt[]; mistakeItems: ReportMistake[]; memo: string };
 type State = { intervals: number[]; categories: string[]; subjects: string[]; materials: StudyMaterial[]; understandingLevels: UnderstandingLevel[]; cards: Card[]; doubts: Doubt[]; reports: DailyReport[] };
 type SortOrder = "newest" | "oldest";
 type LevelFilter = "all" | "0" | "1" | "2";
@@ -100,6 +102,14 @@ function DynamicDoubtFields({ values, onChange }: { values: ReportDoubt[]; onCha
   return <fieldset className="studyDynamicReportFields studyReportDoubtFields"><legend>疑問点</legend>{values.map((value, index) => <div className="studyReportDoubtItem" key={index}><textarea aria-label={`疑問点 ${index + 1}`} placeholder="Q. 疑問点" value={value.question} onChange={(event) => onChange(values.map((item, itemIndex) => itemIndex === index ? { ...item, question: event.currentTarget.value } : item))} /><textarea aria-label={`疑問点 ${index + 1}の答え`} placeholder="A. 答え" value={value.answer} onChange={(event) => onChange(values.map((item, itemIndex) => itemIndex === index ? { ...item, answer: event.currentTarget.value } : item))} /><label><input type="checkbox" checked={value.resolved} onChange={(event) => onChange(values.map((item, itemIndex) => itemIndex === index ? { ...item, resolved: event.currentTarget.checked } : item))} />解決済み</label>{values.length > 1 && <button type="button" onClick={() => onChange(values.filter((_, itemIndex) => itemIndex !== index))} aria-label={`疑問点 ${index + 1}を削除`}>×</button>}</div>)}<button type="button" onClick={() => onChange([...values, { question: "", answer: "", resolved: false }])}>＋ 追加</button></fieldset>;
 }
 
+function DynamicLearnedFields({ subjects, values, onChange }: { subjects: string[]; values: ReportLearned[]; onChange: (values: ReportLearned[]) => void }) {
+  return <fieldset className="studyDynamicReportFields studyReportLearnedFields"><legend>学んだこと</legend>{values.map((value, index) => <div className="studyReportPairedItem" key={index}><select aria-label={`学んだこと ${index + 1}の科目`} value={value.subject} onChange={(event) => onChange(values.map((item, itemIndex) => itemIndex === index ? { ...item, subject: event.currentTarget.value } : item))}><option value="">科目を選択</option>{subjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}</select><textarea aria-label={`学んだこと ${index + 1}`} value={value.text} onChange={(event) => onChange(values.map((item, itemIndex) => itemIndex === index ? { ...item, text: event.currentTarget.value } : item))} onInput={(event) => resizeTextarea(event.currentTarget)} ref={(node) => { if (node) resizeTextarea(node); }} />{values.length > 1 && <button type="button" onClick={() => onChange(values.filter((_, itemIndex) => itemIndex !== index))} aria-label={`学んだこと ${index + 1}を削除`}>×</button>}</div>)}<button type="button" onClick={() => onChange([...values, { subject: "", text: "" }])}>＋ 追加</button></fieldset>;
+}
+
+function DynamicMistakeFields({ values, onChange }: { values: ReportMistake[]; onChange: (values: ReportMistake[]) => void }) {
+  return <fieldset className="studyDynamicReportFields studyReportMistakeFields"><legend>間違えた問題</legend>{values.map((value, index) => <div className="studyReportPairedItem" key={index}><textarea aria-label={`間違えた問題 ${index + 1}`} placeholder="問題" value={value.question} onChange={(event) => onChange(values.map((item, itemIndex) => itemIndex === index ? { ...item, question: event.currentTarget.value } : item))} onInput={(event) => resizeTextarea(event.currentTarget)} /><textarea aria-label={`間違えた問題 ${index + 1}の答え`} placeholder="答え" value={value.answer} onChange={(event) => onChange(values.map((item, itemIndex) => itemIndex === index ? { ...item, answer: event.currentTarget.value } : item))} onInput={(event) => resizeTextarea(event.currentTarget)} />{values.length > 1 && <button type="button" onClick={() => onChange(values.filter((_, itemIndex) => itemIndex !== index))} aria-label={`間違えた問題 ${index + 1}を削除`}>×</button>}</div>)}<button type="button" onClick={() => onChange([...values, { question: "", answer: "" }])}>＋ 追加</button></fieldset>;
+}
+
 function StudyMasterSettings({ state, update: commit }: { state: State; update: (value: State) => void }) {
   const update = (updater: (current: State) => State) => commit(updater(state));
   const [selectedSubject, setSelectedSubject] = useState(() => state.subjects[0] || "");
@@ -165,11 +175,12 @@ function normalize(value: unknown): State {
     return {
       date: item.date.slice(0, 10),
       learned: typeof item.learned === "string" ? item.learned : "",
+      learnedItems: Array.isArray(item.learnedItems) ? item.learnedItems.map((value) => value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", text: typeof value.text === "string" ? value.text : "" } : { subject: "", text: "" }) : [{ subject: "", text: typeof item.learned === "string" ? item.learned : "" }],
       minutes: legacyMinutes,
       hours: Math.round(typeof item.hours === "number" && Number.isFinite(item.hours) ? Math.max(0, item.hours) : legacyMinutes / 60),
       reviewItems: Array.isArray(item.reviewItems) ? item.reviewItems.filter((value): value is string => typeof value === "string") : [""],
       doubtItems: Array.isArray(item.doubtItems) ? item.doubtItems.map((value) => typeof value === "string" ? { question: value, answer: "", resolved: false } : value && typeof value === "object" ? { question: typeof value.question === "string" ? value.question : "", answer: typeof value.answer === "string" ? value.answer : "", resolved: Boolean(value.resolved) } : { question: "", answer: "", resolved: false }) : [{ question: "", answer: "", resolved: false }],
-      mistakeItems: Array.isArray(item.mistakeItems) ? item.mistakeItems.filter((value): value is string => typeof value === "string") : [""],
+      mistakeItems: Array.isArray(item.mistakeItems) ? item.mistakeItems.map((value) => typeof value === "string" ? { question: value, answer: "" } : value && typeof value === "object" ? { question: typeof value.question === "string" ? value.question : "", answer: typeof value.answer === "string" ? value.answer : "" } : { question: "", answer: "" }) : [{ question: "", answer: "" }],
       memo: typeof item.memo === "string" ? item.memo : "",
     };
   }) : [];
@@ -195,10 +206,11 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
   const [reportDate, setReportDate] = useState(date());
   const initialSelectedReport = state.reports.find((report) => report.date === reportDate);
   const [reportLearned, setReportLearned] = useState(() => initialSelectedReport?.learned || "");
+  const [reportLearnedItems, setReportLearnedItems] = useState<ReportLearned[]>(() => initialSelectedReport?.learnedItems?.length ? initialSelectedReport.learnedItems : [{ subject: "", text: "" }]);
   const [reportHours, setReportHours] = useState(() => initialSelectedReport?.hours ? String(initialSelectedReport.hours) : "");
   const [reportReviewItems, setReportReviewItems] = useState(() => initialSelectedReport?.reviewItems?.length ? initialSelectedReport.reviewItems : [""]);
   const [reportDoubtItems, setReportDoubtItems] = useState<ReportDoubt[]>(() => initialSelectedReport?.doubtItems?.length ? initialSelectedReport.doubtItems : [{ question: "", answer: "", resolved: false }]);
-  const [reportMistakeItems, setReportMistakeItems] = useState(() => initialSelectedReport?.mistakeItems?.length ? initialSelectedReport.mistakeItems : [""]);
+  const [reportMistakeItems, setReportMistakeItems] = useState<ReportMistake[]>(() => initialSelectedReport?.mistakeItems?.length ? initialSelectedReport.mistakeItems : [{ question: "", answer: "" }]);
   const [reportMemo, setReportMemo] = useState(() => initialSelectedReport?.memo || "");
   const [reportViewMode, setReportViewMode] = useState<ReportViewMode>("split");
   const [reportSaved, setReportSaved] = useState(false);
@@ -261,10 +273,11 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
     setReportDate(nextDate);
     const nextReport = state.reports.find((report) => report.date === nextDate);
     setReportLearned(nextReport?.learned || "");
+    setReportLearnedItems(nextReport?.learnedItems?.length ? nextReport.learnedItems : [{ subject: "", text: nextReport?.learned || "" }]);
     setReportHours(nextReport?.hours ? String(nextReport.hours) : "");
     setReportReviewItems(nextReport?.reviewItems?.length ? nextReport.reviewItems : [""]);
     setReportDoubtItems(nextReport?.doubtItems?.length ? nextReport.doubtItems : [{ question: "", answer: "", resolved: false }]);
-    setReportMistakeItems(nextReport?.mistakeItems?.length ? nextReport.mistakeItems : [""]);
+    setReportMistakeItems(nextReport?.mistakeItems?.length ? nextReport.mistakeItems : [{ question: "", answer: "" }]);
     setReportMemo(nextReport?.memo || "");
     setReportSaved(false);
   };
@@ -458,7 +471,7 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
   const saveReport = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const hours = Math.max(0, Math.round(Number(reportHours) || 0));
-    const report: DailyReport = { date: reportDate, learned: reportLearned.trim(), minutes: hours * 60, hours, reviewItems: reportReviewItems, doubtItems: reportDoubtItems, mistakeItems: reportMistakeItems, memo: reportMemo };
+    const report: DailyReport = { date: reportDate, learned: reportLearnedItems.map((item) => [item.subject, item.text].filter(Boolean).join("：")).filter(Boolean).join("\n"), learnedItems: reportLearnedItems, minutes: hours * 60, hours, reviewItems: reportReviewItems, doubtItems: reportDoubtItems, mistakeItems: reportMistakeItems, memo: reportMemo };
     setState((current) => ({ ...current, reports: [...current.reports.filter((item) => item.date !== reportDate), report] }));
     setReportSaved(true);
   };
@@ -491,10 +504,10 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
                 <label>日付<input type="date" value={reportDate} onChange={(event) => handleReportDateChange(event.currentTarget.value)} /></label>
                 <label className="studyHoursLabel">勉強時間（時間）<input type="number" min="0" step="1" value={reportHours} onChange={(event) => { setReportHours(event.currentTarget.value); setReportSaved(false); }} placeholder="例：2" /></label>
               </div>
-              <label>学んだこと<textarea value={reportLearned} onChange={(event) => { setReportLearned(event.currentTarget.value); setReportSaved(false); }} onInput={(event) => resizeTextarea(event.currentTarget)} ref={(node) => { if (node) resizeTextarea(node); }} /></label>
+              <DynamicLearnedFields subjects={state.subjects} values={reportLearnedItems} onChange={(values) => { setReportLearnedItems(values); setReportSaved(false); }} />
               <DynamicReportFields label="復習" values={reportReviewItems} onChange={(values) => { setReportReviewItems(values); setReportSaved(false); }} />
               <DynamicDoubtFields values={reportDoubtItems} onChange={(values) => { setReportDoubtItems(values); setReportSaved(false); }} />
-              <DynamicReportFields label="間違えた問題" values={reportMistakeItems} onChange={(values) => { setReportMistakeItems(values); setReportSaved(false); }} />
+              <DynamicMistakeFields values={reportMistakeItems} onChange={(values) => { setReportMistakeItems(values); setReportSaved(false); }} />
               <div className="studyReportSaveActions">{reportSaved && <span className="studyReportSavedStatus">保存しました</span>}<button className="studyReportSaveButton" type="submit">保存</button></div>
             </form>
           </section>
