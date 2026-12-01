@@ -41,7 +41,7 @@ export default function AppHeader() {
 
   return (
     <header className="topbar">
-      {pathname === "/study" ? <div className="studyModeHeader"><a className="navLink homeNavLink active" href="/study" aria-label="日報ホーム" title="日報ホーム"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3.5 10 8.5-7 8.5 7v9.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M9.5 21v-6h5v6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg></a><a className="navLink studyNormalLink" href="/">通常</a><button className="settingsLink studySettingsButton" type="button" aria-label="設定" title="設定" onClick={() => window.dispatchEvent(new CustomEvent("open-study-settings"))}>⚙</button></div> : <>
+      {pathname === "/study" ? <div className="studyModeHeader"><a className="navLink homeNavLink active" href="/study" aria-label="日報ホーム" title="日報ホーム"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3.5 10 8.5-7 8.5 7v9.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M9.5 21v-6h5v6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg></a><button className="settingsLink studySettingsButton" type="button" aria-label="設定" title="設定" onClick={() => window.dispatchEvent(new CustomEvent("open-study-settings"))}>⚙</button><a className="navLink studyNormalLink" href="/">通常</a></div> : <>
       <div className="headerDateBlock">
         <time className="todayLabel" dateTime={todayLabel}>
           {todayLabel}
@@ -61,9 +61,6 @@ export default function AppHeader() {
           <a className={`navLink${isActivePath("/travel") ? " active" : ""}`} href="/travel">
             旅行
           </a>
-          <a className="navLink studyNavLink" href="/study">
-            学習
-          </a>
         </nav>
         <div className="accountMenu">
           <button className="settingsLink" type="button" aria-label="アカウントメニュー" aria-expanded={isAccountMenuOpen} onClick={() => setIsAccountMenuOpen((current) => !current)}>⚙</button>
@@ -73,6 +70,7 @@ export default function AppHeader() {
             <SignOutButton />
           </div>}
         </div>
+        <a className="navLink studyNavLink" href="/study">学習</a>
       </div>
       </>}
     </header>

@@ -163,7 +163,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDailyHeading label { display: grid; gap: 5px; color: var(--muted); font-size: .78rem; font-weight: 900; }
 .studyDailyHeading input { min-height: 38px; border: 1px solid var(--line); border-radius: 7px; background: white; padding: 0 9px; color: var(--ink); font: inherit; font-weight: 800; }
 .studyDailyReportForm { display: grid; gap: 14px; }
-.studyDailyReportSimple { border: 0; background: transparent; padding: 0; box-shadow: none; }
+.studyDailyReportSimple { border: 0; background: none; padding: 0; box-shadow: none; }
 .studyDailyReportSimple > label { display: grid; gap: 6px; color: var(--muted); font-size: .84rem; font-weight: 900; }
 .studyReportDateTimeRow { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(150px, 220px); gap: 12px; }
 .studyReportDateTimeRow > label { display: grid; gap: 6px; color: var(--muted); font-size: .84rem; font-weight: 900; }
@@ -209,6 +209,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDailyItemActions button.delete { width: 28px; border: 0; background: #fff1ef; color: var(--danger); padding: 0; font-size: 1rem; }
 .studyLayout { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; }
 .studyDailyShell .studyLayout { grid-template-columns: minmax(0, 1fr); }
+.studyShell.studyDailyShell { width: min(100% - 32px, 760px); }
 .studySidebar { display: flex; flex-direction: column; gap: 14px; min-height: 360px; border-right: 1px solid #d8e1fa; padding-right: 14px; }
 .studyNavList { display: grid; gap: 4px; }
 .studySidebarCategories { display: flex; flex-direction: column; gap: 12px; flex: 1; border-top: 1px solid #d8e1fa; padding-top: 12px; }
@@ -1419,6 +1420,7 @@ h2 {
 }
 .todayTaskLayout.isSingleColumn { grid-template-columns: minmax(0, 1fr); }
 .todayTaskLayout.isSingleColumn .todayTaskTodaySection { justify-self: center; width: min(100%, 640px); }
+.todayTaskTodaySection > .sectionHeader { margin: -16px -16px 2px; border-radius: 6px 6px 0 0; background: var(--surface-strong); padding: 10px 16px; }
 
 .todayTaskTodaySection .scheduledInboxTask { grid-template-columns: 24px minmax(0, 1fr) auto; grid-template-rows: auto; gap: 12px; min-height: 42px; border: 0; border-bottom: 1px solid #edf0ed; border-radius: 0; background: transparent; padding: 9px 0; box-shadow: none; }
 .todayTaskTodaySection .scheduledInboxTask > .checkButton { grid-column: 1; grid-row: 1; width: 20px; height: 20px; min-height: 20px; border: 1.5px solid #9daf9f; background: white; color: transparent; font-size: 0; }
@@ -1439,6 +1441,39 @@ h2 {
 
 .todayTaskFullWidth {
   width: 100%;
+}
+
+.habitPanel { display: grid; gap: 16px; }
+.habitHeader { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.habitMonthSwitcher { display: flex; align-items: center; gap: 12px; }
+.habitMonthSwitcher h2 { min-width: 130px; margin: 0; color: var(--accent-strong); font-size: 1.1rem; text-align: center; }
+.habitMonthSwitcher button, .habitPrintButton { min-height: 34px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--accent-strong); padding: 0 12px; font-weight: 900; }
+.habitAddForm { display: grid; grid-template-columns: minmax(0, 320px) auto; justify-content: start; gap: 8px; }
+.habitAddForm input { min-height: 38px; border: 1px solid var(--line); border-radius: 7px; background: white; padding: 0 10px; }
+.habitAddForm button { border: 0; border-radius: 7px; background: var(--accent); color: white; padding: 0 14px; font-weight: 900; }
+.habitTableScroll { overflow-x: auto; }
+.habitTable { width: 100%; min-width: 980px; border-collapse: collapse; background: white; table-layout: fixed; }
+.habitTable th, .habitTable td { height: 36px; border: 1px solid var(--line); padding: 2px; text-align: center; }
+.habitTable thead th { width: 28px; background: var(--surface-strong); color: var(--muted); font-size: .72rem; }
+.habitTable thead th:first-child { width: 190px; text-align: left; padding-left: 10px; }
+.habitTable tbody th { position: relative; height: 36px; padding: 0 34px 0 8px; text-align: left; }
+.habitTable tbody th span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.habitTable tbody th button { visibility: hidden; position: absolute; top: 6px; right: 6px; border: 0; background: transparent; color: var(--danger); }
+.habitTable tbody tr:hover th button, .habitTable tbody th:focus-within button { visibility: visible; }
+.habitTable td > button { display: grid; place-items: center; width: 100%; height: 100%; border: 0; border-radius: 4px; background: transparent; color: white; font-weight: 900; }
+.habitTable td > button:not(:disabled):hover { background: #e1f0e6; }
+.habitTable td > button.checked { background: var(--accent); }
+.habitTable td > button:disabled { background: #f1f2f1; cursor: not-allowed; }
+.habitEmpty { color: var(--muted); padding: 18px !important; }
+
+@media print {
+  body * { visibility: hidden; }
+  .habitPanel, .habitPanel * { visibility: visible; }
+  .habitPanel { position: absolute; inset: 0; width: 100%; }
+  .habitPrintButton, .habitAddForm, .habitTable tbody th button, .topbar { display: none !important; }
+  .habitTableScroll { overflow: visible; }
+  .habitTable { min-width: 0; font-size: 9px; }
+  .habitTable thead th:first-child { width: 120px; }
 }
 
 .todayRecurringStack {

@@ -16,6 +16,7 @@ type PeriodOffsets = Record<GoalKey, number>;
 type HomeTab =
   | "today"
   | "tasks"
+  | "habits"
   | "roadmap";
 type ScheduledInboxBucket = "today" | "week" | "month";
 type RoadmapTaskKind = "mustDo" | "chores" | "other";
@@ -84,6 +85,8 @@ type MonthlyTask = {
   completedMonths: string[];
 };
 
+type Habit = { id: string; title: string; completedDates: string[] };
+
 type AchievementTask = {
   id: string;
   title: string;
@@ -108,6 +111,7 @@ type PlannerState = {
   dailyPatternByWeekday: Record<number, DailyPattern>;
   weeklyTasks: WeeklyTask[];
   monthlyTasks: MonthlyTask[];
+  habits: Habit[];
 };
 
 type StoredPlannerState = Partial<PlannerState>;
@@ -215,6 +219,7 @@ const initialState: PlannerState = {
   dailyPatternByWeekday: defaultDailyPatternByWeekday,
   weeklyTasks: [],
   monthlyTasks: [],
+  habits: [],
 };
 
 function getAchievementYearLabel(offset: number) {
@@ -723,6 +728,7 @@ function normalizePlanner(value: StoredPlannerState): PlannerState {
     dailyPatternByWeekday?: Partial<Record<number, DailyPattern>>;
     weeklyTasks?: WeeklyTask[];
     monthlyTasks?: MonthlyTask[];
+    habits?: Habit[];
     inboxTasks?: PriorityTask[];
   };
   const rawAchievementTasks = Array.isArray(legacyValue.achievementTasks)
@@ -742,6 +748,7 @@ function normalizePlanner(value: StoredPlannerState): PlannerState {
   const rawMonthlyTasks = Array.isArray(legacyValue.monthlyTasks)
     ? legacyValue.monthlyTasks
     : initialState.monthlyTasks;
+  const rawHabits = Array.isArray(legacyValue.habits) ? legacyValue.habits : initialState.habits;
   const fallbackWeekday = new Date().getDay();
   const fallbackMonthDay = new Date().getDate();
   const currentPeriodInfo = getPeriodInfo({ year: 0, month: 0, week: 0 });
@@ -928,6 +935,11 @@ function normalizePlanner(value: StoredPlannerState): PlannerState {
         completedMonths,
       };
     }),
+    habits: rawHabits.map((habit, index) => ({
+      id: typeof habit.id === "string" ? habit.id : `habit-${index + 1}`,
+      title: typeof habit.title === "string" ? habit.title : "",
+      completedDates: Array.isArray(habit.completedDates) ? habit.completedDates.filter((value): value is string => typeof value === "string") : [],
+    })),
   };
 }
 
@@ -1022,6 +1034,8 @@ export default function HomeClient({
   );
   const [selectedHomeTab, setSelectedHomeTab] =
     useState<HomeTab>("today");
+  const [habitMonthOffset, setHabitMonthOffset] = useState(0);
+  const [newHabitTitle, setNewHabitTitle] = useState("");
   const [todayWeekOffset, setTodayWeekOffset] = useState(0);
   const [periodOffsets, setPeriodOffsets] = useState<PeriodOffsets>({
     year: 0,
@@ -1036,6 +1050,10 @@ export default function HomeClient({
   const currentMonthKey = getCurrentMonthKey();
   const todayWeekKey = formatDateKey(getWeekStartDate(todayWeekOffset));
   const todayWeekLabel = getWeekRangeLabel(todayWeekOffset);
+  const habitNow = new Date();
+  const habitMonth = new Date(habitNow.getFullYear(), habitNow.getMonth() + habitMonthOffset, 1);
+  const habitMonthDays = new Date(habitMonth.getFullYear(), habitMonth.getMonth() + 1, 0).getDate();
+  const habitMonthLabel = `${habitMonth.getFullYear()}年${habitMonth.getMonth() + 1}月`;
   const dailyTaskGroupsByTime = useMemo(
     () => [...planner.dailyTaskGroups].sort((first, second) => first.startTime.localeCompare(second.startTime)),
     [planner.dailyTaskGroups],
@@ -1099,9 +1117,11 @@ export default function HomeClient({
     { key: "today", label: "今日" },
     { key: "roadmap", label: "ロードマップ" },
     { key: "tasks", label: "タスク" },
+    { key: "habits", label: "習慣" },
   ];
   const showTodayTab = selectedHomeTab === "today";
   const showTasksTab = selectedHomeTab === "tasks";
+  const showHabitsTab = selectedHomeTab === "habits";
   const showRoadmapTab = selectedHomeTab === "roadmap";
 
   useEffect(() => {
@@ -1109,7 +1129,7 @@ export default function HomeClient({
       const storedTab = window.localStorage.getItem(homeTabStorageKey);
       if (
         storedTab === "today" ||
-        storedTab === "tasks" || storedTab === "roadmap"
+        storedTab === "tasks" || storedTab === "habits" || storedTab === "roadmap"
       ) {
         setSelectedHomeTab(storedTab);
       } else if (storedTab === "inbox" || storedTab === "recurring") {
@@ -1824,6 +1844,28 @@ export default function HomeClient({
       ],
     }));
     setNewMonthlyTaskTitle("");
+  }
+
+  function addHabit() {
+    const title = newHabitTitle.trim();
+    if (!title) return;
+    setPlanner((current) => ({ ...current, habits: [...current.habits, { id: createId("habit"), title, completedDates: [] }] }));
+    setNewHabitTitle("");
+  }
+
+  function toggleHabit(habitId: string, dateKey: string) {
+    if (dateKey > todayKey) return;
+    setPlanner((current) => ({
+      ...current,
+      habits: current.habits.map((habit) => habit.id === habitId ? {
+        ...habit,
+        completedDates: habit.completedDates.includes(dateKey) ? habit.completedDates.filter((value) => value !== dateKey) : [...habit.completedDates, dateKey],
+      } : habit),
+    }));
+  }
+
+  function removeHabit(id: string) {
+    setPlanner((current) => ({ ...current, habits: current.habits.filter((habit) => habit.id !== id) }));
   }
 
   function updateDailyTaskGroupTheme(groupKey: DailyGroupKey, theme: string) {
@@ -2851,6 +2893,19 @@ export default function HomeClient({
                     </div>
                   </section>
                 </div>
+              </div>
+            </section>
+          )}
+          {showHabitsTab && (
+            <section className="homeTabPanel habitPanel" aria-label="習慣チェック表">
+              <header className="habitHeader">
+                <div className="habitMonthSwitcher"><button type="button" onClick={() => setHabitMonthOffset((value) => value - 1)} aria-label="前の月">&lt;</button><h2>{habitMonthLabel}</h2><button type="button" onClick={() => setHabitMonthOffset((value) => value + 1)} aria-label="次の月">&gt;</button></div>
+                <button className="habitPrintButton" type="button" onClick={() => window.print()}>印刷</button>
+              </header>
+              <form className="habitAddForm" onSubmit={(event) => { event.preventDefault(); addHabit(); }}><input value={newHabitTitle} onChange={(event) => setNewHabitTitle(event.currentTarget.value)} placeholder="習慣名" aria-label="習慣名" /><button type="submit">追加</button></form>
+              <div className="habitTableScroll">
+                <table className="habitTable"><thead><tr><th>習慣</th>{Array.from({ length: habitMonthDays }, (_, index) => <th key={index + 1}>{index + 1}</th>)}</tr></thead><tbody>
+                  {planner.habits.length === 0 ? <tr><td className="habitEmpty" colSpan={habitMonthDays + 1}>習慣を追加してください。</td></tr> : planner.habits.map((habit) => <tr key={habit.id}><th><span>{habit.title}</span><button type="button" onClick={() => removeHabit(habit.id)} aria-label={`${habit.title}を削除`}>×</button></th>{Array.from({ length: habitMonthDays }, (_, index) => { const day = index + 1; const dateKey = formatDateKey(new Date(habitMonth.getFullYear(), habitMonth.getMonth(), day)); const checked = habit.completedDates.includes(dateKey); const disabled = dateKey > todayKey; return <td key={day}><button className={checked ? "checked" : undefined} type="button" disabled={disabled} onClick={() => toggleHabit(habit.id, dateKey)} aria-label={`${habit.title} ${day}日${checked ? "のチェックを外す" : "をチェック"}`}>{checked ? "✓" : ""}</button></td>; })}</tr>)}</tbody></table>
               </div>
             </section>
           )}

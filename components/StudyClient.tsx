@@ -438,7 +438,7 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
                 <label className="studyHoursLabel">勉強時間（時間）<input type="number" min="0" step="1" value={reportHours} onChange={(event) => { setReportHours(event.currentTarget.value); setReportSaved(false); }} placeholder="例：2" /></label>
               </div>
               <label>学んだこと<textarea value={reportLearned} onChange={(event) => { setReportLearned(event.currentTarget.value); setReportSaved(false); }} onInput={(event) => resizeTextarea(event.currentTarget)} ref={(node) => { if (node) resizeTextarea(node); }} /></label>
-              <DynamicReportFields label="復習すべきこと" values={reportReviewItems} onChange={(values) => { setReportReviewItems(values); setReportSaved(false); }} />
+              <DynamicReportFields label="復習" values={reportReviewItems} onChange={(values) => { setReportReviewItems(values); setReportSaved(false); }} />
               <DynamicReportFields label="疑問点" values={reportDoubtItems} onChange={(values) => { setReportDoubtItems(values); setReportSaved(false); }} />
               <DynamicReportFields label="間違えた問題" values={reportMistakeItems} onChange={(values) => { setReportMistakeItems(values); setReportSaved(false); }} />
               <label>メモ<textarea value={reportMemo} onChange={(event) => { setReportMemo(event.currentTarget.value); setReportSaved(false); }} onInput={(event) => resizeTextarea(event.currentTarget)} ref={(node) => { if (node) resizeTextarea(node); }} /></label>
