@@ -426,31 +426,13 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
     event.currentTarget.reset();
   };
 
-  return <main className="studyShell">
-    <header><div><h1>学習モード</h1></div><div className="studyHeaderActions"><strong>今日の復習 {due.length}件</strong>{section === "review" && <button type="button" onClick={() => setView(view === "add" ? "list" : "add")}>{view === "add" ? "一覧へ戻る" : "＋ 問題を追加"}</button>}</div></header>
-
+  return <main className="studyShell studyDailyShell">
     <div className="studyLayout">
-      <aside className="studySidebar">
-        <nav className="studyNavList" aria-label="学習メニュー">
-          <button type="button" className={section === "daily" ? "active" : undefined} onClick={() => { setSection("daily"); setView("list"); }}>日報</button>
-        </nav>
-
-        {section === "review" && (
-          <div className="studySidebarCategories">
-            <div className="studyCategoryList">
-              <button className={category === "すべて" ? "active" : undefined} onClick={() => setCategory("すべて")}>すべて</button>
-              {state.categories.map((item) => <div className={`studyCategoryItem${category === item ? " active" : ""}`} key={item}><button type="button" onClick={() => setCategory(item)}>{item}</button><button className="studyCategoryDelete" type="button" onClick={() => removeCategory(item)} aria-label={`${item}を削除`}>×</button></div>)}
-            </div>
-            <form className="studyCategoryForm" onSubmit={addCategory}><div><input id="new-study-category" value={newCategory} onChange={(event) => setNewCategory(event.currentTarget.value)} placeholder="カテゴリー名" aria-label="新しいカテゴリー名" /><button type="submit" aria-label="カテゴリーを追加">＋</button></div></form>
-          </div>
-        )}
-      </aside>
-
       <div className="studyMain">
         {section === "daily" && (
           <section className="studyDaily">
-            <h2>学習日報</h2>
             <form className="studyCard studyDailyReportForm studyDailyReportSimple" onSubmit={saveReport}>
+              <h2>学習日報</h2>
               <div className="studyReportDateTimeRow">
                 <label>日付<input type="date" value={reportDate} onChange={(event) => handleReportDateChange(event.currentTarget.value)} /></label>
                 <label className="studyHoursLabel">勉強時間（時間）<input type="number" min="0" step="1" value={reportHours} onChange={(event) => { setReportHours(event.currentTarget.value); setReportSaved(false); }} placeholder="例：2" /></label>

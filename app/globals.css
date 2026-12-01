@@ -208,6 +208,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDailyItemActions button { min-height: 28px; border: 1px solid #c9d5f0; border-radius: 6px; background: #eef2fb; color: #3159a7; padding: 0 10px; font-size: .78rem; font-weight: 800; }
 .studyDailyItemActions button.delete { width: 28px; border: 0; background: #fff1ef; color: var(--danger); padding: 0; font-size: 1rem; }
 .studyLayout { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 20px; }
+.studyDailyShell .studyLayout { grid-template-columns: minmax(0, 1fr); }
 .studySidebar { display: flex; flex-direction: column; gap: 14px; min-height: 360px; border-right: 1px solid #d8e1fa; padding-right: 14px; }
 .studyNavList { display: grid; gap: 4px; }
 .studySidebarCategories { display: flex; flex-direction: column; gap: 12px; flex: 1; border-top: 1px solid #d8e1fa; padding-top: 12px; }
