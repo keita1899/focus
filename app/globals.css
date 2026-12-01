@@ -165,15 +165,16 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDailyReportForm { display: grid; gap: 14px; }
 .studyDailyReportSimple { border: 0; background: none; padding: 0; box-shadow: none; }
 .studyDailyReportSimple > label { display: grid; gap: 6px; color: var(--muted); font-size: .84rem; font-weight: 900; }
-.studyReportDateTimeRow { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(150px, 220px); gap: 12px; }
+.studyReportDateTimeRow { display: grid; grid-template-columns: minmax(180px, 1fr) 120px; gap: 12px; }
 .studyReportDateTimeRow > label { display: grid; gap: 6px; color: var(--muted); font-size: .84rem; font-weight: 900; }
 .studyDailyReportSimple input, .studyDailyReportSimple textarea { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); padding: 9px 10px; }
 .studyDailyReportSimple textarea { min-height: 70px; overflow-y: hidden; resize: none; line-height: 1.65; }
-.studyHoursLabel { width: min(100%, 220px); }
+.studyHoursLabel { width: 120px; }
 .studyDynamicReportFields { display: grid; gap: 8px; margin: 0; border: 0; padding: 0; }
 .studyDynamicReportFields legend { margin-bottom: 6px; color: var(--muted); font-size: .84rem; font-weight: 900; }
-.studyDynamicReportFields > div { display: grid; grid-template-columns: minmax(0, 1fr) 30px; align-items: start; gap: 6px; }
-.studyDynamicReportFields > div > button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: #fff1ef; color: var(--danger); }
+.studyDynamicReportFields > div { position: relative; width: 100%; }
+.studyDynamicReportFields > div > textarea { width: 100%; }
+.studyDynamicReportFields > div > button { position: absolute; top: 6px; right: -36px; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: #fff1ef; color: var(--danger); }
 .studyDynamicReportFields > button { justify-self: end; min-height: 32px; border: 1px dashed #9babca; border-radius: 7px; background: white; color: #3159a7; padding: 0 11px; font-weight: 900; }
 .studyDailyReportSimple .studyReportSaveActions { justify-content: flex-end; }
 @media (max-width: 540px) { .studyReportDateTimeRow { grid-template-columns: 1fr; } .studyHoursLabel { width: 100%; } }
@@ -5194,6 +5195,9 @@ body > .topbar + .travelListPage { padding-top: 4px; }
 .annualRoadmapTaskColumns > .annualRoadmapTaskGroup { height: 100%; }
 .annualRoadmapTaskGroup { display: grid; align-content: start; gap: 4px; }
 .annualRoadmapTaskGroup h3 { margin: 0 0 3px; border-radius: 5px; background: #e8f3ec; color: var(--accent-strong); font-size: .84rem; padding: 7px 9px; }
+.annualRoadmapDateHeading { grid-column: 1 / -1; grid-row: 1; margin: 6px 0 0; border-bottom: 1px solid var(--line); color: var(--muted); padding: 0 0 5px; font-size: .74rem; font-weight: 900; }
+.annualRoadmapTask:has(> .annualRoadmapDateHeading) { grid-template-rows: auto auto; }
+.annualRoadmapTask:has(> .annualRoadmapDateHeading) > :not(.annualRoadmapDateHeading) { grid-row: 2; }
 .annualRoadmapTask { display: grid; grid-template-columns: 24px 18px minmax(0, 1fr) 26px; align-items: center; gap: 7px; min-height: 42px; padding-block: 4px; border-bottom: 1px solid #edf0ed; }
 .annualRoadmapScheduledTask { grid-template-columns: 24px 18px minmax(0, 1fr) 112px 26px; }
 .roadmapSchedulePicker { position: relative; min-width: 0; }

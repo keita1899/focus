@@ -2798,19 +2798,16 @@ export default function HomeClient({
                 <section className="todayTaskSection todayTaskTodaySection" aria-label="今日やること">
                   <div className="sectionHeader"><h3>今日やること</h3></div>
                   <div className="todayCategorizedTasks">
-                    {([ ["mustDo", "やるべきこと"], ["chores", "雑務タスク"], ["other", "その他"] ] as const).map(([kind, label]) => {
+                    {([ ["mustDo", "やるべきこと"], ["chores", "その他のタスク"] ] as const).map(([kind, label]) => {
                       const tasks = todayRoadmapTasks.filter((task) => task.kind === kind);
-                      const includesInbox = kind === "other";
                       return <section className="todayTaskCategory" key={kind} aria-label={label}>
                         <h4>{label}</h4>
                         <div className="taskList">
                           {tasks.map(renderTodayRoadmapTask)}
-                          {includesInbox && todayInboxTasks.map(renderScheduledInboxTask)}
-                          {!tasks.length && (!includesInbox || !todayInboxTasks.length) && <p className="emptyText">タスクはありません。</p>}
+                          {!tasks.length && <p className="emptyText">タスクはありません。</p>}
                         </div>
                       </section>;
                     })}
-                    {!todayInboxTasks.length && !todayRoadmapTasks.length && renderScheduledInboxEmptyState("today", "今日")}
                   </div>
                 </section>
 

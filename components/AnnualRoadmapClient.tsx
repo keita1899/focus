@@ -9,7 +9,7 @@ type RoadmapState = { years: Record<string, YearPlan> };
 type TaskKind = "mustDo" | "chores" | "other";
 
 const monthLabels = Array.from({ length: 12 }, (_, index) => `${index + 1}月`);
-const taskLabels: Record<TaskKind, string> = { mustDo: "やるべきこと", chores: "雑務タスク", other: "その他" };
+const taskLabels: Record<TaskKind, string> = { mustDo: "やるべきこと", chores: "その他のタスク", other: "その他" };
 
 function createTask(title = ""): RoadmapTask { return { id: `roadmap-task-${Date.now()}-${Math.random().toString(16).slice(2)}`, title, children: [] }; }
 function createMonthPlan(): MonthPlan { return { theme: "", mustDo: [createTask()], chores: [createTask()], other: [createTask()] }; }
@@ -96,6 +96,11 @@ function formatScheduleLabel(date?: string, time?: string) {
   return `${Number(month)}/${Number(day)}${time ? ` ${time}` : ""}`;
 }
 
+function formatDateHeading(value?: string) {
+  if (!value) return "日付未設定";
+  return new Intl.DateTimeFormat("ja-JP", { month: "long", day: "numeric", weekday: "short" }).format(new Date(`${value}T00:00:00`));
+}
+
 function isPastSchedule(date?: string) {
   return Boolean(date && date < localDateValue());
 }
@@ -127,7 +132,7 @@ function TaskSchedulePicker({ task, isOpen, onOpenChange, onChange }: { task: Ro
     onOpenChange(false);
   };
 
-  return <div className="roadmapSchedulePicker" ref={pickerRef}>
+  return <>{task.scheduledDate && <h4 className="annualRoadmapDateHeading">{formatDateHeading(task.scheduledDate)}</h4>}<div className="roadmapSchedulePicker" ref={pickerRef}>
     <button className={`roadmapScheduleTrigger${isPastSchedule(task.scheduledDate) ? " isOverdue" : isTodaySchedule(task.scheduledDate) ? " isToday" : ""}`} type="button" aria-label={`${task.title || "タスク"}の予定を設定`} aria-expanded={isOpen} onClick={() => onOpenChange(!isOpen)}>
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /></svg>
       {task.scheduledDate && <span>{formatScheduleLabel(task.scheduledDate, task.scheduledTime)}</span>}
@@ -140,7 +145,7 @@ function TaskSchedulePicker({ task, isOpen, onOpenChange, onChange }: { task: Ro
       <label className="roadmapScheduleTime">時間<input type="time" value={task.scheduledTime || ""} disabled={!task.scheduledDate} onChange={(event) => onChange({ scheduledTime: event.currentTarget.value || undefined })} /></label>
       {task.scheduledDate && <button type="button" className="roadmapScheduleClear" onClick={() => chooseDate(undefined)}>日付と時間を削除</button>}
     </div>}
-  </div>;
+  </div></>;
 }
 
 export default function AnnualRoadmapClient({ initialValue, birthday = "", onStateChange }: { initialValue: unknown; birthday?: string; onStateChange?: (value: unknown) => void }) {
