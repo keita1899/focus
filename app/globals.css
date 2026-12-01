@@ -132,6 +132,19 @@ body > .topbar + .shell {
 
 .studyModeHeader { display: flex; width: 100%; justify-content: flex-end; gap: 8px; }
 .studySettingsButton { font: inherit; cursor: pointer; }
+body:has(.studyShell) {
+  --background: #e8f0ff;
+  --surface: #f8faff;
+  --surface-strong: #e2ebfb;
+  --ink: #17233b;
+  --muted: #566580;
+  --line: #cbd7ec;
+  --accent: #3159a7;
+  --accent-strong: #244986;
+  background: #e8f0ff;
+  color: var(--ink);
+}
+body:has(.studyShell) .topbar { color: var(--ink); }
 .studyShell { display: grid; align-content: start; gap: 18px; width: min(100% - 32px, 1180px); min-height: calc(100vh - 96px); margin: 34px auto; padding-bottom: 34px; }
 .studyShell > header { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
 .studyShell header p, .studyShell h1, .studyShell h2, .studyShell h3 { margin: 0; }
@@ -1394,6 +1407,15 @@ h2 {
 .todayTaskTodaySection .scheduledInboxTask > .taskTitleView { grid-column: 2; grid-row: 1; padding: 0; }
 .todayTaskTodaySection .taskTitleView:has(.todayRoadmapParentTitle) { display: grid; gap: 2px; }
 .todayRoadmapParentTitle { overflow: hidden; color: var(--muted); font-size: .68rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.todayCategorizedTasks { display: grid; gap: 18px; }
+.todayTaskCategory { display: grid; gap: 8px; }
+.todayTaskCategory h4 { margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .78rem; font-weight: 900; }
+.todayRoadmapTaskGroup { display: grid; gap: 4px; }
+.todayRoadmapChildren { display: grid; gap: 3px; margin-left: 34px; padding-left: 10px; border-left: 1px solid var(--line); }
+.todayRoadmapChild { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 6px; color: var(--muted); font-size: .78rem; line-height: 1.5; }
+.todayRoadmapChild .checkButton { width: 18px; height: 18px; }
+.weeklyTaskDate { flex: 0 0 auto; color: var(--muted); font-size: .72rem; font-weight: 800; }
+.weeklyItem:not(.noCompletion) .taskTitleView { display: flex; align-items: center; gap: 8px; }
 .todayTaskTodaySection .scheduledInboxTask > .scheduledInboxMeta { display: flex; grid-column: 3; grid-row: 1; gap: 5px; }
 
 .todayTaskFullWidth {
@@ -5113,10 +5135,11 @@ body > .topbar + .travelListPage { padding-top: 4px; }
 .annualRoadmapTask.done .roadmapTaskCompleteButton { border-color: var(--accent-strong); background: var(--accent-strong); }
 .annualRoadmapAddTask { justify-self: start; border: 0; background: transparent; color: #9aa7a0; padding: 5px 0; font-size: .8rem; font-weight: 600; }
 .annualRoadmapAddTask:hover { color: var(--accent-strong); }
-.annualRoadmapAddForm { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; width: 100%; padding-top: 4px; }
+.annualRoadmapAddForm { display: grid; grid-template-columns: minmax(150px, 1fr) 140px 110px auto; align-items: center; gap: 6px; width: 100%; padding-top: 4px; }
 .annualRoadmapAddForm input { min-width: 0; min-height: 34px; border: 1px solid var(--line); border-radius: 6px; background: white; padding: 0 9px; }
 .annualRoadmapAddForm input:focus { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(46, 125, 92, .12); }
 .annualRoadmapAddForm button { min-height: 32px; border: 0; border-radius: 6px; background: var(--accent-strong); color: white; padding: 0 10px; font-size: .76rem; font-weight: 800; }
+@media (max-width: 700px) { .annualRoadmapAddForm { grid-template-columns: minmax(0, 1fr) minmax(110px, .7fr); } .annualRoadmapAddForm button { grid-column: 1 / -1; } }
 .annualRoadmapParentTask { display: grid; gap: 2px; }
 .annualRoadmapChildTasks { display: grid; gap: 2px; margin-left: 24px; padding-left: 12px; border-left: 1px solid var(--line); }
 .annualRoadmapChildTasks .annualRoadmapTask > span { width: 10px; height: 10px; }

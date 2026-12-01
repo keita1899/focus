@@ -18,7 +18,16 @@ type HomeTab =
   | "tasks"
   | "roadmap";
 type ScheduledInboxBucket = "today" | "week" | "month";
-type RoadmapScheduledTask = { id: string; title: string; scheduledDate: string; scheduledTime?: string; parentTitle?: string };
+type RoadmapTaskKind = "mustDo" | "chores" | "other";
+type RoadmapScheduledTask = {
+  id: string;
+  title: string;
+  scheduledDate: string;
+  scheduledTime?: string;
+  parentTitle?: string;
+  kind: RoadmapTaskKind;
+  children?: Array<{ id: string; title: string; done: boolean }>;
+};
 
 type PriorityTask = {
   id: string;
@@ -244,6 +253,12 @@ function formatMonthDay(date: Date) {
   return `${date.getMonth() + 1}/${date.getDate()}`;
 }
 
+function getDateForWeekday(weekday: number) {
+  const date = getWeekStartDate();
+  date.setDate(date.getDate() + ((weekday + 6) % 7));
+  return date;
+}
+
 function formatDateKey(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
@@ -257,13 +272,30 @@ function getRoadmapScheduledTasks(value: unknown): RoadmapScheduledTask[] {
   if (!years) return [];
   const items: RoadmapScheduledTask[] = [];
   Object.values(years).forEach((year) => Object.values(year.months || {}).forEach((month) => {
-    const visit = (entry: unknown, parentTitle?: string) => {
+    const visit = (entry: unknown, kind: RoadmapTaskKind, parentTitle?: string, parentScheduledDate?: string) => {
       if (!entry || typeof entry !== "object") return;
       const task = entry as { id?: unknown; title?: unknown; scheduledDate?: unknown; scheduledTime?: unknown; done?: unknown; children?: unknown[] };
-      if (!task.done && typeof task.id === "string" && typeof task.title === "string" && typeof task.scheduledDate === "string" && task.scheduledDate) items.push({ id: task.id, title: task.title, scheduledDate: task.scheduledDate, scheduledTime: typeof task.scheduledTime === "string" ? task.scheduledTime : undefined, parentTitle });
-      task.children?.forEach((child) => visit(child, typeof task.title === "string" ? task.title : parentTitle));
+      const scheduledDate = typeof task.scheduledDate === "string" ? task.scheduledDate : "";
+      if (!task.done && typeof task.id === "string" && typeof task.title === "string" && scheduledDate && scheduledDate !== parentScheduledDate) items.push({
+        id: task.id,
+        title: task.title,
+        scheduledDate,
+        scheduledTime: typeof task.scheduledTime === "string" ? task.scheduledTime : undefined,
+        parentTitle,
+        kind,
+        children: parentTitle ? undefined : task.children?.flatMap((child) => {
+          if (!child || typeof child !== "object") return [];
+          const item = child as { id?: unknown; title?: unknown; done?: unknown };
+          return typeof item.id === "string" && typeof item.title === "string" && !item.done
+            ? [{ id: item.id, title: item.title, done: false }]
+            : [];
+        }),
+      });
+      task.children?.forEach((child) => visit(child, kind, typeof task.title === "string" ? task.title : parentTitle, scheduledDate));
     };
-    month.mustDo?.forEach((task) => visit(task)); month.chores?.forEach((task) => visit(task)); month.other?.forEach((task) => visit(task));
+    month.mustDo?.forEach((task) => visit(task, "mustDo"));
+    month.chores?.forEach((task) => visit(task, "chores"));
+    month.other?.forEach((task) => visit(task, "other"));
   }));
   return items.sort((left, right) => left.scheduledDate.localeCompare(right.scheduledDate) || (left.scheduledTime || "99:99").localeCompare(right.scheduledTime || "99:99"));
 }
@@ -1737,6 +1769,23 @@ export default function HomeClient({
     updateNewDailyTaskTitle(groupKey, "");
   }
 
+  function addFlatDailyTask() {
+    const formGroup = dailyTaskGroupsByTime.find((group) => group.pattern === selectedDailyPattern);
+    if (!formGroup) return;
+    const title = (newDailyTaskTitles[formGroup.key] || "").trim();
+    const time = newDailyTaskTimes[formGroup.key] || "09:00";
+    if (!title || !isValidTimeValue(time)) return;
+    const targetGroup = dailyTaskGroupsByTime.find((group) => group.pattern === selectedDailyPattern && group.startTime <= time && time < group.endTime) || formGroup;
+    setPlanner((current) => ({
+      ...current,
+      dailyTaskGroups: current.dailyTaskGroups.map((group) => group.key === targetGroup.key ? {
+        ...group,
+        tasks: [...group.tasks, { id: createId("daily-task"), title, time, weekday: new Date().getDay(), pattern: selectedDailyPattern, completedDates: [] }],
+      } : group),
+    }));
+    updateNewDailyTaskTitle(formGroup.key, "");
+  }
+
   function addWeeklyTask() {
     const title = newWeeklyTaskTitle.trim();
     if (!title) return;
@@ -2131,6 +2180,16 @@ export default function HomeClient({
     );
   }
 
+  function renderFlatDailyTask(group: DailyTaskGroup, task: DailyTask) {
+    const editTarget = { kind: "daily", id: task.id } as const;
+    const isEditing = isTaskBeingEdited(editTarget);
+    return <article className="taskItem dailyItem noCompletion" key={task.id}>
+      <input className="dailyTaskTimeInput" aria-label={`${task.title || "タスク"}の時刻`} type="time" value={task.time} onChange={(event) => updateDailyTaskTime(group.key, task.id, event.currentTarget.value)} />
+      {isEditing ? <textarea aria-label="毎日のタスク" value={task.title} onChange={(event) => updateDailyTaskTitle(group.key, task.id, event.target.value)} onKeyDown={handleTaskEditKeyDown} onBlur={() => finishTaskEdit(editTarget)} rows={1} /> : <div className="taskTitleView" role="textbox" aria-label="毎日のタスク" aria-readonly="true" tabIndex={0} onDoubleClick={() => beginTaskEdit(editTarget)}>{task.title || " "}</div>}
+      <button className="iconButton" type="button" onClick={() => removeDailyTask(group.key, task.id)} aria-label={`${task.title || "無題のタスク"}を削除`}>×</button>
+    </article>;
+  }
+
   function renderTodayDailyGroup(group: DailyTaskGroup) {
     const groupLabel = group.title || "無題のグループ";
     const todayThemeGroup =
@@ -2275,7 +2334,7 @@ export default function HomeClient({
     const isEditing = isTaskBeingEdited(editTarget);
     const activeWeeklySlotKey = getWeeklySlotKey(currentWeekKey, activeWeekday);
     const isTodayScheduled = task.weekday === activeWeekday;
-    const isCompleted = task.completedWeeks.includes(activeWeeklySlotKey);
+    const isCompleted = showCompletion && task.completedWeeks.includes(activeWeeklySlotKey);
     return (
       <article
         className={isCompleted ? `taskItem done weeklyItem${showCompletion ? "" : " noCompletion"}` : `taskItem weeklyItem${showCompletion ? "" : " noCompletion"}`}
@@ -2314,7 +2373,8 @@ export default function HomeClient({
             tabIndex={0}
             onDoubleClick={() => beginTaskEdit(editTarget)}
           >
-            {task.title || " "}
+            {showCompletion && <span className="weeklyTaskDate">{formatMonthDay(getDateForWeekday(task.weekday))}（{weekdayLabels[task.weekday]}）</span>}
+            <span>{task.title || " "}</span>
           </div>
         )}
         <button
@@ -2421,6 +2481,17 @@ export default function HomeClient({
         {task.scheduledDate && renderTodaySchedule(task.scheduledDate, task.scheduledTime, (value) => updateInboxTaskSchedule(task.id, value))}
       </article>
     );
+  }
+
+  function renderTodayRoadmapTask(task: RoadmapScheduledTask) {
+    return <article className="todayRoadmapTaskGroup" key={task.id}>
+      <div className="taskItem scheduledInboxTask todayRoadmapTask">
+        <button className="checkButton" type="button" onClick={() => completeRoadmapTask(task.id)} aria-label={`${task.title || "無題のタスク"}を完了`} />
+        <div className="taskTitleView"><span>{task.title || "無題のタスク"}</span>{task.parentTitle && <small className="todayRoadmapParentTitle">{task.parentTitle}</small>}</div>
+        {renderTodaySchedule(task.scheduledDate, task.scheduledTime, (value) => updateRoadmapTaskSchedule(task.id, value))}
+      </div>
+      {task.children && task.children.length > 0 && <div className="todayRoadmapChildren">{task.children.map((child) => <div className="todayRoadmapChild" key={child.id}><button className="checkButton" type="button" onClick={() => completeRoadmapTask(child.id)} aria-label={`${child.title || "無題の子タスク"}を完了`} /><span>{child.title || "無題の子タスク"}</span></div>)}</div>}
+    </article>;
   }
 
   function renderScheduledInboxEmptyState(bucket: ScheduledInboxBucket, label: string) {
@@ -2624,7 +2695,21 @@ export default function HomeClient({
               <div className={`todayTaskLayout${hasTodaySideTasks ? "" : " isSingleColumn"}`} aria-label="今日のタスク">
                 <section className="todayTaskSection todayTaskTodaySection" aria-label="今日やること">
                   <div className="sectionHeader"><h3>今日やること</h3></div>
-                  <div className="taskList">{todayInboxTasks.map(renderScheduledInboxTask)}{todayRoadmapTasks.map((task) => <article className="taskItem scheduledInboxTask todayRoadmapTask" key={task.id}><button className="checkButton" type="button" onClick={() => completeRoadmapTask(task.id)} aria-label={`${task.title || "無題のタスク"}を完了`} /><div className="taskTitleView"><span>{task.title || "無題のタスク"}</span>{task.parentTitle && <small className="todayRoadmapParentTitle">{task.parentTitle}</small>}</div>{renderTodaySchedule(task.scheduledDate, task.scheduledTime, (value) => updateRoadmapTaskSchedule(task.id, value))}</article>)}{!todayInboxTasks.length && !todayRoadmapTasks.length && renderScheduledInboxEmptyState("today", "今日")}</div>
+                  <div className="todayCategorizedTasks">
+                    {([ ["mustDo", "やるべきこと"], ["chores", "雑務タスク"], ["other", "その他"] ] as const).map(([kind, label]) => {
+                      const tasks = todayRoadmapTasks.filter((task) => task.kind === kind);
+                      const includesInbox = kind === "other";
+                      return <section className="todayTaskCategory" key={kind} aria-label={label}>
+                        <h4>{label}</h4>
+                        <div className="taskList">
+                          {tasks.map(renderTodayRoadmapTask)}
+                          {includesInbox && todayInboxTasks.map(renderScheduledInboxTask)}
+                          {!tasks.length && (!includesInbox || !todayInboxTasks.length) && <p className="emptyText">タスクはありません。</p>}
+                        </div>
+                      </section>;
+                    })}
+                    {!todayInboxTasks.length && !todayRoadmapTasks.length && renderScheduledInboxEmptyState("today", "今日")}
+                  </div>
                 </section>
 
                 {hasTodaySideTasks && <aside className="todayTaskColumn" aria-label="期限切れと繰り返しタスク">
@@ -2664,11 +2749,14 @@ export default function HomeClient({
                     </div>
                   </div>
                   {renderDailyPatternWeekdayToggles()}
-                  <button className="recurringAddButton dailyGroupAddButton" type="button" onClick={() => setIsDailyGroupModalOpen(true)}>＋ グループを追加</button>
-                  <div className="dailyGroupGrid">
-                    {dailyTaskGroupsByTime.filter((group) => group.pattern === selectedDailyPattern).map((group) =>
-                      renderDailyTaskGroup(group, selectedDailyPattern),
-                    )}
+                  <form className="taskForm dailyTaskForm flatDailyTaskForm" onSubmit={(event) => { event.preventDefault(); addFlatDailyTask(); }}>
+                    <input className="dailyTaskTimeInput" aria-label="毎日のタスク時刻" type="time" value={newDailyTaskTimes[dailyTaskGroupsByTime.find((group) => group.pattern === selectedDailyPattern)?.key || ""] || "09:00"} onChange={(event) => { const key = dailyTaskGroupsByTime.find((group) => group.pattern === selectedDailyPattern)?.key; if (key) setNewDailyTaskTimes((current) => ({ ...current, [key]: event.currentTarget.value })); }} />
+                    <input aria-label="毎日のタスクを追加" placeholder="毎日のタスク" value={newDailyTaskTitles[dailyTaskGroupsByTime.find((group) => group.pattern === selectedDailyPattern)?.key || ""] || ""} onChange={(event) => { const key = dailyTaskGroupsByTime.find((group) => group.pattern === selectedDailyPattern)?.key; if (key) updateNewDailyTaskTitle(key, event.target.value); }} />
+                    <button className="recurringAddButton" type="submit" aria-label="毎日のタスクを追加">+</button>
+                  </form>
+                  <div className="taskList flatDailyTaskList">
+                    {dailyTaskGroupsByTime.filter((group) => group.pattern === selectedDailyPattern).flatMap((group) => group.tasks.filter((task) => task.pattern === selectedDailyPattern).map((task) => ({ group, task }))).length === 0 && <p className="emptyText">毎日のタスクはありません。</p>}
+                    {dailyTaskGroupsByTime.filter((group) => group.pattern === selectedDailyPattern).flatMap((group) => group.tasks.filter((task) => task.pattern === selectedDailyPattern).map((task) => ({ group, task }))).sort((first, second) => first.task.time.localeCompare(second.task.time)).map(({ group, task }) => renderFlatDailyTask(group, task))}
                   </div>
                 </section>
 
