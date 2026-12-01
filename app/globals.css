@@ -1496,13 +1496,13 @@ h2 {
 .visionDisplay > section, .visionDisplay .visionExamRow > section { display: grid; gap: 8px; }
 .visionDisplay h3 { justify-self: start; border-left: 4px solid var(--accent); color: var(--accent-strong); padding-left: 9px; font-size: .9rem; }
 .visionDisplay p, .visionDisplay li { white-space: pre-wrap; line-height: 1.7; }
-.visionGoal { border-radius: 12px; background: #e8f3ec; padding: 20px; text-align: center; }
+.visionGoal { border-radius: 12px; background: #e8f3ec; padding: 12px 20px; text-align: center; }
 .visionGoal h3 { justify-self: start; border-left: 0; border-bottom: 3px solid var(--accent-strong); padding: 0 5px 5px; }
 .visionGoal p { color: var(--accent-strong); font-size: clamp(1.3rem, 3vw, 1.8rem); font-weight: 900; line-height: 1.55; }
 .visionExamDisplay { width: min(100%, 440px); margin: 0 auto; }
 .visionExamDisplay > section { gap: 3px !important; }
 .visionExamDisplay h3 { border-left-width: 3px; font-size: .76rem; }
-.visionExamDisplay p { color: var(--ink); font-size: 1rem; font-weight: 900; }
+.visionExamDisplay p { margin: 1px 0; color: var(--ink); font-size: 1rem; font-weight: 900; }
 .visionExamDisplay strong { color: var(--accent-strong); font-size: .78rem; }
 .studyMasterSettings .masterRow button { width: 38px; overflow: hidden; padding: 0; font-size: 0; }
 .studyMasterSettings .masterRow button::before { content: "×"; font-size: 1.05rem; }
@@ -1515,7 +1515,7 @@ h2 {
 .visionNumberedList { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
 .visionNumberedList li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 5px; }
 .visionNumberedList li > span { color: var(--accent-strong); font-weight: 900; }
-.visionFuture { border: 1px dashed #9babca; border-radius: 12px; background: #f5f7fb; padding: 18px; }
+.visionFuture { border: 1px solid #9babca; border-radius: 12px; background: #f5f7fb; padding: 18px; }
 .visionFuture h3 { border-left-color: #3159a7; color: #3159a7; }
 .visionFuture p { color: #243b68; font-size: 1.08rem; font-weight: 800; }
 .visionConfirmButton { justify-self: end; }
