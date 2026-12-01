@@ -17,6 +17,7 @@ type HomeTab =
   | "today"
   | "tasks"
   | "habits"
+  | "vision"
   | "roadmap";
 type ScheduledInboxBucket = "today" | "week" | "month";
 type RoadmapTaskKind = "mustDo" | "chores" | "other";
@@ -112,6 +113,18 @@ type PlannerState = {
   weeklyTasks: WeeklyTask[];
   monthlyTasks: MonthlyTask[];
   habits: Habit[];
+  vision: Vision;
+};
+
+type Vision = {
+  goal: string;
+  shortExamMonth: string;
+  essayExamMonth: string;
+  reasons: string[];
+  softSkills: string;
+  future: string;
+  showAfterTime: string;
+  lastConfirmedDate: string;
 };
 
 type StoredPlannerState = Partial<PlannerState>;
@@ -220,7 +233,21 @@ const initialState: PlannerState = {
   weeklyTasks: [],
   monthlyTasks: [],
   habits: [],
+  vision: { goal: "", shortExamMonth: "", essayExamMonth: "", reasons: ["", "", "", "", ""], softSkills: "", future: "", showAfterTime: "00:00", lastConfirmedDate: "" },
 };
+
+function VisionPanel({ vision, editing, onEdit, onChange, onConfirm }: { vision: Vision; editing: boolean; onEdit: () => void; onChange: (value: Vision) => void; onConfirm?: () => void }) {
+  if (editing) return <section className="visionPanel"><header><h2>ビジョン</h2><button type="button" onClick={onEdit}>表示に戻る</button></header><div className="visionForm">
+    <label>目標<textarea value={vision.goal} onChange={(event) => onChange({ ...vision, goal: event.currentTarget.value })} /></label>
+    <div className="visionExamRow"><label>短答式試験<input type="month" value={vision.shortExamMonth} onChange={(event) => onChange({ ...vision, shortExamMonth: event.currentTarget.value })} /></label><label>論文式試験<input type="month" value={vision.essayExamMonth} onChange={(event) => onChange({ ...vision, essayExamMonth: event.currentTarget.value })} /></label></div>
+    <fieldset><legend>会計士を目指す理由</legend>{vision.reasons.map((reason, index) => <label key={index}><span>{index + 1}</span><textarea value={reason} onChange={(event) => onChange({ ...vision, reasons: vision.reasons.map((item, itemIndex) => itemIndex === index ? event.currentTarget.value : item) })} /></label>)}</fieldset>
+    <label>身につけたいソフトスキル<textarea value={vision.softSkills} onChange={(event) => onChange({ ...vision, softSkills: event.currentTarget.value })} /></label>
+    <label>実現したい未来<textarea value={vision.future} onChange={(event) => onChange({ ...vision, future: event.currentTarget.value })} /></label>
+    <label className="visionTimeField">毎日表示する時間<input type="time" value={vision.showAfterTime} onChange={(event) => onChange({ ...vision, showAfterTime: event.currentTarget.value })} /></label>
+  </div></section>;
+  const text = (value: string) => value.trim() || "未設定";
+  return <section className="visionPanel visionDisplay"><header><h2>ビジョン</h2><button type="button" onClick={onEdit}>編集</button></header><section><h3>目標</h3><p>{text(vision.goal)}</p></section><div className="visionExamRow"><section><h3>短答式試験</h3><p>{text(vision.shortExamMonth)}</p></section><section><h3>論文式試験</h3><p>{text(vision.essayExamMonth)}</p></section></div><section><h3>会計士を目指す理由</h3><ol>{vision.reasons.map((reason, index) => <li key={index}>{text(reason)}</li>)}</ol></section><section><h3>身につけたいソフトスキル</h3><p>{text(vision.softSkills)}</p></section><section><h3>実現したい未来</h3><p>{text(vision.future)}</p></section>{onConfirm && <button className="visionConfirmButton" type="button" onClick={onConfirm}>確認した</button>}</section>;
+}
 
 function getAchievementYearLabel(offset: number) {
   return `${currentYear + offset}年`;
@@ -940,6 +967,19 @@ function normalizePlanner(value: StoredPlannerState): PlannerState {
       title: typeof habit.title === "string" ? habit.title : "",
       completedDates: Array.isArray(habit.completedDates) ? habit.completedDates.filter((value): value is string => typeof value === "string") : [],
     })),
+    vision: (() => {
+      const vision = value.vision && typeof value.vision === "object" ? value.vision : initialState.vision;
+      return {
+        goal: typeof vision.goal === "string" ? vision.goal : "",
+        shortExamMonth: typeof vision.shortExamMonth === "string" ? vision.shortExamMonth : "",
+        essayExamMonth: typeof vision.essayExamMonth === "string" ? vision.essayExamMonth : "",
+        reasons: Array.from({ length: 5 }, (_, index) => Array.isArray(vision.reasons) && typeof vision.reasons[index] === "string" ? vision.reasons[index] : ""),
+        softSkills: typeof vision.softSkills === "string" ? vision.softSkills : "",
+        future: typeof vision.future === "string" ? vision.future : "",
+        showAfterTime: typeof vision.showAfterTime === "string" ? vision.showAfterTime : "00:00",
+        lastConfirmedDate: typeof vision.lastConfirmedDate === "string" ? vision.lastConfirmedDate : "",
+      };
+    })(),
   };
 }
 
@@ -1036,6 +1076,8 @@ export default function HomeClient({
     useState<HomeTab>("today");
   const [habitMonthOffset, setHabitMonthOffset] = useState(0);
   const [newHabitTitle, setNewHabitTitle] = useState("");
+  const [visionEditing, setVisionEditing] = useState(false);
+  const [visionOpen, setVisionOpen] = useState(false);
   const [todayWeekOffset, setTodayWeekOffset] = useState(0);
   const [periodOffsets, setPeriodOffsets] = useState<PeriodOffsets>({
     year: 0,
@@ -1118,10 +1160,12 @@ export default function HomeClient({
     { key: "roadmap", label: "ロードマップ" },
     { key: "tasks", label: "タスク" },
     { key: "habits", label: "習慣" },
+    { key: "vision", label: "ビジョン" },
   ];
   const showTodayTab = selectedHomeTab === "today";
   const showTasksTab = selectedHomeTab === "tasks";
   const showHabitsTab = selectedHomeTab === "habits";
+  const showVisionTab = selectedHomeTab === "vision";
   const showRoadmapTab = selectedHomeTab === "roadmap";
 
   useEffect(() => {
@@ -1129,7 +1173,7 @@ export default function HomeClient({
       const storedTab = window.localStorage.getItem(homeTabStorageKey);
       if (
         storedTab === "today" ||
-        storedTab === "tasks" || storedTab === "habits" || storedTab === "roadmap"
+        storedTab === "tasks" || storedTab === "habits" || storedTab === "vision" || storedTab === "roadmap"
       ) {
         setSelectedHomeTab(storedTab);
       } else if (storedTab === "inbox" || storedTab === "recurring") {
@@ -1147,6 +1191,18 @@ export default function HomeClient({
       return;
     }
   }, [selectedHomeTab]);
+
+  useEffect(() => {
+    const showVisionWhenDue = () => {
+      const current = new Date();
+      const currentDate = formatDateKey(current);
+      const currentTime = `${String(current.getHours()).padStart(2, "0")}:${String(current.getMinutes()).padStart(2, "0")}`;
+      if (planner.vision.lastConfirmedDate !== currentDate && currentTime >= planner.vision.showAfterTime) setVisionOpen(true);
+    };
+    showVisionWhenDue();
+    const intervalId = window.setInterval(showVisionWhenDue, 60_000);
+    return () => window.clearInterval(intervalId);
+  }, [planner.vision.lastConfirmedDate, planner.vision.showAfterTime]);
 
   useEffect(() => {
     try {
@@ -2905,10 +2961,11 @@ export default function HomeClient({
               <form className="habitAddForm" onSubmit={(event) => { event.preventDefault(); addHabit(); }}><input value={newHabitTitle} onChange={(event) => setNewHabitTitle(event.currentTarget.value)} placeholder="習慣名" aria-label="習慣名" /><button type="submit">追加</button></form>
               <div className="habitTableScroll">
                 <table className="habitTable"><thead><tr><th>習慣</th>{Array.from({ length: habitMonthDays }, (_, index) => <th key={index + 1}>{index + 1}</th>)}</tr></thead><tbody>
-                  {planner.habits.length === 0 ? <tr><td className="habitEmpty" colSpan={habitMonthDays + 1}>習慣を追加してください。</td></tr> : planner.habits.map((habit) => <tr key={habit.id}><th><span>{habit.title}</span><button type="button" onClick={() => removeHabit(habit.id)} aria-label={`${habit.title}を削除`}>×</button></th>{Array.from({ length: habitMonthDays }, (_, index) => { const day = index + 1; const dateKey = formatDateKey(new Date(habitMonth.getFullYear(), habitMonth.getMonth(), day)); const checked = habit.completedDates.includes(dateKey); const disabled = dateKey > todayKey; return <td key={day}><button className={checked ? "checked" : undefined} type="button" disabled={disabled} onClick={() => toggleHabit(habit.id, dateKey)} aria-label={`${habit.title} ${day}日${checked ? "のチェックを外す" : "をチェック"}`}>{checked ? "✓" : ""}</button></td>; })}</tr>)}</tbody></table>
+                  {planner.habits.length === 0 ? <tr><td className="habitEmpty" colSpan={habitMonthDays + 1}>習慣を追加してください。</td></tr> : planner.habits.map((habit) => <tr key={habit.id}><th><span>{habit.title}</span><button type="button" onClick={() => removeHabit(habit.id)} aria-label={`${habit.title}を削除`}>×</button></th>{Array.from({ length: habitMonthDays }, (_, index) => { const day = index + 1; const dateKey = formatDateKey(new Date(habitMonth.getFullYear(), habitMonth.getMonth(), day)); const checked = habit.completedDates.includes(dateKey); const disabled = dateKey > todayKey; return <td key={day}><button className={checked ? "checked" : undefined} type="button" disabled={disabled} onClick={() => toggleHabit(habit.id, dateKey)} aria-label={`${habit.title} ${day}日${checked ? "のチェックを外す" : "をチェック"}`} /></td>; })}</tr>)}</tbody></table>
               </div>
             </section>
           )}
+          {showVisionTab && <VisionPanel vision={planner.vision} editing={visionEditing} onEdit={() => setVisionEditing((current) => !current)} onChange={(vision) => setPlanner((current) => ({ ...current, vision }))} />}
           {showRoadmapTab && <AnnualRoadmapClient initialValue={annualRoadmapValue} birthday={planner.birthday} onStateChange={setAnnualRoadmapValue} />}
 
         </section>
@@ -2924,6 +2981,7 @@ export default function HomeClient({
           </form>
         </div>
       )}
+      {visionOpen && <div className="visionModalBackdrop"><div className="visionModal" role="dialog" aria-modal="true" aria-label="今日のビジョン"><VisionPanel vision={planner.vision} editing={false} onEdit={() => { setVisionOpen(false); setSelectedHomeTab("vision"); setVisionEditing(true); }} onChange={() => undefined} onConfirm={() => { setPlanner((current) => ({ ...current, vision: { ...current.vision, lastConfirmedDate: formatDateKey(new Date()) } })); setVisionOpen(false); }} /></div></div>}
     </main>
   );
 }
