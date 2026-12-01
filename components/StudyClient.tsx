@@ -95,6 +95,37 @@ function DynamicReportFields({ label, values, onChange }: { label: string; value
   </fieldset>;
 }
 
+function StudyMasterSettings({ state, update }: { state: State; update: (updater: (current: State) => State) => void }) {
+  const addSubject = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = String(new FormData(event.currentTarget).get("subject") || "").trim();
+    if (!name || state.subjects.includes(name)) return;
+    update((current) => ({ ...current, subjects: [...current.subjects, name] }));
+    event.currentTarget.reset();
+  };
+  const addMaterial = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get("material") || "").trim();
+    if (!name) return;
+    update((current) => ({ ...current, materials: [...current.materials, { id: `material-${Date.now()}`, name, subject: String(form.get("subject") || "") }] }));
+    event.currentTarget.reset();
+  };
+  const addLevel = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get("name") || "").trim();
+    if (!name) return;
+    update((current) => ({ ...current, understandingLevels: [...current.understandingLevels, { id: `level-${Date.now()}`, level: Math.max(1, Number(form.get("level")) || current.understandingLevels.length + 1), name, description: String(form.get("description") || "").trim() }] }));
+    event.currentTarget.reset();
+  };
+  return <div className="studyMasterSettings">
+    <section className="masterSection"><h3>科目</h3><div className="masterRows">{state.subjects.map((subject, index) => <div className="masterRow" key={`${subject}-${index}`}><input value={subject} aria-label={`科目 ${index + 1}`} onChange={(event) => update((current) => ({ ...current, subjects: current.subjects.map((item, itemIndex) => itemIndex === index ? event.currentTarget.value : item), materials: current.materials.map((material) => material.subject === subject ? { ...material, subject: event.currentTarget.value } : material) }))} /><button type="button" onClick={() => update((current) => ({ ...current, subjects: current.subjects.filter((_, itemIndex) => itemIndex !== index), materials: current.materials.map((material) => material.subject === subject ? { ...material, subject: "" } : material) }))}>削除</button></div>)}</div><form className="masterAddForm" onSubmit={addSubject}><input name="subject" placeholder="科目名" required /><button>追加</button></form></section>
+    <section className="masterSection"><h3>教材（科目に紐づく教材）</h3><div className="masterRows">{state.materials.map((material) => <div className="masterRow masterMaterialRow" key={material.id}><input value={material.name} aria-label="教材名" onChange={(event) => update((current) => ({ ...current, materials: current.materials.map((item) => item.id === material.id ? { ...item, name: event.currentTarget.value } : item) }))} /><select value={material.subject} aria-label="教材の科目" onChange={(event) => update((current) => ({ ...current, materials: current.materials.map((item) => item.id === material.id ? { ...item, subject: event.currentTarget.value } : item) }))}><option value="">科目未設定</option>{state.subjects.map((subject) => <option key={subject}>{subject}</option>)}</select><button type="button" onClick={() => update((current) => ({ ...current, materials: current.materials.filter((item) => item.id !== material.id) }))}>削除</button></div>)}</div><form className="masterAddForm masterMaterialRow" onSubmit={addMaterial}><input name="material" placeholder="教材名" required /><select name="subject" defaultValue=""><option value="">科目を選択</option>{state.subjects.map((subject) => <option key={subject}>{subject}</option>)}</select><button>追加</button></form></section>
+    <section className="masterSection"><h3>理解度</h3><div className="masterRows">{state.understandingLevels.map((level) => <div className="masterRow masterLevelRow" key={level.id}><input type="number" min="1" value={level.level} aria-label="段階" onChange={(event) => update((current) => ({ ...current, understandingLevels: current.understandingLevels.map((item) => item.id === level.id ? { ...item, level: Number(event.currentTarget.value) } : item) }))} /><input value={level.name} aria-label="理解度名" onChange={(event) => update((current) => ({ ...current, understandingLevels: current.understandingLevels.map((item) => item.id === level.id ? { ...item, name: event.currentTarget.value } : item) }))} /><input value={level.description} aria-label="理解度の説明" onChange={(event) => update((current) => ({ ...current, understandingLevels: current.understandingLevels.map((item) => item.id === level.id ? { ...item, description: event.currentTarget.value } : item) }))} /><button type="button" onClick={() => update((current) => ({ ...current, understandingLevels: current.understandingLevels.filter((item) => item.id !== level.id) }))}>削除</button></div>)}</div><form className="masterAddForm masterLevelRow" onSubmit={addLevel}><input name="level" type="number" min="1" placeholder="番号" required /><input name="name" placeholder="理解度名" required /><input name="description" placeholder="説明" /><button>追加</button></form></section>
+  </div>;
+}
+
 function normalize(value: unknown): State {
   if (!value || typeof value !== "object") return defaults;
   const source = value as Partial<State>;
@@ -463,7 +494,7 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
         {section === "review" && (
           <>
             {view === "add" && <form className="studyCard studyAddForm" onSubmit={addCard}><h2>問題を追加</h2><label>カテゴリー<select name="category" defaultValue={category === "すべて" ? state.categories[0] : category}>{state.categories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label><label>問題・論点名<input name="question" required /></label><div className="studyAnswerInput"><div className="studyReviewAnswerHeading"><strong>解答・要点</strong><div><button className={answerMode === "text" ? "active" : undefined} type="button" onClick={() => setAnswerMode("text")}>記述</button><button className={answerMode === "journal" ? "active" : undefined} type="button" onClick={() => setAnswerMode("journal")}>仕訳</button></div></div>{answerMode === "text" ? <textarea name="answer" /> : <JournalEditor rows={answerJournalRows} onChange={setAnswerJournalRows} />}</div><label>解き方・注意点<textarea name="notes" /></label><div className="studyReferenceFields"><label>教材<input name="material" /></label><label>ページ<input name="page" inputMode="numeric" /></label><label>問題番号<input name="problemNumber" /></label></div><button>追加して今日復習する</button></form>}
-            {view === "settings" && <section className="studyCard"><div className="studySettingsHeading"><h2>復習の頻度</h2></div><div className="studyIntervalList">{choices.map((item) => <label key={item}><input type="checkbox" checked={state.intervals.includes(item)} disabled={state.intervals.length === 1 && state.intervals.includes(item)} onChange={() => setState((current) => ({ ...current, intervals: current.intervals.includes(item) ? current.intervals.filter((value) => value !== item) : [...current.intervals, item].sort((left, right) => left - right) }))} />{intervalLabel(item)}</label>)}</div></section>}
+            {view === "settings" && <section className="studyCard studySettingsPage"><div className="studySettingsHeading"><h2>復習の頻度</h2></div><div className="studyIntervalList">{choices.map((item) => <label key={item}><input type="checkbox" checked={state.intervals.includes(item)} disabled={state.intervals.length === 1 && state.intervals.includes(item)} onChange={() => setState((current) => ({ ...current, intervals: current.intervals.includes(item) ? current.intervals.filter((value) => value !== item) : [...current.intervals, item].sort((left, right) => left - right) }))} />{intervalLabel(item)}</label>)}</div><div className="studySettingsHeading"><h2>マスターデータ</h2></div><StudyMasterSettings state={state} update={setState} /></section>}
           </>
         )}
 

@@ -322,6 +322,8 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyIntervalList { display: flex; flex-wrap: wrap; gap: 10px; }
 .studyIntervalList label { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 999px; padding: 7px 10px; font-weight: 800; }
 .studyIntervalList input { width: 13px; height: 13px; accent-color: #3159a7; }
+.studySettingsPage { gap: 22px; }
+.studyMasterSettings { display: grid; gap: 24px; }
 .studyDoubts { display: grid; gap: 14px; }
 .studyDoubtForm { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 .studyDoubtForm label { display: grid; gap: 5px; color: var(--muted); font-size: .8rem; font-weight: 900; }
@@ -1474,7 +1476,7 @@ h2 {
 .habitTable td > button:disabled { background: #f1f2f1; cursor: not-allowed; }
 .habitEmpty { color: var(--muted); padding: 18px !important; }
 
-.visionPanel { display: grid; gap: 18px; width: min(100%, 860px); margin: 0 auto; }
+.visionPanel { display: grid; gap: 18px; width: min(100%, 720px); margin: 0 auto; }
 .visionPanel > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .visionPanel > header button, .visionConfirmButton { min-height: 38px; border: 0; border-radius: 7px; background: var(--accent-strong); color: white; padding: 0 15px; font-weight: 900; }
 .visionForm { display: grid; gap: 16px; }
@@ -1485,10 +1487,22 @@ h2 {
 .visionForm fieldset label span { padding-top: 10px; text-align: center; }
 .visionExamRow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .visionTimeField { width: min(100%, 260px); }
-.visionDisplay > section, .visionDisplay .visionExamRow > section { display: grid; gap: 6px; border-left: 4px solid var(--accent); padding: 4px 0 4px 14px; }
-.visionDisplay h3 { color: var(--accent-strong); font-size: .9rem; }
+.visionDisplay > section, .visionDisplay .visionExamRow > section { display: grid; gap: 8px; }
+.visionDisplay h3 { justify-self: start; border-left: 4px solid var(--accent); color: var(--accent-strong); padding-left: 9px; font-size: .9rem; }
 .visionDisplay p, .visionDisplay li { white-space: pre-wrap; line-height: 1.7; }
-.visionDisplay ol { display: grid; gap: 7px; padding-left: 24px; }
+.visionGoal { border-radius: 12px; background: #e8f3ec; padding: 20px; text-align: center; }
+.visionGoal h3 { justify-self: center; border-left: 0; border-bottom: 3px solid var(--accent-strong); padding: 0 5px 5px; }
+.visionGoal p { color: var(--accent-strong); font-size: clamp(1.3rem, 3vw, 1.8rem); font-weight: 900; line-height: 1.55; }
+.visionExamDisplay { width: min(100%, 440px); margin: 0 auto; }
+.visionExamDisplay > section { gap: 3px !important; }
+.visionExamDisplay h3 { border-left-width: 3px; font-size: .76rem; }
+.visionExamDisplay p { color: var(--muted); font-size: .82rem; }
+.visionNumberedList { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.visionNumberedList li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 5px; }
+.visionNumberedList li > span { color: var(--accent-strong); font-weight: 900; }
+.visionFuture { border: 1px dashed #9babca; border-radius: 12px; background: #f5f7fb; padding: 18px; }
+.visionFuture h3 { border-left-color: #3159a7; color: #3159a7; }
+.visionFuture p { color: #243b68; font-size: 1.08rem; font-weight: 800; }
 .visionConfirmButton { justify-self: end; }
 .visionModalBackdrop { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow-y: auto; padding: 24px; background: rgba(18, 42, 31, .58); }
 .visionModal { width: min(100%, 900px); max-height: calc(100vh - 48px); overflow-y: auto; border-radius: 14px; background: var(--surface); padding: 28px; box-shadow: 0 24px 70px rgba(10, 35, 23, .28); }

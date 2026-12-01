@@ -121,7 +121,7 @@ type Vision = {
   shortExamMonth: string;
   essayExamMonth: string;
   reasons: string[];
-  softSkills: string;
+  softSkills: string[];
   future: string;
   showAfterTime: string;
   lastConfirmedDate: string;
@@ -233,20 +233,21 @@ const initialState: PlannerState = {
   weeklyTasks: [],
   monthlyTasks: [],
   habits: [],
-  vision: { goal: "", shortExamMonth: "", essayExamMonth: "", reasons: ["", "", "", "", ""], softSkills: "", future: "", showAfterTime: "00:00", lastConfirmedDate: "" },
+  vision: { goal: "", shortExamMonth: "", essayExamMonth: "", reasons: ["", "", "", "", ""], softSkills: ["", "", ""], future: "", showAfterTime: "00:00", lastConfirmedDate: "" },
 };
 
 function VisionPanel({ vision, editing, onEdit, onChange, onConfirm }: { vision: Vision; editing: boolean; onEdit: () => void; onChange: (value: Vision) => void; onConfirm?: () => void }) {
+  const circledNumbers = ["①", "②", "③", "④", "⑤"];
   if (editing) return <section className="visionPanel"><header><h2>ビジョン</h2><button type="button" onClick={onEdit}>表示に戻る</button></header><div className="visionForm">
     <label>目標<textarea value={vision.goal} onChange={(event) => onChange({ ...vision, goal: event.currentTarget.value })} /></label>
     <div className="visionExamRow"><label>短答式試験<input type="month" value={vision.shortExamMonth} onChange={(event) => onChange({ ...vision, shortExamMonth: event.currentTarget.value })} /></label><label>論文式試験<input type="month" value={vision.essayExamMonth} onChange={(event) => onChange({ ...vision, essayExamMonth: event.currentTarget.value })} /></label></div>
-    <fieldset><legend>会計士を目指す理由</legend>{vision.reasons.map((reason, index) => <label key={index}><span>{index + 1}</span><textarea value={reason} onChange={(event) => onChange({ ...vision, reasons: vision.reasons.map((item, itemIndex) => itemIndex === index ? event.currentTarget.value : item) })} /></label>)}</fieldset>
-    <label>身につけたいソフトスキル<textarea value={vision.softSkills} onChange={(event) => onChange({ ...vision, softSkills: event.currentTarget.value })} /></label>
+    <fieldset><legend>会計士を目指す理由</legend>{vision.reasons.map((reason, index) => <label key={index}><span>{circledNumbers[index]}</span><textarea value={reason} onChange={(event) => onChange({ ...vision, reasons: vision.reasons.map((item, itemIndex) => itemIndex === index ? event.currentTarget.value : item) })} /></label>)}</fieldset>
+    <fieldset><legend>身につけたいソフトスキル</legend>{vision.softSkills.map((skill, index) => <label key={index}><span>{circledNumbers[index]}</span><textarea value={skill} onChange={(event) => onChange({ ...vision, softSkills: vision.softSkills.map((item, itemIndex) => itemIndex === index ? event.currentTarget.value : item) })} /></label>)}</fieldset>
     <label>実現したい未来<textarea value={vision.future} onChange={(event) => onChange({ ...vision, future: event.currentTarget.value })} /></label>
     <label className="visionTimeField">毎日表示する時間<input type="time" value={vision.showAfterTime} onChange={(event) => onChange({ ...vision, showAfterTime: event.currentTarget.value })} /></label>
   </div></section>;
   const text = (value: string) => value.trim() || "未設定";
-  return <section className="visionPanel visionDisplay"><header><h2>ビジョン</h2><button type="button" onClick={onEdit}>編集</button></header><section><h3>目標</h3><p>{text(vision.goal)}</p></section><div className="visionExamRow"><section><h3>短答式試験</h3><p>{text(vision.shortExamMonth)}</p></section><section><h3>論文式試験</h3><p>{text(vision.essayExamMonth)}</p></section></div><section><h3>会計士を目指す理由</h3><ol>{vision.reasons.map((reason, index) => <li key={index}>{text(reason)}</li>)}</ol></section><section><h3>身につけたいソフトスキル</h3><p>{text(vision.softSkills)}</p></section><section><h3>実現したい未来</h3><p>{text(vision.future)}</p></section>{onConfirm && <button className="visionConfirmButton" type="button" onClick={onConfirm}>確認した</button>}</section>;
+  return <section className="visionPanel visionDisplay"><header><h2>ビジョン</h2><button type="button" onClick={onEdit}>編集</button></header><section className="visionGoal"><h3>目標</h3><p>{text(vision.goal)}</p></section><div className="visionExamRow visionExamDisplay"><section><h3>短答式試験</h3><p>{text(vision.shortExamMonth)}</p></section><section><h3>論文式試験</h3><p>{text(vision.essayExamMonth)}</p></section></div><section><h3>会計士を目指す理由</h3><ul className="visionNumberedList">{vision.reasons.map((reason, index) => <li key={index}><span>{circledNumbers[index]}</span>{text(reason)}</li>)}</ul></section><section><h3>身につけたいソフトスキル</h3><ul className="visionNumberedList">{vision.softSkills.map((skill, index) => <li key={index}><span>{circledNumbers[index]}</span>{text(skill)}</li>)}</ul></section><section className="visionFuture"><h3>実現したい未来</h3><p>{text(vision.future)}</p></section>{onConfirm && <button className="visionConfirmButton" type="button" onClick={onConfirm}>確認した</button>}</section>;
 }
 
 function getAchievementYearLabel(offset: number) {
@@ -974,7 +975,7 @@ function normalizePlanner(value: StoredPlannerState): PlannerState {
         shortExamMonth: typeof vision.shortExamMonth === "string" ? vision.shortExamMonth : "",
         essayExamMonth: typeof vision.essayExamMonth === "string" ? vision.essayExamMonth : "",
         reasons: Array.from({ length: 5 }, (_, index) => Array.isArray(vision.reasons) && typeof vision.reasons[index] === "string" ? vision.reasons[index] : ""),
-        softSkills: typeof vision.softSkills === "string" ? vision.softSkills : "",
+        softSkills: Array.from({ length: 3 }, (_, index) => Array.isArray(vision.softSkills) && typeof vision.softSkills[index] === "string" ? vision.softSkills[index] : index === 0 && typeof vision.softSkills === "string" ? vision.softSkills : ""),
         future: typeof vision.future === "string" ? vision.future : "",
         showAfterTime: typeof vision.showAfterTime === "string" ? vision.showAfterTime : "00:00",
         lastConfirmedDate: typeof vision.lastConfirmedDate === "string" ? vision.lastConfirmedDate : "",
