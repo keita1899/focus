@@ -163,7 +163,10 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDailyHeading label { display: grid; gap: 5px; color: var(--muted); font-size: .78rem; font-weight: 900; }
 .studyDailyHeading input { min-height: 38px; border: 1px solid var(--line); border-radius: 7px; background: white; padding: 0 9px; color: var(--ink); font: inherit; font-weight: 800; }
 .studyDailyReportForm { display: grid; gap: 14px; }
+.studyDailyReportSimple { border: 0; background: transparent; padding: 0; box-shadow: none; }
 .studyDailyReportSimple > label { display: grid; gap: 6px; color: var(--muted); font-size: .84rem; font-weight: 900; }
+.studyReportDateTimeRow { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(150px, 220px); gap: 12px; }
+.studyReportDateTimeRow > label { display: grid; gap: 6px; color: var(--muted); font-size: .84rem; font-weight: 900; }
 .studyDailyReportSimple input, .studyDailyReportSimple textarea { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); padding: 9px 10px; }
 .studyDailyReportSimple textarea { min-height: 70px; overflow-y: hidden; resize: none; line-height: 1.65; }
 .studyHoursLabel { width: min(100%, 220px); }
@@ -171,7 +174,9 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDynamicReportFields legend { margin-bottom: 6px; color: var(--muted); font-size: .84rem; font-weight: 900; }
 .studyDynamicReportFields > div { display: grid; grid-template-columns: minmax(0, 1fr) 30px; align-items: start; gap: 6px; }
 .studyDynamicReportFields > div > button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: #fff1ef; color: var(--danger); }
-.studyDynamicReportFields > button { justify-self: start; min-height: 32px; border: 1px dashed #9babca; border-radius: 7px; background: white; color: #3159a7; padding: 0 11px; font-weight: 900; }
+.studyDynamicReportFields > button { justify-self: end; min-height: 32px; border: 1px dashed #9babca; border-radius: 7px; background: white; color: #3159a7; padding: 0 11px; font-weight: 900; }
+.studyDailyReportSimple .studyReportSaveActions { justify-content: flex-end; }
+@media (max-width: 540px) { .studyReportDateTimeRow { grid-template-columns: 1fr; } .studyHoursLabel { width: 100%; } }
 .studyReportToolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .studyReportToolbar > span { color: var(--muted); font-size: .84rem; font-weight: 900; }
 .studyReportViewTabs { min-height: 36px; background: #eef2fb; border-color: #d8e1fa; }

@@ -453,8 +453,10 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
           <section className="studyDaily">
             <h2>学習日報</h2>
             <form className="studyCard studyDailyReportForm studyDailyReportSimple" onSubmit={saveReport}>
-              <label>日付<input type="date" value={reportDate} onChange={(event) => handleReportDateChange(event.currentTarget.value)} /></label>
-              <label className="studyHoursLabel">勉強時間（時間）<input type="number" min="0" step="1" value={reportHours} onChange={(event) => { setReportHours(event.currentTarget.value); setReportSaved(false); }} placeholder="例：2" /></label>
+              <div className="studyReportDateTimeRow">
+                <label>日付<input type="date" value={reportDate} onChange={(event) => handleReportDateChange(event.currentTarget.value)} /></label>
+                <label className="studyHoursLabel">勉強時間（時間）<input type="number" min="0" step="1" value={reportHours} onChange={(event) => { setReportHours(event.currentTarget.value); setReportSaved(false); }} placeholder="例：2" /></label>
+              </div>
               <label>学んだこと<textarea value={reportLearned} onChange={(event) => { setReportLearned(event.currentTarget.value); setReportSaved(false); }} onInput={(event) => resizeTextarea(event.currentTarget)} ref={(node) => { if (node) resizeTextarea(node); }} /></label>
               <DynamicReportFields label="復習すべきこと" values={reportReviewItems} onChange={(values) => { setReportReviewItems(values); setReportSaved(false); }} />
               <DynamicReportFields label="疑問点" values={reportDoubtItems} onChange={(values) => { setReportDoubtItems(values); setReportSaved(false); }} />
