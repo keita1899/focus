@@ -800,12 +800,6 @@ export default function NotesClient({ initialValue }: NotesClientProps) {
 
   return (
     <main className="shell notesPage">
-      <section className="notesHeader" aria-label="メモ">
-        <div>
-          <h1>Notes</h1>
-        </div>
-      </section>
-
       <section
         className="notesWorkspace"
         aria-label="メモ一覧と編集"

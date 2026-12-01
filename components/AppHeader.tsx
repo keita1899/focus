@@ -17,6 +17,7 @@ export default function AppHeader() {
   const pathname = usePathname();
   const [todayLabel, setTodayLabel] = useState(() => getTodayLabel());
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
+  const isActivePath = (href: string) => href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   useEffect(() => {
     let timeoutId: number | null = null;
@@ -40,7 +41,7 @@ export default function AppHeader() {
 
   return (
     <header className="topbar">
-      {pathname === "/study" ? <div className="studyModeHeader"><a className="navLink" href="/">通常モードへ戻る</a><button className="settingsLink studySettingsButton" type="button" aria-label="設定" title="設定" onClick={() => window.dispatchEvent(new CustomEvent("open-study-settings"))}>⚙</button></div> : <>
+      {pathname === "/study" ? <div className="studyModeHeader"><a className="navLink studyNormalLink" href="/">通常</a><button className="settingsLink studySettingsButton" type="button" aria-label="設定" title="設定" onClick={() => window.dispatchEvent(new CustomEvent("open-study-settings"))}>⚙</button></div> : <>
       <div className="headerDateBlock">
         <time className="todayLabel" dateTime={todayLabel}>
           {todayLabel}
@@ -48,19 +49,19 @@ export default function AppHeader() {
       </div>
       <div className="topbarLinks">
         <nav className="topbarNav" aria-label="ナビゲーション">
-          <a className="navLink homeNavLink" href="/" aria-label="ホーム" title="ホーム">
+          <a className={`navLink homeNavLink${isActivePath("/") ? " active" : ""}`} href="/" aria-label="ホーム" title="ホーム">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3.5 10 8.5-7 8.5 7v9.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M9.5 21v-6h5v6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg>
           </a>
-          <a className="navLink" href="/notes">
+          <a className={`navLink${isActivePath("/notes") ? " active" : ""}`} href="/notes">
             メモ
           </a>
-          <a className="navLink" href="/lists">
+          <a className={`navLink${isActivePath("/lists") ? " active" : ""}`} href="/lists">
             リスト
           </a>
-          <a className="navLink" href="/travel">
+          <a className={`navLink${isActivePath("/travel") ? " active" : ""}`} href="/travel">
             旅行
           </a>
-          <a className="navLink" href="/study">
+          <a className="navLink studyNavLink" href="/study">
             学習
           </a>
         </nav>

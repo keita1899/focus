@@ -13,7 +13,7 @@ type ReviewAttempt = { answeredAt: string; answer: string };
 type JournalRow = { id: string; debitAccount: string; debitAmount: string; creditAccount: string; creditAmount: string };
 type Card = { id: string; question: string; answer: string; answerMode: "text" | "journal"; answerJournalRows: JournalRow[]; notes: string; source: string; material: string; page: string; problemNumber: string; category: string; dueDate: string; level: Level; lastReviewed?: string; createdAt: string; reviewAttempts: ReviewAttempt[] };
 type Doubt = { id: string; text: string; createdAt: string };
-type DailyReport = { date: string; learned: string; minutes: number };
+type DailyReport = { date: string; learned: string; minutes: number; hours: number; reviewItems: string[]; doubtItems: string[]; mistakeItems: string[]; memo: string };
 type State = { intervals: number[]; categories: string[]; cards: Card[]; doubts: Doubt[]; reports: DailyReport[] };
 type SortOrder = "newest" | "oldest";
 type LevelFilter = "all" | "0" | "1" | "2";
@@ -74,6 +74,17 @@ function JournalEditor({ rows, onChange }: { rows: JournalRow[]; onChange: (rows
   return <div className="studyJournalForm">{rows.map((row) => <div className="studyJournalRow" key={row.id}><div><span>借方</span><input value={row.debitAccount} onChange={(event) => update(row.id, { debitAccount: event.currentTarget.value })} placeholder="勘定科目" /><input type="number" min="0" value={row.debitAmount} onChange={(event) => update(row.id, { debitAmount: event.currentTarget.value })} placeholder="金額" /></div><div><span>貸方</span><input value={row.creditAccount} onChange={(event) => update(row.id, { creditAccount: event.currentTarget.value })} placeholder="勘定科目" /><input type="number" min="0" value={row.creditAmount} onChange={(event) => update(row.id, { creditAmount: event.currentTarget.value })} placeholder="金額" /></div>{rows.length > 1 && <button type="button" onClick={() => onChange(rows.filter((item) => item.id !== row.id))} aria-label="仕訳行を削除">×</button>}</div>)}<button type="button" onClick={() => onChange([...rows, emptyJournalRow()])}>＋ 勘定科目を追加</button></div>;
 }
 
+function DynamicReportFields({ label, values, onChange }: { label: string; values: string[]; onChange: (values: string[]) => void }) {
+  return <fieldset className="studyDynamicReportFields">
+    <legend>{label}</legend>
+    {values.map((value, index) => <div key={index}>
+      <textarea aria-label={`${label} ${index + 1}`} value={value} onChange={(event) => onChange(values.map((item, itemIndex) => itemIndex === index ? event.currentTarget.value : item))} onInput={(event) => resizeTextarea(event.currentTarget)} ref={(node) => { if (node) resizeTextarea(node); }} />
+      {values.length > 1 && <button type="button" onClick={() => onChange(values.filter((_, itemIndex) => itemIndex !== index))} aria-label={`${label} ${index + 1}を削除`}>×</button>}
+    </div>)}
+    <button type="button" onClick={() => onChange([...values, ""])}>＋ 追加</button>
+  </fieldset>;
+}
+
 function normalize(value: unknown): State {
   if (!value || typeof value !== "object") return defaults;
   const source = value as Partial<State>;
@@ -98,7 +109,19 @@ function normalize(value: unknown): State {
   const savedCategories = Array.isArray(source.categories) ? source.categories.filter((item): item is string => typeof item === "string" && Boolean(item.trim())).map((item) => item.trim()) : [];
   const categories = Array.from(new Set([...savedCategories, ...cards.map((card) => card.category)]));
   const doubts = Array.isArray(source.doubts) ? source.doubts.filter((item): item is Doubt => Boolean(item) && typeof item.id === "string" && typeof item.text === "string").map((item) => ({ ...item, createdAt: item.createdAt || now() })) : [];
-  const reports = Array.isArray(source.reports) ? source.reports.filter((item): item is DailyReport => Boolean(item) && typeof item.date === "string").map((item) => ({ date: item.date.slice(0, 10), learned: typeof item.learned === "string" ? item.learned : "", minutes: typeof item.minutes === "number" && Number.isFinite(item.minutes) ? Math.max(0, item.minutes) : 0 })) : [];
+  const reports = Array.isArray(source.reports) ? source.reports.filter((item): item is DailyReport => Boolean(item) && typeof item.date === "string").map((item) => {
+    const legacyMinutes = typeof item.minutes === "number" && Number.isFinite(item.minutes) ? Math.max(0, item.minutes) : 0;
+    return {
+      date: item.date.slice(0, 10),
+      learned: typeof item.learned === "string" ? item.learned : "",
+      minutes: legacyMinutes,
+      hours: Math.round(typeof item.hours === "number" && Number.isFinite(item.hours) ? Math.max(0, item.hours) : legacyMinutes / 60),
+      reviewItems: Array.isArray(item.reviewItems) ? item.reviewItems.filter((value): value is string => typeof value === "string") : [""],
+      doubtItems: Array.isArray(item.doubtItems) ? item.doubtItems.filter((value): value is string => typeof value === "string") : [""],
+      mistakeItems: Array.isArray(item.mistakeItems) ? item.mistakeItems.filter((value): value is string => typeof value === "string") : [""],
+      memo: typeof item.memo === "string" ? item.memo : "",
+    };
+  }) : [];
   return {
     intervals: Array.isArray(source.intervals) && source.intervals.length ? source.intervals.filter((item): item is number => typeof item === "number").sort((left, right) => left - right) : defaults.intervals,
     categories: categories.length ? categories : defaultCategories,
@@ -118,7 +141,11 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
   const [reportDate, setReportDate] = useState(date());
   const initialSelectedReport = state.reports.find((report) => report.date === reportDate);
   const [reportLearned, setReportLearned] = useState(() => initialSelectedReport?.learned || "");
-  const [reportMinutes, setReportMinutes] = useState(() => initialSelectedReport?.minutes ? String(initialSelectedReport.minutes) : "");
+  const [reportHours, setReportHours] = useState(() => initialSelectedReport?.hours ? String(initialSelectedReport.hours) : "");
+  const [reportReviewItems, setReportReviewItems] = useState(() => initialSelectedReport?.reviewItems?.length ? initialSelectedReport.reviewItems : [""]);
+  const [reportDoubtItems, setReportDoubtItems] = useState(() => initialSelectedReport?.doubtItems?.length ? initialSelectedReport.doubtItems : [""]);
+  const [reportMistakeItems, setReportMistakeItems] = useState(() => initialSelectedReport?.mistakeItems?.length ? initialSelectedReport.mistakeItems : [""]);
+  const [reportMemo, setReportMemo] = useState(() => initialSelectedReport?.memo || "");
   const [reportViewMode, setReportViewMode] = useState<ReportViewMode>("split");
   const [reportSaved, setReportSaved] = useState(false);
   const [category, setCategory] = useState("すべて");
@@ -180,7 +207,11 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
     setReportDate(nextDate);
     const nextReport = state.reports.find((report) => report.date === nextDate);
     setReportLearned(nextReport?.learned || "");
-    setReportMinutes(nextReport?.minutes ? String(nextReport.minutes) : "");
+    setReportHours(nextReport?.hours ? String(nextReport.hours) : "");
+    setReportReviewItems(nextReport?.reviewItems?.length ? nextReport.reviewItems : [""]);
+    setReportDoubtItems(nextReport?.doubtItems?.length ? nextReport.doubtItems : [""]);
+    setReportMistakeItems(nextReport?.mistakeItems?.length ? nextReport.mistakeItems : [""]);
+    setReportMemo(nextReport?.memo || "");
     setReportSaved(false);
   };
 
@@ -372,7 +403,8 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
 
   const saveReport = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const report: DailyReport = { date: reportDate, learned: reportLearned.trim(), minutes: Math.max(0, Number(reportMinutes) || 0) };
+    const hours = Math.max(0, Math.round(Number(reportHours) || 0));
+    const report: DailyReport = { date: reportDate, learned: reportLearned.trim(), minutes: hours * 60, hours, reviewItems: reportReviewItems, doubtItems: reportDoubtItems, mistakeItems: reportMistakeItems, memo: reportMemo };
     setState((current) => ({ ...current, reports: [...current.reports.filter((item) => item.date !== reportDate), report] }));
     setReportSaved(true);
   };
@@ -419,153 +451,17 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
       <div className="studyMain">
         {section === "daily" && (
           <section className="studyDaily">
-            <div className="studyDailyHeading">
-              <h2>学習日報</h2>
+            <h2>学習日報</h2>
+            <form className="studyCard studyDailyReportForm studyDailyReportSimple" onSubmit={saveReport}>
               <label>日付<input type="date" value={reportDate} onChange={(event) => handleReportDateChange(event.currentTarget.value)} /></label>
-            </div>
-
-            <div className="studySectionTabs" role="tablist" aria-label="その日の記録">
-              <button type="button" role="tab" aria-selected={dailyTab === "report"} className={dailyTab === "report" ? "active" : undefined} onClick={() => setDailyTab("report")}>日報</button>
-              <button type="button" role="tab" aria-selected={dailyTab === "review"} className={dailyTab === "review" ? "active" : undefined} onClick={() => setDailyTab("review")}>復習 ({reportCards.length})</button>
-              <button type="button" role="tab" aria-selected={dailyTab === "doubts"} className={dailyTab === "doubts" ? "active" : undefined} onClick={() => setDailyTab("doubts")}>疑問点 ({reportDoubts.length})</button>
-            </div>
-
-            {dailyTab === "report" && (
-              <form className="studyCard studyDailyReportForm" onSubmit={saveReport}>
-                <div className="studyReportToolbar">
-                  <span>今日学んだこと</span>
-                  <div className="notesViewTabs studyReportViewTabs" role="tablist" aria-label="表示モード">
-                    {reportViewModeOptions.map((option) => (
-                      <button
-                        className={reportViewMode === option.mode ? "active" : ""}
-                        type="button"
-                        role="tab"
-                        aria-label={option.label}
-                        aria-selected={reportViewMode === option.mode}
-                        key={option.mode}
-                        onClick={() => setReportViewMode(option.mode)}
-                        title={option.label}
-                      >
-                        {option.icon}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div className={`studyReportEditorGrid studyReportEditorGrid-${reportViewMode}`}>
-                  {reportViewMode !== "preview" && (
-                    <textarea
-                      ref={reportTextareaRef}
-                      name="learned"
-                      aria-label="今日学んだこと"
-                      value={reportLearned}
-                      placeholder="理解できた論点、気づき、次に意識すること"
-                      onKeyDown={handleReportMarkdownKeyDown}
-                      onChange={(event) => {
-                        resizeTextarea(event.currentTarget, 220);
-                        const normalized = normalizeOrderedListAfterDeletion(
-                          reportLearned,
-                          event.target.value,
-                          event.currentTarget.selectionStart,
-                        );
-                        setReportLearned(normalized.markdown);
-                        setReportSaved(false);
-                        requestAnimationFrame(() => {
-                          event.currentTarget.setSelectionRange(
-                            normalized.cursorPosition,
-                            normalized.cursorPosition,
-                          );
-                        });
-                      }}
-                    />
-                  )}
-                  {reportViewMode !== "editor" && (
-                    <article className="notesPreview studyReportPreview" aria-label="プレビュー">
-                      {reportLearned.trim() ? (
-                        <MarkdownPreview markdown={reportLearned} onToggleChecklist={toggleReportChecklist} />
-                      ) : (
-                        <p className="studyReportPreviewPlaceholder">プレビューがここに表示されます</p>
-                      )}
-                    </article>
-                  )}
-                </div>
-
-                <div className="studyDailyReportFooter">
-                  <label className="studyMinutesLabel">
-                    <span>勉強時間（分）</span>
-                    <input
-                      name="minutes"
-                      type="number"
-                      min="0"
-                      step="5"
-                      value={reportMinutes}
-                      onChange={(event) => {
-                        setReportMinutes(event.currentTarget.value);
-                        setReportSaved(false);
-                      }}
-                      placeholder="例：120"
-                    />
-                  </label>
-                  <div className="studyReportSaveActions">
-                    {reportSaved && <span className="studyReportSavedStatus">保存しました</span>}
-                    <button className="studyReportSaveButton" type="submit">保存</button>
-                  </div>
-                </div>
-              </form>
-            )}
-
-            {dailyTab === "review" && (
-              <section className="studyCard studyDailyAdd">
-                <div><h3>復習に追加</h3><span>{reportCards.length}件</span></div>
-                <form onSubmit={addDailyCard}>
-                  <select name="category" aria-label="カテゴリー">{state.categories.map((item) => <option key={item}>{item}</option>)}</select>
-                  <input name="question" placeholder="問題・論点名" required />
-                  <button type="submit">追加</button>
-                </form>
-                {reportCards.length === 0 ? (
-                  <p className="emptyText">この日に追加された復習はありません。</p>
-                ) : (
-                  <ul className="studyDailyItemList">
-                    {reportCards.map((item) => (
-                      <li key={item.id}>
-                        <div>
-                          <small>{item.category}</small>
-                          <span>{item.question}</span>
-                        </div>
-                        <div className="studyDailyItemActions">
-                          <button type="button" onClick={() => openReview(item.id)}>復習</button>
-                          <button type="button" className="delete" onClick={() => removeCard(item.id)} aria-label={`${item.question}を削除`}>×</button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            )}
-
-            {dailyTab === "doubts" && (
-              <section className="studyCard studyDailyAdd studyDailyAddDoubt">
-                <div><h3>疑問点に追加</h3><span>{reportDoubts.length}件</span></div>
-                <form onSubmit={addDailyDoubt}>
-                  <input name="doubt" placeholder="わからないこと" required />
-                  <button type="submit">追加</button>
-                </form>
-                {reportDoubts.length === 0 ? (
-                  <p className="emptyText">この日に追加された疑問点はありません。</p>
-                ) : (
-                  <ul className="studyDailyItemList">
-                    {reportDoubts.map((item) => (
-                      <li key={item.id}>
-                        <span>{item.text}</span>
-                        <div className="studyDailyItemActions">
-                          <button type="button" className="delete" onClick={() => setState((current) => ({ ...current, doubts: current.doubts.filter((doubt) => doubt.id !== item.id) }))} aria-label="疑問点を削除">×</button>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            )}
+              <label className="studyHoursLabel">勉強時間（時間）<input type="number" min="0" step="1" value={reportHours} onChange={(event) => { setReportHours(event.currentTarget.value); setReportSaved(false); }} placeholder="例：2" /></label>
+              <label>学んだこと<textarea value={reportLearned} onChange={(event) => { setReportLearned(event.currentTarget.value); setReportSaved(false); }} onInput={(event) => resizeTextarea(event.currentTarget)} ref={(node) => { if (node) resizeTextarea(node); }} /></label>
+              <DynamicReportFields label="復習すべきこと" values={reportReviewItems} onChange={(values) => { setReportReviewItems(values); setReportSaved(false); }} />
+              <DynamicReportFields label="疑問点" values={reportDoubtItems} onChange={(values) => { setReportDoubtItems(values); setReportSaved(false); }} />
+              <DynamicReportFields label="間違えた問題" values={reportMistakeItems} onChange={(values) => { setReportMistakeItems(values); setReportSaved(false); }} />
+              <label>メモ<textarea value={reportMemo} onChange={(event) => { setReportMemo(event.currentTarget.value); setReportSaved(false); }} onInput={(event) => resizeTextarea(event.currentTarget)} ref={(node) => { if (node) resizeTextarea(node); }} /></label>
+              <div className="studyReportSaveActions">{reportSaved && <span className="studyReportSavedStatus">保存しました</span>}<button className="studyReportSaveButton" type="submit">保存</button></div>
+            </form>
           </section>
         )}
 
