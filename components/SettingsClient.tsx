@@ -48,7 +48,8 @@ export default function SettingsClient({ initialPlannerValue }: SettingsClientPr
     normalizePlanner(initialPlannerValue),
   );
   const [isReady, setIsReady] = useState(initialPlannerValue !== null);
-  const [study, setStudy] = useState<StudyData>(() => normalizeStudy(null));
+  const [study, setStudyState] = useState<StudyData>(() => normalizeStudy(null));
+  const setStudy = (value: StudyData | ((current: StudyData) => StudyData)) => setStudyState(typeof value === "function" ? value(study) : value);
   const studyLoaded = useRef(false);
 
   useEffect(() => {

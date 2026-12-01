@@ -15,7 +15,8 @@ type Card = { id: string; question: string; answer: string; answerMode: "text" |
 type Doubt = { id: string; text: string; answer: string; resolved: boolean; createdAt: string };
 type StudyMaterial = { id: string; name: string; subject: string };
 type UnderstandingLevel = { id: string; level: number; name: string; description: string };
-type DailyReport = { date: string; learned: string; minutes: number; hours: number; reviewItems: string[]; doubtItems: string[]; mistakeItems: string[]; memo: string };
+type ReportDoubt = { question: string; answer: string; resolved: boolean };
+type DailyReport = { date: string; learned: string; minutes: number; hours: number; reviewItems: string[]; doubtItems: ReportDoubt[]; mistakeItems: string[]; memo: string };
 type State = { intervals: number[]; categories: string[]; subjects: string[]; materials: StudyMaterial[]; understandingLevels: UnderstandingLevel[]; cards: Card[]; doubts: Doubt[]; reports: DailyReport[] };
 type SortOrder = "newest" | "oldest";
 type LevelFilter = "all" | "0" | "1" | "2";
@@ -95,7 +96,12 @@ function DynamicReportFields({ label, values, onChange }: { label: string; value
   </fieldset>;
 }
 
-function StudyMasterSettings({ state, update }: { state: State; update: (updater: (current: State) => State) => void }) {
+function DynamicDoubtFields({ values, onChange }: { values: ReportDoubt[]; onChange: (values: ReportDoubt[]) => void }) {
+  return <fieldset className="studyDynamicReportFields studyReportDoubtFields"><legend>疑問点</legend>{values.map((value, index) => <div className="studyReportDoubtItem" key={index}><textarea aria-label={`疑問点 ${index + 1}`} placeholder="Q. 疑問点" value={value.question} onChange={(event) => onChange(values.map((item, itemIndex) => itemIndex === index ? { ...item, question: event.currentTarget.value } : item))} /><textarea aria-label={`疑問点 ${index + 1}の答え`} placeholder="A. 答え" value={value.answer} onChange={(event) => onChange(values.map((item, itemIndex) => itemIndex === index ? { ...item, answer: event.currentTarget.value } : item))} /><label><input type="checkbox" checked={value.resolved} onChange={(event) => onChange(values.map((item, itemIndex) => itemIndex === index ? { ...item, resolved: event.currentTarget.checked } : item))} />解決済み</label>{values.length > 1 && <button type="button" onClick={() => onChange(values.filter((_, itemIndex) => itemIndex !== index))} aria-label={`疑問点 ${index + 1}を削除`}>×</button>}</div>)}<button type="button" onClick={() => onChange([...values, { question: "", answer: "", resolved: false }])}>＋ 追加</button></fieldset>;
+}
+
+function StudyMasterSettings({ state, update: commit }: { state: State; update: (value: State) => void }) {
+  const update = (updater: (current: State) => State) => commit(updater(state));
   const addSubject = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const name = String(new FormData(event.currentTarget).get("subject") || "").trim();
@@ -158,7 +164,7 @@ function normalize(value: unknown): State {
       minutes: legacyMinutes,
       hours: Math.round(typeof item.hours === "number" && Number.isFinite(item.hours) ? Math.max(0, item.hours) : legacyMinutes / 60),
       reviewItems: Array.isArray(item.reviewItems) ? item.reviewItems.filter((value): value is string => typeof value === "string") : [""],
-      doubtItems: Array.isArray(item.doubtItems) ? item.doubtItems.filter((value): value is string => typeof value === "string") : [""],
+      doubtItems: Array.isArray(item.doubtItems) ? item.doubtItems.map((value) => typeof value === "string" ? { question: value, answer: "", resolved: false } : value && typeof value === "object" ? { question: typeof value.question === "string" ? value.question : "", answer: typeof value.answer === "string" ? value.answer : "", resolved: Boolean(value.resolved) } : { question: "", answer: "", resolved: false }) : [{ question: "", answer: "", resolved: false }],
       mistakeItems: Array.isArray(item.mistakeItems) ? item.mistakeItems.filter((value): value is string => typeof value === "string") : [""],
       memo: typeof item.memo === "string" ? item.memo : "",
     };
@@ -187,7 +193,7 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
   const [reportLearned, setReportLearned] = useState(() => initialSelectedReport?.learned || "");
   const [reportHours, setReportHours] = useState(() => initialSelectedReport?.hours ? String(initialSelectedReport.hours) : "");
   const [reportReviewItems, setReportReviewItems] = useState(() => initialSelectedReport?.reviewItems?.length ? initialSelectedReport.reviewItems : [""]);
-  const [reportDoubtItems, setReportDoubtItems] = useState(() => initialSelectedReport?.doubtItems?.length ? initialSelectedReport.doubtItems : [""]);
+  const [reportDoubtItems, setReportDoubtItems] = useState<ReportDoubt[]>(() => initialSelectedReport?.doubtItems?.length ? initialSelectedReport.doubtItems : [{ question: "", answer: "", resolved: false }]);
   const [reportMistakeItems, setReportMistakeItems] = useState(() => initialSelectedReport?.mistakeItems?.length ? initialSelectedReport.mistakeItems : [""]);
   const [reportMemo, setReportMemo] = useState(() => initialSelectedReport?.memo || "");
   const [reportViewMode, setReportViewMode] = useState<ReportViewMode>("split");
@@ -253,7 +259,7 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
     setReportLearned(nextReport?.learned || "");
     setReportHours(nextReport?.hours ? String(nextReport.hours) : "");
     setReportReviewItems(nextReport?.reviewItems?.length ? nextReport.reviewItems : [""]);
-    setReportDoubtItems(nextReport?.doubtItems?.length ? nextReport.doubtItems : [""]);
+    setReportDoubtItems(nextReport?.doubtItems?.length ? nextReport.doubtItems : [{ question: "", answer: "", resolved: false }]);
     setReportMistakeItems(nextReport?.mistakeItems?.length ? nextReport.mistakeItems : [""]);
     setReportMemo(nextReport?.memo || "");
     setReportSaved(false);
@@ -483,7 +489,7 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
               </div>
               <label>学んだこと<textarea value={reportLearned} onChange={(event) => { setReportLearned(event.currentTarget.value); setReportSaved(false); }} onInput={(event) => resizeTextarea(event.currentTarget)} ref={(node) => { if (node) resizeTextarea(node); }} /></label>
               <DynamicReportFields label="復習" values={reportReviewItems} onChange={(values) => { setReportReviewItems(values); setReportSaved(false); }} />
-              <DynamicReportFields label="疑問点" values={reportDoubtItems} onChange={(values) => { setReportDoubtItems(values); setReportSaved(false); }} />
+              <DynamicDoubtFields values={reportDoubtItems} onChange={(values) => { setReportDoubtItems(values); setReportSaved(false); }} />
               <DynamicReportFields label="間違えた問題" values={reportMistakeItems} onChange={(values) => { setReportMistakeItems(values); setReportSaved(false); }} />
               <label>メモ<textarea value={reportMemo} onChange={(event) => { setReportMemo(event.currentTarget.value); setReportSaved(false); }} onInput={(event) => resizeTextarea(event.currentTarget)} ref={(node) => { if (node) resizeTextarea(node); }} /></label>
               <div className="studyReportSaveActions">{reportSaved && <span className="studyReportSavedStatus">保存しました</span>}<button className="studyReportSaveButton" type="submit">保存</button></div>
@@ -494,7 +500,7 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
         {section === "review" && (
           <>
             {view === "add" && <form className="studyCard studyAddForm" onSubmit={addCard}><h2>問題を追加</h2><label>カテゴリー<select name="category" defaultValue={category === "すべて" ? state.categories[0] : category}>{state.categories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label><label>問題・論点名<input name="question" required /></label><div className="studyAnswerInput"><div className="studyReviewAnswerHeading"><strong>解答・要点</strong><div><button className={answerMode === "text" ? "active" : undefined} type="button" onClick={() => setAnswerMode("text")}>記述</button><button className={answerMode === "journal" ? "active" : undefined} type="button" onClick={() => setAnswerMode("journal")}>仕訳</button></div></div>{answerMode === "text" ? <textarea name="answer" /> : <JournalEditor rows={answerJournalRows} onChange={setAnswerJournalRows} />}</div><label>解き方・注意点<textarea name="notes" /></label><div className="studyReferenceFields"><label>教材<input name="material" /></label><label>ページ<input name="page" inputMode="numeric" /></label><label>問題番号<input name="problemNumber" /></label></div><button>追加して今日復習する</button></form>}
-            {view === "settings" && <section className="studyCard studySettingsPage"><div className="studySettingsHeading"><h2>復習の頻度</h2></div><div className="studyIntervalList">{choices.map((item) => <label key={item}><input type="checkbox" checked={state.intervals.includes(item)} disabled={state.intervals.length === 1 && state.intervals.includes(item)} onChange={() => setState((current) => ({ ...current, intervals: current.intervals.includes(item) ? current.intervals.filter((value) => value !== item) : [...current.intervals, item].sort((left, right) => left - right) }))} />{intervalLabel(item)}</label>)}</div><div className="studySettingsHeading"><h2>マスターデータ</h2></div><StudyMasterSettings state={state} update={setState} /></section>}
+            {view === "settings" && <section className="studyCard studySettingsPage"><div className="studySettingsHeading"><h2>復習の頻度</h2></div><div className="studyIntervalList">{choices.map((item) => <label key={item}><input type="checkbox" checked={state.intervals.includes(item)} disabled={state.intervals.length === 1 && state.intervals.includes(item)} onChange={() => setState((current) => ({ ...current, intervals: current.intervals.includes(item) ? current.intervals.filter((value) => value !== item) : [...current.intervals, item].sort((left, right) => left - right) }))} />{intervalLabel(item)}</label>)}</div><div className="studySettingsHeading"><h2>マスターデータ</h2></div><StudyMasterSettings state={state} update={(value) => setState(value)} /></section>}
           </>
         )}
 
