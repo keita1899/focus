@@ -324,6 +324,11 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyIntervalList input { width: 13px; height: 13px; accent-color: #3159a7; }
 .studySettingsPage { gap: 22px; }
 .studyMasterSettings { display: grid; gap: 24px; }
+.studyMaterialMaster { display: grid; grid-template-columns: minmax(140px, 190px) minmax(0, 1fr); gap: 14px; }
+.studyMaterialMaster > nav { display: grid; align-content: start; gap: 4px; }
+.studyMaterialMaster > nav button { min-height: 36px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); padding: 0 10px; font-weight: 800; text-align: left; }
+.studyMaterialMaster > nav button.active { background: #e9efff; color: #3159a7; }
+.studyMaterialMaster > div { display: grid; align-content: start; gap: 9px; min-width: 0; }
 .studyDoubts { display: grid; gap: 14px; }
 .studyDoubtForm { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 .studyDoubtForm label { display: grid; gap: 5px; color: var(--muted); font-size: .8rem; font-weight: 900; }
@@ -1442,8 +1447,9 @@ h2 {
 .todayTaskCategory h4 { margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: .78rem; font-weight: 900; }
 .todayRoadmapTaskGroup { display: grid; gap: 4px; }
 .todayRoadmapChildren { display: grid; gap: 3px; margin-left: 34px; padding-left: 10px; border-left: 1px solid var(--line); }
-.todayRoadmapChild { display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; gap: 6px; color: var(--muted); font-size: .78rem; line-height: 1.5; }
+.todayRoadmapChild { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 7px; min-height: 38px; border-bottom: 1px solid #edf0ed; color: var(--muted); font-size: .78rem; line-height: 1.5; }
 .todayRoadmapChild .checkButton { width: 18px; height: 18px; }
+.todayRoadmapChild .scheduledInboxMeta { display: flex; gap: 5px; }
 .weeklyTaskDate { flex: 0 0 auto; color: var(--muted); font-size: .72rem; font-weight: 800; }
 .weeklyItem:not(.noCompletion) .taskTitleView { display: flex; align-items: center; gap: 8px; }
 .todayTaskTodaySection .scheduledInboxTask > .scheduledInboxMeta { display: flex; grid-column: 3; grid-row: 1; gap: 5px; }
@@ -1491,12 +1497,12 @@ h2 {
 .visionDisplay h3 { justify-self: start; border-left: 4px solid var(--accent); color: var(--accent-strong); padding-left: 9px; font-size: .9rem; }
 .visionDisplay p, .visionDisplay li { white-space: pre-wrap; line-height: 1.7; }
 .visionGoal { border-radius: 12px; background: #e8f3ec; padding: 20px; text-align: center; }
-.visionGoal h3 { justify-self: center; border-left: 0; border-bottom: 3px solid var(--accent-strong); padding: 0 5px 5px; }
+.visionGoal h3 { justify-self: start; border-left: 0; border-bottom: 3px solid var(--accent-strong); padding: 0 5px 5px; }
 .visionGoal p { color: var(--accent-strong); font-size: clamp(1.3rem, 3vw, 1.8rem); font-weight: 900; line-height: 1.55; }
 .visionExamDisplay { width: min(100%, 440px); margin: 0 auto; }
 .visionExamDisplay > section { gap: 3px !important; }
 .visionExamDisplay h3 { border-left-width: 3px; font-size: .76rem; }
-.visionExamDisplay p { color: var(--muted); font-size: .82rem; }
+.visionExamDisplay p { color: var(--ink); font-size: 1rem; font-weight: 900; }
 .visionExamDisplay strong { color: var(--accent-strong); font-size: .78rem; }
 .studyMasterSettings .masterRow button { width: 38px; overflow: hidden; padding: 0; font-size: 0; }
 .studyMasterSettings .masterRow button::before { content: "×"; font-size: 1.05rem; }
@@ -2033,8 +2039,8 @@ select {
 
 .scheduledInboxDate { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; border: 1px solid #dce7e0; border-radius: 7px; background: #f4f8f5; color: var(--accent-strong); padding: 4px 8px; font-size: .72rem; font-weight: 800; white-space: nowrap; }
 .scheduledInboxDate svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
-.scheduledInboxDateEditor { cursor: pointer; }
-.scheduledInboxDateEditor input { width: 112px; border: 0; background: transparent; color: inherit; padding: 0; font: inherit; font-weight: inherit; cursor: pointer; }
+.scheduledInboxDateEditor { position: relative; cursor: pointer; }
+.scheduledInboxDateEditor input { position: absolute; inset: 0; width: 100%; opacity: 0; border: 0; cursor: pointer; }
 .scheduledInboxTime {
   color: var(--muted);
   font-size: .72rem;
@@ -5752,7 +5758,7 @@ body > .topbar + .travelListPage { padding-top: 4px; }
 .masterRow button, .masterAddForm button { min-height: 38px; border: 0; border-radius: 7px; padding: 0 12px; font-weight: 900; }
 .masterRow button { background: #fff1ef; color: var(--danger); }
 .masterAddForm button { background: var(--accent-strong); color: white; }
-@media (max-width: 640px) { .visionExamRow, .masterMaterialRow, .masterLevelRow { grid-template-columns: 1fr; } .visionModalBackdrop { padding: 10px; } .visionModal { padding: 18px; } }
+@media (max-width: 640px) { .visionExamRow, .masterMaterialRow, .masterLevelRow, .studyMaterialMaster { grid-template-columns: 1fr; } .studyMaterialMaster > nav { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; } .visionModalBackdrop { padding: 10px; } .visionModal { padding: 18px; } }
 
 .goalsArchiveGrid {
   display: grid;
