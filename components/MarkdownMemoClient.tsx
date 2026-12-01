@@ -732,7 +732,7 @@ export function MarkdownMemoPage({
       idPrefix,
     ),
   );
-  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const isSavingRef = useRef(false);
   const pendingSaveRef = useRef<string | null>(null);
   const roadmapBlocksRef = useRef(roadmapBlocks);
   roadmapBlocksRef.current = roadmapBlocks;
@@ -779,14 +779,16 @@ export function MarkdownMemoPage({
   function enqueueRoadmapSave(value: string) {
     if (pendingSaveRef.current === value) return;
     pendingSaveRef.current = value;
-    saveQueueRef.current = saveQueueRef.current
-      .catch(() => undefined)
-      .then(async () => {
-        await saveRoadmap(apiPath, value);
-        if (pendingSaveRef.current === value) {
-          pendingSaveRef.current = null;
-        }
-      });
+    if (isSavingRef.current) return;
+    isSavingRef.current = true;
+    void (async () => {
+      while (pendingSaveRef.current) {
+        const nextValue = pendingSaveRef.current;
+        pendingSaveRef.current = null;
+        await saveRoadmap(apiPath, nextValue);
+      }
+      isSavingRef.current = false;
+    })();
   }
 
   function applyRoadmapBlocks(updater: (current: RoadmapBlock[]) => RoadmapBlock[]) {

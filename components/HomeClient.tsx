@@ -968,7 +968,7 @@ export default function HomeClient({
   );
   const [isReady, setIsReady] = useState(Boolean(initialPlannerValue));
   const hasStartedPlannerSavingRef = useRef(false);
-  const plannerSaveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const isPlannerSavingRef = useRef(false);
   const pendingPlannerSaveRef = useRef<string | null>(null);
   const [collapsedTodayDailyGroups, setCollapsedTodayDailyGroups] = useState<Record<string, boolean>>({});
   const [editingTaskTarget, setEditingTaskTarget] =
@@ -1212,12 +1212,16 @@ export default function HomeClient({
 
     const value = JSON.stringify(planner);
     pendingPlannerSaveRef.current = value;
-    plannerSaveQueueRef.current = plannerSaveQueueRef.current
-      .catch(() => undefined)
-      .then(async () => {
-        await savePlanner(value);
-        if (pendingPlannerSaveRef.current === value) pendingPlannerSaveRef.current = null;
-      });
+    if (isPlannerSavingRef.current) return;
+    isPlannerSavingRef.current = true;
+    void (async () => {
+      while (pendingPlannerSaveRef.current) {
+        const nextValue = pendingPlannerSaveRef.current;
+        pendingPlannerSaveRef.current = null;
+        await savePlanner(nextValue);
+      }
+      isPlannerSavingRef.current = false;
+    })();
   }, [isReady, planner]);
 
   useEffect(() => () => {

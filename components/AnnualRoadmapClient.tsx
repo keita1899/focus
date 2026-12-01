@@ -154,7 +154,7 @@ export default function AnnualRoadmapClient({ initialValue, birthday = "", onSta
   const [openScheduleTaskId, setOpenScheduleTaskId] = useState<string | null>(null);
   const [openTaskFormKey, setOpenTaskFormKey] = useState<string | null>(null);
   const roadmapRef = useRef(roadmap); roadmapRef.current = roadmap;
-  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const isSavingRef = useRef(false);
   const pendingRef = useRef<string | null>(null);
   const yearPlan = roadmap.years[String(selectedYear)] || createYearPlan();
   const birthYear = Number(birthday.slice(0, 4));
@@ -170,7 +170,16 @@ export default function AnnualRoadmapClient({ initialValue, birthday = "", onSta
   function enqueue(value: string) {
     if (pendingRef.current === value) return;
     pendingRef.current = value;
-    saveQueueRef.current = saveQueueRef.current.catch(() => undefined).then(async () => { await saveRoadmap(value); if (pendingRef.current === value) pendingRef.current = null; });
+    if (isSavingRef.current) return;
+    isSavingRef.current = true;
+    void (async () => {
+      while (pendingRef.current) {
+        const nextValue = pendingRef.current;
+        pendingRef.current = null;
+        await saveRoadmap(nextValue);
+      }
+      isSavingRef.current = false;
+    })();
   }
   function update(updater: (current: RoadmapState) => RoadmapState) {
     const next = updater(roadmapRef.current); roadmapRef.current = next; setRoadmap(next); onStateChange?.(next); enqueue(JSON.stringify(next));

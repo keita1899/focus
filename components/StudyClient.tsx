@@ -427,14 +427,12 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
   };
 
   return <main className="studyShell">
-    <header><div><p>公認会計士</p><h1>学習モード</h1></div><div className="studyHeaderActions"><strong>今日の復習 {due.length}件</strong>{section === "review" && <button type="button" onClick={() => setView(view === "add" ? "list" : "add")}>{view === "add" ? "一覧へ戻る" : "＋ 問題を追加"}</button>}</div></header>
+    <header><div><h1>学習モード</h1></div><div className="studyHeaderActions"><strong>今日の復習 {due.length}件</strong>{section === "review" && <button type="button" onClick={() => setView(view === "add" ? "list" : "add")}>{view === "add" ? "一覧へ戻る" : "＋ 問題を追加"}</button>}</div></header>
 
     <div className="studyLayout">
       <aside className="studySidebar">
         <nav className="studyNavList" aria-label="学習メニュー">
           <button type="button" className={section === "daily" ? "active" : undefined} onClick={() => { setSection("daily"); setView("list"); }}>日報</button>
-          <button type="button" className={section === "review" ? "active" : undefined} onClick={() => { setSection("review"); setView("list"); }}>復習一覧</button>
-          <button type="button" className={section === "doubts" ? "active" : undefined} onClick={() => { setSection("doubts"); setView("list"); }}>疑問点一覧</button>
         </nav>
 
         {section === "review" && (

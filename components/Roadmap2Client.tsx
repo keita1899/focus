@@ -111,7 +111,8 @@ export default function Roadmap2Client({ initialValue, initialPlannerValue, embe
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth() + 1);
   const [isComposing, setIsComposing] = useState(false);
   const hasMountedRef = useRef(false);
-  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const pendingSaveRef = useRef<string | null>(null);
+  const isSavingRef = useRef(false);
 
   const activeYearKey = String(roadmap.selectedYear);
   const activeYear = useMemo(() => roadmap.years[activeYearKey] || createYearPlan(), [activeYearKey, roadmap.years]);
@@ -128,15 +129,17 @@ export default function Roadmap2Client({ initialValue, initialPlannerValue, embe
       return;
     }
     if (isComposing) return;
-    saveQueueRef.current = saveQueueRef.current.catch(() => undefined).then(async () => {
-      const response = await fetch("/api/roadmap2", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(roadmap),
-        keepalive: true,
-      });
-      if (!response.ok) throw new Error("ロードマップの保存に失敗しました。");
-    });
+    pendingSaveRef.current = JSON.stringify(roadmap);
+    if (isSavingRef.current) return;
+    isSavingRef.current = true;
+    void (async () => {
+      while (pendingSaveRef.current) {
+        const value = pendingSaveRef.current;
+        pendingSaveRef.current = null;
+        await fetch("/api/roadmap2", { method: "PUT", headers: { "Content-Type": "application/json" }, body: value, keepalive: true }).catch(() => undefined);
+      }
+      isSavingRef.current = false;
+    })();
   }, [isComposing, roadmap]);
 
   function ensureYear(year: number) {

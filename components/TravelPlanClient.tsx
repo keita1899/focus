@@ -14,14 +14,26 @@ export default function TravelPlanClient({ initialValue, tripId }: { initialValu
   const [editType, setEditType] = useState<TravelEntryType>("activity");
   const [isEditingSchedule, setIsEditingSchedule] = useState(false);
   const [scheduleMode, setScheduleMode] = useState<"daytrip" | "stay">("daytrip");
-  const saveQueue = useRef(Promise.resolve());
+  const pendingSave = useRef<typeof state | null>(null);
+  const isSaving = useRef(false);
   const trip = state.trips.find((item) => item.id === tripId);
   const total = useMemo(() => trip ? travelTotal(trip) : 0, [trip]);
 
   const update = (updater: (current: typeof state) => typeof state) => {
     setState((current) => {
       const next = updater(current);
-      saveQueue.current = saveQueue.current.catch(() => undefined).then(() => fetch("/api/travel", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next), keepalive: true }).then(() => undefined));
+      pendingSave.current = next;
+      if (!isSaving.current) {
+        isSaving.current = true;
+        void (async () => {
+          while (pendingSave.current) {
+            const value = pendingSave.current;
+            pendingSave.current = null;
+            await fetch("/api/travel", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value), keepalive: true }).catch(() => undefined);
+          }
+          isSaving.current = false;
+        })();
+      }
       return next;
     });
   };
