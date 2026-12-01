@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Focus Planner",
-    short_name: "Planner",
+    name: "Log",
+    short_name: "Log",
     description: "今年・今月・今週の目標と日々のタスク管理",
     start_url: "/",
     scope: "/",

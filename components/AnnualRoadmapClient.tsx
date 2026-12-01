@@ -70,8 +70,8 @@ function TaskAddControl({ controlKey, activeKey, label, placeholder, onOpen, onA
     requestAnimationFrame(() => inputRef.current?.focus());
   };
 
-  if (activeKey !== controlKey) return <button className="annualRoadmapAddTask" type="button" onClick={() => onOpen(controlKey)}>＋ {label}</button>;
-  return <form className="annualRoadmapAddForm" onSubmit={submit}>
+  if (activeKey !== controlKey) return <button className="annualRoadmapAddTask" type="button" data-roadmap-add-trigger onClick={() => onOpen(controlKey)}>＋ {label}</button>;
+  return <form className="annualRoadmapAddForm" data-roadmap-add-form onSubmit={submit}>
     <input ref={inputRef} autoFocus value={title} onChange={(event) => setTitle(event.currentTarget.value)} placeholder={placeholder} aria-label={placeholder} />
     <input type="date" value={scheduledDate} onChange={(event) => setScheduledDate(event.currentTarget.value)} aria-label={`${placeholder}の日付`} />
     <input type="time" value={scheduledTime} disabled={!scheduledDate} onChange={(event) => setScheduledTime(event.currentTarget.value)} aria-label={`${placeholder}の時刻`} />
@@ -166,6 +166,23 @@ export default function AnnualRoadmapClient({ initialValue, birthday = "", onSta
   const visibleMonths = selectedYear === currentYear && !showPastMonths
     ? orderedMonths.slice(0, 13 - currentMonth)
     : orderedMonths;
+
+  useEffect(() => {
+    if (!openTaskFormKey) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      const target = event.target as Element;
+      if (!target.closest("[data-roadmap-add-form]") && !target.closest("[data-roadmap-add-trigger]")) setOpenTaskFormKey(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenTaskFormKey(null);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [openTaskFormKey]);
 
   function enqueue(value: string) {
     if (pendingRef.current === value) return;
@@ -267,6 +284,6 @@ export default function AnnualRoadmapClient({ initialValue, birthday = "", onSta
 
   return <main className="shell roadmapPage annualRoadmapPage">
     <section className="annualRoadmapForm"><div className="annualRoadmapTitleRow"><label className="annualRoadmapTitleField"><input aria-label="年間ロードマップのタイトル" value={yearPlan.title} placeholder="この年のロードマップ" onChange={(event) => updateYear({ title: event.target.value })} /></label><div className="annualRoadmapToolbar"><div className="annualRoadmapYearSwitcher"><button type="button" onClick={() => changeYear(-1)} aria-label="前年へ">&lt;</button><strong>{selectedYear}年</strong>{age !== null && <span>{age}歳</span>}<button type="button" onClick={() => changeYear(1)} aria-label="翌年へ">&gt;</button></div></div></div><fieldset><legend>年間テーマ</legend>{yearPlan.themes.map((theme, index) => <label className="annualRoadmapThemeItem" key={index}><span aria-hidden="true" /><input value={theme} placeholder={`テーマ ${index + 1}`} onChange={(event) => { const themes = [...yearPlan.themes]; themes[index] = event.target.value; updateYear({ themes }); }} /></label>)}</fieldset></section>
-    <div className="annualRoadmapMonths">{visibleMonths.map((monthNumber) => { const month = String(monthNumber); const label = `${month}月`; const plan = yearPlan.months[month]; const isOpen = Boolean(openMonths[month]); const isCurrentMonth = selectedYear === currentYear && monthNumber === currentMonth; const isCompletedMonthsStart = selectedYear === currentYear && monthNumber === 1 && currentMonth !== 1; const isEditingTheme = editingThemeMonth === month; return <Fragment key={month}><section className={`annualRoadmapMonth${isCompletedMonthsStart ? " isCompletedMonthsStart" : ""}`}><div className={`annualRoadmapMonthHeader${isCurrentMonth ? " isCurrentMonth" : ""}`} aria-current={isCurrentMonth ? "date" : undefined}><button className="annualRoadmapMonthToggle" type="button" onClick={() => setOpenMonths((current) => ({ ...current, [month]: !isOpen }))} aria-label={`${label}を${isOpen ? "閉じる" : "開く"}`} aria-expanded={isOpen}>{isOpen ? "⌃" : "⌄"}</button><div className="annualRoadmapMonthTheme" onDoubleClick={() => setEditingThemeMonth(month)}><strong>{label}</strong>{isEditingTheme ? <input autoFocus value={plan.theme} onChange={(event) => updateMonth(month, { theme: event.target.value })} onBlur={() => setEditingThemeMonth(null)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} aria-label={`${label}の月間テーマ`} /> : plan.theme && <span>{plan.theme}</span>}</div></div>{isOpen && <div className="annualRoadmapMonthBody">{taskGroup(month, "mustDo")}<div className="annualRoadmapTaskColumns">{taskGroup(month, "chores")}{taskGroup(month, "other")}</div></div>}</section>{selectedYear === currentYear && monthNumber === 12 && currentMonth !== 1 && <button className="annualRoadmapPastMonthsToggle" type="button" onClick={() => setShowPastMonths((current) => !current)} aria-expanded={showPastMonths}>{showPastMonths ? "過去の月を隠す" : "過去の月を見る"}</button>}</Fragment>; })}</div>
+    <div className="annualRoadmapMonths">{visibleMonths.map((monthNumber) => { const month = String(monthNumber); const label = `${month}月`; const plan = yearPlan.months[month]; const isOpen = Boolean(openMonths[month]); const isCurrentMonth = selectedYear === currentYear && monthNumber === currentMonth; const isCompletedMonthsStart = selectedYear === currentYear && monthNumber === 1 && currentMonth !== 1; const isEditingTheme = editingThemeMonth === month; return <Fragment key={month}><section className={`annualRoadmapMonth${isCompletedMonthsStart ? " isCompletedMonthsStart" : ""}`}><div className={`annualRoadmapMonthHeader${isCurrentMonth ? " isCurrentMonth" : ""}`} aria-current={isCurrentMonth ? "date" : undefined}><button className="annualRoadmapMonthToggle" type="button" onClick={() => setOpenMonths((current) => ({ ...current, [month]: !isOpen }))} aria-label={`${label}を${isOpen ? "閉じる" : "開く"}`} aria-expanded={isOpen}>{isOpen ? "⌃" : "⌄"}</button><div className="annualRoadmapMonthTheme" onDoubleClick={() => setEditingThemeMonth(month)}><strong>{label}</strong>{isEditingTheme ? <input autoFocus value={plan.theme} onChange={(event) => updateMonth(month, { theme: event.target.value })} onBlur={() => setEditingThemeMonth(null)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} aria-label={`${label}の月間テーマ`} /> : plan.theme && <span>{plan.theme}</span>}</div></div>{isOpen && <div className="annualRoadmapMonthBody">{taskGroup(month, "mustDo")}{taskGroup(month, "chores")}</div>}</section>{selectedYear === currentYear && monthNumber === 12 && currentMonth !== 1 && <button className="annualRoadmapPastMonthsToggle" type="button" onClick={() => setShowPastMonths((current) => !current)} aria-expanded={showPastMonths}>{showPastMonths ? "過去の月を隠す" : "過去の月を見る"}</button>}</Fragment>; })}</div>
   </main>;
 }

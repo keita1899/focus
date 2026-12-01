@@ -6,14 +6,14 @@ import { auth } from "../auth";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  applicationName: "Focus Planner",
-  title: "Focus Planner",
+  applicationName: "Log",
+  title: "Log",
   description: "今年・今月・今週の目標と日々のタスク管理",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Focus Planner",
+    title: "Log",
   },
   icons: {
     icon: "/icon.svg",

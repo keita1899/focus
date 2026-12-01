@@ -13,7 +13,7 @@ export default async function LoginPage() {
   return (
     <main className="loginPage">
       <section className="loginCard" aria-label="ログイン">
-        <p>Focus Planner</p>
+        <p>Log</p>
         <h1>Googleでログイン</h1>
         <GoogleSignInButton className="loginButton" />
       </section>

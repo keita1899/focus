@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { createTravelDays, entryTypeLabels, formatTravelDate, normalizeTravelState, transportModeIcons, transportModes, TravelChecklistCategory, TravelEntry, TravelEntryType, travelTotal } from "../lib/travel";
 
 type EditTarget = { dayIndex: number; entry: TravelEntry } | null;
@@ -10,6 +10,8 @@ export default function TravelPlanClient({ initialValue, tripId }: { initialValu
   const [entryTypes, setEntryTypes] = useState<Record<number, TravelEntryType>>({});
   const [activeDayIndex, setActiveDayIndex] = useState(0);
   const [showChecklist, setShowChecklist] = useState(false);
+  const [openChecklistForm, setOpenChecklistForm] = useState<TravelChecklistCategory | null>(null);
+  const [editingChecklistId, setEditingChecklistId] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<EditTarget>(null);
   const [editType, setEditType] = useState<TravelEntryType>("activity");
   const [isEditingSchedule, setIsEditingSchedule] = useState(false);
@@ -18,6 +20,23 @@ export default function TravelPlanClient({ initialValue, tripId }: { initialValu
   const isSaving = useRef(false);
   const trip = state.trips.find((item) => item.id === tripId);
   const total = useMemo(() => trip ? travelTotal(trip) : 0, [trip]);
+
+  useEffect(() => {
+    if (!openChecklistForm) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      const target = event.target as Element;
+      if (!target.closest("[data-checklist-add-form]") && !target.closest("[data-checklist-add-trigger]")) setOpenChecklistForm(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenChecklistForm(null);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [openChecklistForm]);
 
   const update = (updater: (current: typeof state) => typeof state) => {
     setState((current) => {
@@ -83,6 +102,15 @@ export default function TravelPlanClient({ initialValue, tripId }: { initialValu
     event.currentTarget.reset();
   };
   const toggleChecklistItem = (id: string) => updateTrip((current) => ({ ...current, checklist: current.checklist.map((item) => item.id === id ? { ...item, done: !item.done } : item) }));
+  const editChecklistItem = (event: FormEvent<HTMLFormElement>, id: string, category: TravelChecklistCategory) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const text = String(form.get("checklistItem") || "").trim();
+    if (!text) return;
+    const cost = category === "souvenir" ? Math.max(0, Number(form.get("cost")) || 0) : undefined;
+    updateTrip((current) => ({ ...current, checklist: current.checklist.map((item) => item.id === id ? { ...item, text, ...(cost !== undefined ? { cost } : {}) } : item) }));
+    setEditingChecklistId(null);
+  };
   const removeChecklistItem = (id: string) => updateTrip((current) => ({ ...current, checklist: current.checklist.filter((item) => item.id !== id) }));
   const updateSchedule = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -109,7 +137,14 @@ export default function TravelPlanClient({ initialValue, tripId }: { initialValu
   return <main className="shell travelPage travelPlanPage">
     <header className="travelPlanHeader"><div><a className="travelBackLink" href="/travel">← 旅行一覧</a><input className="travelPlanTitle" aria-label="旅行タイトル" value={trip.title} onChange={(event) => updateTrip((current) => ({ ...current, title: event.target.value }))} />{isEditingSchedule ? <form className="travelScheduleForm" onSubmit={updateSchedule}><label>開始日<input name="startDate" type="date" defaultValue={trip.startDate} required /></label><label>旅行タイプ<select name="mode" value={scheduleMode} onChange={(event) => setScheduleMode(event.currentTarget.value as "daytrip" | "stay")}><option value="daytrip">日帰り</option><option value="stay">宿泊</option></select></label>{scheduleMode === "stay" && <label>宿泊数<select name="nights" defaultValue={String(Math.max(1, trip.nights))}>{Array.from({ length: 14 }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}泊</option>)}</select></label>}<div><button type="button" onClick={() => setIsEditingSchedule(false)}>キャンセル</button><button type="submit">変更</button></div></form> : <div className="travelScheduleSummary"><p>{formatTravelDate(trip.startDate)}から・{trip.mode === "daytrip" ? "日帰り" : `${trip.nights}泊${trip.nights + 1}日`}</p><button type="button" onClick={() => { setScheduleMode(trip.mode); setIsEditingSchedule(true); }}>日程を変更</button></div>}</div><div className="travelTotal"><span>合計金額</span><strong>¥{total.toLocaleString()}</strong></div></header>
     <nav className="travelDayTabs" aria-label="旅行日程">{trip.days.map((day, index) => <button className={!showChecklist && activeDayIndex === index ? "active" : undefined} type="button" key={day.date} onClick={() => { setActiveDayIndex(index); setShowChecklist(false); }}><strong>{index + 1}日目</strong><small>{formatTravelDate(day.date)}</small></button>)}<button className={`travelChecklistTab${showChecklist ? " active" : ""}`} type="button" onClick={() => setShowChecklist(true)}><strong>チェックリスト</strong><small>{trip.checklist.filter((item) => item.done).length}/{trip.checklist.length}</small></button></nav>
-    {showChecklist ? <section className="travelChecklist"><header><h2>チェックリスト</h2><span>{trip.checklist.filter((item) => item.done).length}/{trip.checklist.length}</span></header><div className="travelChecklistGroups">{checklistGroups.map((group) => { const items = trip.checklist.filter((item) => item.category === group.key); return <section className="travelChecklistGroup" key={group.key}><h3>{group.label}</h3><form className={group.key === "souvenir" ? "hasCost" : undefined} onSubmit={(event) => addChecklistItem(event, group.key)}><input name="checklistItem" placeholder={`${group.label}のチェック項目`} required />{group.key === "souvenir" && <input className="travelChecklistCost" name="cost" type="number" min="0" inputMode="numeric" placeholder="金額" aria-label="お土産の金額" />}<button type="submit">追加</button></form>{items.length === 0 ? <p className="emptyText">項目はまだありません。</p> : <div className="travelChecklistItems">{items.map((item) => <div className={`${item.done ? "done" : ""}${item.category === "souvenir" ? " hasCost" : ""}`} key={item.id}><button className="travelChecklistToggle" type="button" onClick={() => toggleChecklistItem(item.id)} aria-label={`${item.text}の完了を切り替え`} /><span>{item.text}</span>{item.category === "souvenir" && <b>¥{(item.cost || 0).toLocaleString()}</b>}<button className="travelChecklistDelete" type="button" onClick={() => removeChecklistItem(item.id)} aria-label={`${item.text}を削除`}>×</button></div>)}</div>}</section>; })}</div></section> : <div className="travelDays">{visibleDays.map(({ day, index: dayIndex }) => { const selectedType = entryTypes[dayIndex] || "activity"; const dayTotal = day.entries.reduce((sum, entry) => sum + entry.cost, 0); return <section className="travelDayCard" key={day.date}>
+    {showChecklist ? <section className="travelChecklist"><header><h2>チェックリスト</h2><span>{trip.checklist.filter((item) => item.done).length}/{trip.checklist.length}</span></header><div className="travelChecklistGroups">{checklistGroups.map((group) => {
+      const items = trip.checklist.filter((item) => item.category === group.key);
+      return <section className="travelChecklistGroup" key={group.key}>
+        <h3>{group.label}</h3>
+        {openChecklistForm === group.key ? <form className={`travelChecklistAddForm${group.key === "souvenir" ? " hasCost" : ""}`} data-checklist-add-form onSubmit={(event) => addChecklistItem(event, group.key)}><input name="checklistItem" placeholder={`${group.label}のチェック項目`} required autoFocus />{group.key === "souvenir" && <input className="travelChecklistCost" name="cost" type="number" min="0" inputMode="numeric" placeholder="金額" aria-label="お土産の金額" />}<button type="submit">追加</button></form> : <button className="annualRoadmapAddTask travelChecklistAddTask" data-checklist-add-trigger type="button" onClick={() => setOpenChecklistForm(group.key)}>＋ 項目を追加</button>}
+        {items.length === 0 ? <p className="emptyText">項目はまだありません。</p> : <div className="travelChecklistItems">{items.map((item) => editingChecklistId === item.id ? <form className={`travelChecklistEditForm${item.category === "souvenir" ? " hasCost" : ""}`} key={item.id} onSubmit={(event) => editChecklistItem(event, item.id, item.category)}><input name="checklistItem" defaultValue={item.text} required autoFocus />{item.category === "souvenir" && <input className="travelChecklistCost" name="cost" type="number" min="0" inputMode="numeric" defaultValue={item.cost || 0} aria-label="お土産の金額" />}<button type="button" onClick={() => setEditingChecklistId(null)}>取消</button><button type="submit">保存</button></form> : <div className={`${item.done ? "done" : ""}${item.category === "souvenir" ? " hasCost" : ""}`} key={item.id} onDoubleClick={() => setEditingChecklistId(item.id)} title="ダブルクリックで編集"><button className="travelChecklistToggle" type="button" onClick={() => toggleChecklistItem(item.id)} aria-label={`${item.text}の完了を切り替え`} /><span>{item.text}</span>{item.category === "souvenir" && <b>¥{(item.cost || 0).toLocaleString()}</b>}<button className="travelChecklistDelete" type="button" onClick={() => removeChecklistItem(item.id)} aria-label={`${item.text}を削除`}>×</button></div>)}</div>}
+      </section>;
+    })}</div></section> : <div className="travelDays">{visibleDays.map(({ day, index: dayIndex }) => { const selectedType = entryTypes[dayIndex] || "activity"; const dayTotal = day.entries.reduce((sum, entry) => sum + entry.cost, 0); return <section className="travelDayCard" key={day.date}>
       <header><div><span>DAY {dayIndex + 1}</span><h2>{formatTravelDate(day.date)}</h2></div><strong>¥{dayTotal.toLocaleString()}</strong></header>
       <div className="travelEntryList">{day.entries.length === 0 ? <p className="emptyText">まだ予定がありません。</p> : day.entries.map((entry, entryIndex) => <article className={`travelEntry travelEntry-${entry.type}`} key={entry.id} onDoubleClick={() => { setEditTarget({ dayIndex, entry }); setEditType(entry.type); }} title="ダブルクリックで編集"><span className="travelEntryType">{entryTypeLabels[entry.type]}</span><time>{entry.startTime && entry.endTime ? `${entry.startTime}〜${entry.endTime}` : entry.startTime ? `${entry.startTime}〜` : entry.endTime ? `〜${entry.endTime}` : ""}</time><div><strong>{entry.title}</strong>{entry.transportMode && <small>{transportModeIcons[entry.transportMode] || ""} {entry.transportMode}</small>}</div><b>¥{entry.cost.toLocaleString()}</b><div className="travelEntryActions"><button type="button" disabled={entryIndex === 0} onClick={() => moveEntry(dayIndex, entryIndex, -1)} aria-label="上へ移動">↑</button><button type="button" disabled={entryIndex === day.entries.length - 1} onClick={() => moveEntry(dayIndex, entryIndex, 1)} aria-label="下へ移動">↓</button><button type="button" onClick={() => removeEntry(dayIndex, entry.id)} aria-label={`${entry.title}を削除`}>×</button></div></article>)}</div>
       <form className="travelEntryForm" onSubmit={(event) => addEntry(event, dayIndex)}><div className="travelEntryFormMain"><select name="type" value={selectedType} onChange={(event) => { const nextType = event.currentTarget.value as TravelEntryType; setEntryTypes((current) => ({ ...current, [dayIndex]: nextType })); }}><option value="activity">観光</option><option value="transport">移動</option><option value="meal">ごはん</option><option value="snack">軽食</option><option value="lodging">宿泊</option><option value="souvenir">お土産</option></select>{selectedType === "transport" && transportSelect()}{selectedType === "transport" ? <div className="travelRouteInputs"><input name="origin" placeholder="出発地" required /><span>→</span><input name="destination" placeholder="到着地" required /></div> : <input className="travelEntryTitleInput" name="title" placeholder={selectedType === "meal" ? "お店・食事" : selectedType === "snack" ? "カフェ・軽食" : selectedType === "lodging" ? "宿泊先" : selectedType === "souvenir" ? "お土産・お店" : "観光地・やること"} required />}</div><div className="travelEntryFormMeta"><div className="travelTimeRange"><input name="startTime" type="time" aria-label="開始時刻" /><span>〜</span><input name="endTime" type="time" aria-label="終了時刻" /></div><label className="travelCostInput"><span>¥</span><input name="cost" type="number" min="0" inputMode="numeric" placeholder="費用" /></label><button type="submit">追加</button></div></form>
