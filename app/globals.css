@@ -428,7 +428,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studySettingsContent { display: grid; gap: 18px; min-width: 0; border-radius: 12px; background: white; padding: 22px; }
 .studyMasterSettings { display: grid; gap: 24px; }
 .studyMasterSettings > .masterSection { display: none; }
-.studyMasterSettings[data-active-section="tasks"] > .masterSection:nth-child(1), .studyMasterSettings[data-active-section="subjects"] > .masterSection:nth-child(2), .studyMasterSettings[data-active-section="materials"] > .masterSection:nth-child(3), .studyMasterSettings[data-active-section="levels"] > .masterSection:nth-child(4) { display: grid; }
+.studyMasterSettings[data-active-section="tasks"] > .masterSection:nth-child(1), .studyMasterSettings[data-active-section="subjects"] > .masterSection:nth-child(2), .studyMasterSettings[data-active-section="materials"] > .masterSection:nth-child(3), .studyMasterSettings[data-active-section="levels"] > .masterSection:nth-child(4), .studyMasterSettings[data-active-section="units"] > .masterSection:nth-child(5) { display: grid; }
 .studyMaterialMaster { display: grid; grid-template-columns: minmax(140px, 190px) minmax(0, 1fr); gap: 14px; }
 .studyMaterialMaster > nav { display: grid; align-content: start; gap: 4px; }
 .studyMaterialMaster > nav button { min-height: 36px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); padding: 0 10px; font-weight: 800; text-align: left; }
@@ -444,15 +444,29 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyStandaloneList > button { display: grid; gap: 5px; border: 0; border-bottom: 1px solid #d8e1fa; background: transparent; color: var(--ink); padding: 15px 2px; text-align: left; }
 .studyStandaloneList > button:last-child { border-bottom: 0; }
 .studyStandaloneList small { color: var(--muted); }
-.studyUnitGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.studyUnitGrid article { border-radius: 12px; background: white; padding: 18px; }
-.studyUnitGrid h3 { color: #3159a7; }
-.studyUnitGrid ul { margin: 12px 0 0; padding-left: 20px; }
-.studyUnitGrid p { margin: 12px 0 0; color: var(--muted); }
+.studyStandaloneRow { position: relative; display: grid; gap: 5px; border-bottom: 1px solid #d8e1fa; padding: 15px 34px 15px 2px; }
+.studyStandaloneRow:last-child { border-bottom: 0; }
+.studyStandaloneRow p { margin: 0; white-space: pre-wrap; }
+.studyStandaloneRow > button { position: absolute; top: 12px; right: 0; width: 28px; height: 28px; border: 0; border-radius: 6px; background: #fff1ef; color: var(--danger); opacity: 0; }
+.studyStandaloneRow:hover > button, .studyStandaloneRow:focus-within > button { opacity: 1; }
+.studyStandaloneRow.resolved { opacity: .7; }
+.studyUnitsPage { display: grid; grid-template-columns: minmax(190px, 240px) minmax(0, 1fr); align-items: start; gap: 22px; }
+.studyUnitsSidebar { border-radius: 12px; background: white; padding: 18px 12px; }
+.studyUnitsSidebar h2 { margin: 0 8px 12px; font-size: 1.25rem; }
+.studyUnitsSidebar nav { display: grid; gap: 5px; }
+.studyUnitSubject > button { width: 100%; min-height: 38px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); padding: 0 10px; font-weight: 900; text-align: left; }
+.studyUnitSubject > button.active { background: #e9efff; color: #3159a7; }
+.studyUnitSubject ul { display: grid; gap: 3px; margin: 4px 0 7px 16px; padding: 0 0 0 14px; border-left: 1px solid #cad7f3; list-style: none; }
+.studyUnitSubject li { color: var(--muted); padding: 4px 0; font-size: .86rem; }
+.studyUnitsContent { display: grid; gap: 16px; min-width: 0; }
+.studyUnitsContent > header { min-height: 42px; display: flex; align-items: center; }
+.studyUnitsContent > header h2 { font-size: 1.35rem; }
 .studyDoubtForm { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 .studyDoubtForm label { display: grid; gap: 5px; color: var(--muted); font-size: .8rem; font-weight: 900; }
 .studyDoubtForm textarea { min-height: 42px; overflow-y: hidden; border: 1px solid var(--line); border-radius: 8px; padding: 10px; color: var(--ink); resize: none; }
 .studyDoubtForm button { min-height: 42px; border: 0; border-radius: 7px; background: #3159a7; color: white; padding: 0 18px; font-weight: 900; }
+.studyDoubtFormActions { display: flex; justify-content: flex-end; gap: 8px; }
+.studyDoubtFormActions button:first-child { border: 1px solid var(--line); background: white; color: var(--muted); }
 .studyDoubtList { display: grid; gap: 10px; }
 .studyDoubtCard { position: relative; gap: 8px; padding-right: 52px; }
 .studyDoubtCard > button { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; background: #fff1ef; color: var(--danger); font-size: 1.05rem; }
@@ -466,6 +480,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 @media (max-width: 640px) { .studyShell { width: min(100% - 20px, 1180px); margin-block: 20px; } .studyShell > header { align-items: start; flex-direction: column; } .studyHeaderActions { width: 100%; justify-content: space-between; } .studyCard { padding: 16px; } .studyAnswerModalBackdrop { padding: 10px; } .studyAnswerModal { padding: 18px; } .studyListControls { justify-content: flex-start; flex-wrap: wrap; } .studyDoubtForm, .studyReferenceFields, .studyReportEditorGrid { grid-template-columns: 1fr; } .studyReportEditorGrid textarea { border-right: 0; border-bottom: 1px solid var(--line); } .studyReportEditorGrid-editor textarea { border-bottom: 0; } .studyDailyHeading { align-items: stretch; flex-direction: column; } .studyDailyAdd form { grid-template-columns: 1fr auto; } .studyDailyAdd form select { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .studyLayout { grid-template-columns: 1fr; } .studySidebar { min-height: 0; border-right: 0; border-bottom: 1px solid #d8e1fa; padding: 0 0 8px; } .studyNavList, .studyCategoryList { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; } .studySidebarCategories { border-top: 1px solid #d8e1fa; padding-top: 8px; } .studyCategoryForm { margin-top: 0; } }
 @media (max-width: 640px) { .studySettingsPage { grid-template-columns: 1fr; } .studySettingsSidebar { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); border-right: 0; border-bottom: 1px solid #d8e1fa; padding: 0 0 10px; } }
+@media (max-width: 640px) { .studyUnitsPage { grid-template-columns: 1fr; } .studyUnitsSidebar { position: static; } }
 
 .topbarLinks .userBadge {
   order: -1;
