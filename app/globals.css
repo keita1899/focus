@@ -226,6 +226,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalEntries article:hover > button, .studyJournalEntries article:focus-within > button { opacity: 1; }
 .studyJournalEntries article p { margin: 0; white-space: pre-wrap; line-height: 1.65; }
 .studyJournalEntries article small { color: var(--muted); font-weight: 800; }
+.studyJournalEntries .studyJournalEntryMaster { color: #3159a7; font-size: .78rem; letter-spacing: .01em; }
 .studyResolvedLabel { justify-self: start; border-radius: 999px; background: #e3f3e9; color: #176b55; padding: 3px 8px; font-size: .72rem; font-weight: 900; }
 .studyReportEntryModal { display: grid; gap: 16px; width: min(100%, 720px); border-radius: 14px; background: white; padding: 26px; box-shadow: 0 24px 70px rgba(22,38,72,.28); }
 .studyReportEntryModal header { display: flex; align-items: center; justify-content: space-between; }
