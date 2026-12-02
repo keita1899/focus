@@ -54,6 +54,9 @@ body > .topbar {
   padding-top: 28px;
 }
 
+body:has(.homeShell) > .topbar { width: min(1440px, calc(100% - 48px)); }
+body:has(.studyShell) > .topbar { width: min(1080px, calc(100% - 32px)); }
+
 body > .topbar + .shell {
   padding-top: 18px;
 }
@@ -270,7 +273,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyReportTabsRow { display: flex; align-items: end; justify-content: space-between; gap: 14px; border-bottom: 1px solid #d8e1fa; }
 .studyReportTabsRow .studyReportDetailTabs { flex: 1; border-bottom: 0; }
 .studyReportTabsRow .studyJournalHours { flex: 0 0 auto; margin-bottom: 3px; }
-.studyJournalMemo { min-height: 140px !important; margin-top: 10px; }
+.studyJournalMemo { min-height: 140px !important; margin-top: 10px; border: 0 !important; background: transparent !important; padding-inline: 0 !important; outline: none; box-shadow: none !important; }
 .studyDailyReportSimple .studyReportSaveActions { justify-content: flex-end; }
 @media (max-width: 540px) { .studyReportDateTimeRow { grid-template-columns: 1fr; } .studyHoursLabel { width: 100%; } }
 .studyReportToolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -417,7 +420,12 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyIntervalList { display: flex; flex-wrap: wrap; gap: 10px; }
 .studyIntervalList label { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 999px; padding: 7px 10px; font-weight: 800; }
 .studyIntervalList input { width: 13px; height: 13px; accent-color: #3159a7; }
-.studySettingsPage { gap: 22px; }
+.studyShell:has(.studySettingsPage) { width: min(100% - 32px, 880px); }
+.studySettingsPage { display: grid; grid-template-columns: 160px minmax(0, 1fr); align-items: start; gap: 22px; }
+.studySettingsSidebar { position: sticky; top: 20px; display: grid; gap: 4px; border-right: 1px solid #d8e1fa; padding-right: 12px; }
+.studySettingsSidebar button { min-height: 38px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); padding: 0 10px; font-weight: 900; text-align: left; }
+.studySettingsSidebar button.active, .studySettingsSidebar button:hover { background: #e9efff; color: #3159a7; }
+.studySettingsContent { display: grid; gap: 18px; min-width: 0; border-radius: 12px; background: white; padding: 22px; }
 .studyMasterSettings { display: grid; gap: 24px; }
 .studyMaterialMaster { display: grid; grid-template-columns: minmax(140px, 190px) minmax(0, 1fr); gap: 14px; }
 .studyMaterialMaster > nav { display: grid; align-content: start; gap: 4px; }
@@ -441,6 +449,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDoubtCard.resolved { opacity: .7; }
 @media (max-width: 640px) { .studyShell { width: min(100% - 20px, 1180px); margin-block: 20px; } .studyShell > header { align-items: start; flex-direction: column; } .studyHeaderActions { width: 100%; justify-content: space-between; } .studyCard { padding: 16px; } .studyAnswerModalBackdrop { padding: 10px; } .studyAnswerModal { padding: 18px; } .studyListControls { justify-content: flex-start; flex-wrap: wrap; } .studyDoubtForm, .studyReferenceFields, .studyReportEditorGrid { grid-template-columns: 1fr; } .studyReportEditorGrid textarea { border-right: 0; border-bottom: 1px solid var(--line); } .studyReportEditorGrid-editor textarea { border-bottom: 0; } .studyDailyHeading { align-items: stretch; flex-direction: column; } .studyDailyAdd form { grid-template-columns: 1fr auto; } .studyDailyAdd form select { grid-column: 1 / -1; } }
 @media (max-width: 640px) { .studyLayout { grid-template-columns: 1fr; } .studySidebar { min-height: 0; border-right: 0; border-bottom: 1px solid #d8e1fa; padding: 0 0 8px; } .studyNavList, .studyCategoryList { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; } .studySidebarCategories { border-top: 1px solid #d8e1fa; padding-top: 8px; } .studyCategoryForm { margin-top: 0; } }
+@media (max-width: 640px) { .studySettingsPage { grid-template-columns: 1fr; } .studySettingsSidebar { position: static; grid-template-columns: repeat(2, minmax(0, 1fr)); border-right: 0; border-bottom: 1px solid #d8e1fa; padding: 0 0 10px; } }
 
 .topbarLinks .userBadge {
   order: -1;

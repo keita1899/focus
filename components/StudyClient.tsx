@@ -255,6 +255,7 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
   const [reportEntryModal, setReportEntryModal] = useState<ReportEntryTab | null>(null);
   const [reportEntryIndex, setReportEntryIndex] = useState<number | null>(null);
   const [journalTasksCollapsed, setJournalTasksCollapsed] = useState(false);
+  const [studySettingsTab, setStudySettingsTab] = useState<"frequency" | "masters">("frequency");
   const [category, setCategory] = useState("すべて");
   const [newCategory, setNewCategory] = useState("");
   const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
@@ -293,6 +294,17 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
 
   useEffect(() => { if (!mounted.current) { mounted.current = true; return; } void save(state); }, [state]);
   useEffect(() => { setJournalTasksCollapsed(window.localStorage.getItem("study-journal-tasks-collapsed") === "true"); }, []);
+  useEffect(() => {
+    const submitModal = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.key !== "Enter") return;
+      const form = document.querySelector<HTMLFormElement>(".studyAnswerModalBackdrop form");
+      if (!form) return;
+      event.preventDefault();
+      form.requestSubmit();
+    };
+    window.addEventListener("keydown", submitModal);
+    return () => window.removeEventListener("keydown", submitModal);
+  }, []);
   useEffect(() => {
     const openSettings = () => { setSection("review"); setView("settings"); };
     window.addEventListener("open-study-settings", openSettings);
@@ -643,7 +655,7 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
         {section === "review" && (
           <>
             {view === "add" && <form className="studyCard studyAddForm" onSubmit={addCard}><h2>問題を追加</h2><label>カテゴリー<select name="category" defaultValue={category === "すべて" ? state.categories[0] : category}>{state.categories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label><label>問題・論点名<input name="question" required /></label><div className="studyAnswerInput"><div className="studyReviewAnswerHeading"><strong>解答・要点</strong><div><button className={answerMode === "text" ? "active" : undefined} type="button" onClick={() => setAnswerMode("text")}>記述</button><button className={answerMode === "journal" ? "active" : undefined} type="button" onClick={() => setAnswerMode("journal")}>仕訳</button></div></div>{answerMode === "text" ? <textarea name="answer" /> : <JournalEditor rows={answerJournalRows} onChange={setAnswerJournalRows} />}</div><label>解き方・注意点<textarea name="notes" /></label><div className="studyReferenceFields"><label>教材<input name="material" /></label><label>ページ<input name="page" inputMode="numeric" /></label><label>問題番号<input name="problemNumber" /></label></div><button>追加して今日復習する</button></form>}
-            {view === "settings" && <section className="studyCard studySettingsPage"><div className="studySettingsHeading"><h2>復習の頻度</h2></div><div className="studyIntervalList">{choices.map((item) => <label key={item}><input type="checkbox" checked={state.intervals.includes(item)} disabled={state.intervals.length === 1 && state.intervals.includes(item)} onChange={() => setState((current) => ({ ...current, intervals: current.intervals.includes(item) ? current.intervals.filter((value) => value !== item) : [...current.intervals, item].sort((left, right) => left - right) }))} />{intervalLabel(item)}</label>)}</div><div className="studySettingsHeading"><h2>マスターデータ</h2></div><StudyMasterSettings state={state} update={(value) => setState(value)} /></section>}
+            {view === "settings" && <section className="studySettingsPage"><aside className="studySettingsSidebar"><button className={studySettingsTab === "frequency" ? "active" : undefined} type="button" onClick={() => setStudySettingsTab("frequency")}>復習の頻度</button><button className={studySettingsTab === "masters" ? "active" : undefined} type="button" onClick={() => setStudySettingsTab("masters")}>マスターデータ</button></aside><div className="studySettingsContent">{studySettingsTab === "frequency" ? <><div className="studySettingsHeading"><h2>復習の頻度</h2></div><div className="studyIntervalList">{choices.map((item) => <label key={item}><input type="checkbox" checked={state.intervals.includes(item)} disabled={state.intervals.length === 1 && state.intervals.includes(item)} onChange={() => setState((current) => ({ ...current, intervals: current.intervals.includes(item) ? current.intervals.filter((value) => value !== item) : [...current.intervals, item].sort((left, right) => left - right) }))} />{intervalLabel(item)}</label>)}</div></> : <StudyMasterSettings state={state} update={(value) => setState(value)} />}</div></section>}
           </>
         )}
 
