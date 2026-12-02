@@ -18,8 +18,9 @@ type UnderstandingLevel = { id: string; level: number; name: string; description
 type ReportDoubt = { question: string; answer: string; resolved: boolean };
 type ReportLearned = { subject: string; text: string };
 type ReportMistake = { question: string; answer: string };
+type StudyJournalTask = { id: string; title: string; completedDates: string[]; contentByDate: Record<string, string> };
 type DailyReport = { date: string; learned: string; learnedItems: ReportLearned[]; minutes: number; hours: number; reviewItems: string[]; doubtItems: ReportDoubt[]; mistakeItems: ReportMistake[]; memo: string };
-type State = { intervals: number[]; categories: string[]; subjects: string[]; materials: StudyMaterial[]; understandingLevels: UnderstandingLevel[]; cards: Card[]; doubts: Doubt[]; reports: DailyReport[] };
+type State = { intervals: number[]; categories: string[]; subjects: string[]; materials: StudyMaterial[]; understandingLevels: UnderstandingLevel[]; journalTasks: StudyJournalTask[]; cards: Card[]; doubts: Doubt[]; reports: DailyReport[] };
 type SortOrder = "newest" | "oldest";
 type LevelFilter = "all" | "0" | "1" | "2";
 type DailyTab = "report" | "review" | "doubts";
@@ -35,7 +36,8 @@ const defaultUnderstandingLevels: UnderstandingLevel[] = [
   { id: "level-4", level: 4, name: "理解済み", description: "自力で解ける・説明できる" },
   { id: "level-5", level: 5, name: "定着", description: "時間が経っても迷わず解ける・説明できる" },
 ];
-const defaults: State = { intervals: [0, 1, 3, 7, 30], categories: defaultCategories, subjects: defaultSubjects, materials: [], understandingLevels: defaultUnderstandingLevels, cards: [], doubts: [], reports: [] };
+const defaultJournalTasks: StudyJournalTask[] = ["朝の復習", "1コマ目", "2コマ目", "夜の復習"].map((title, index) => ({ id: `journal-task-${index + 1}`, title, completedDates: [], contentByDate: {} }));
+const defaults: State = { intervals: [0, 1, 3, 7, 30], categories: defaultCategories, subjects: defaultSubjects, materials: [], understandingLevels: defaultUnderstandingLevels, journalTasks: defaultJournalTasks, cards: [], doubts: [], reports: [] };
 const choices = [0, 1, 3, 7, 30];
 const levelLabels: Record<Level, string> = { 0: "要復習", 1: "理解中", 2: "定着" };
 const intervalLabel = (value: number) => value === 0 ? "当日" : value === 1 ? "翌日" : value === 3 ? "3日後" : value === 7 ? "1週間後" : "1か月後";
@@ -140,7 +142,15 @@ function StudyMasterSettings({ state, update: commit }: { state: State; update: 
     update((current) => ({ ...current, understandingLevels: [...current.understandingLevels, { id: `level-${Date.now()}`, level: Math.max(1, Number(form.get("level")) || current.understandingLevels.length + 1), name, description: String(form.get("description") || "").trim() }] }));
     event.currentTarget.reset();
   };
+  const addJournalTask = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const title = String(new FormData(event.currentTarget).get("journalTask") || "").trim();
+    if (!title) return;
+    update((current) => ({ ...current, journalTasks: [...current.journalTasks, { id: `journal-task-${Date.now()}`, title, completedDates: [], contentByDate: {} }] }));
+    event.currentTarget.reset();
+  };
   return <div className="studyMasterSettings">
+    <section className="masterSection"><h3>今日のデフォルトタスク</h3><div className="masterRows">{state.journalTasks.map((task) => <div className="masterRow" key={task.id}><input value={task.title} aria-label="デフォルトタスク名" onChange={(event) => update((current) => ({ ...current, journalTasks: current.journalTasks.map((item) => item.id === task.id ? { ...item, title: event.currentTarget.value } : item) }))} /><button type="button" onClick={() => update((current) => ({ ...current, journalTasks: current.journalTasks.filter((item) => item.id !== task.id) }))}>削除</button></div>)}</div><form className="masterAddForm" onSubmit={addJournalTask}><input name="journalTask" placeholder="デフォルトタスク名" required /><button>追加</button></form></section>
     <section className="masterSection"><h3>科目</h3><div className="masterRows">{state.subjects.map((subject, index) => <div className="masterRow" key={`${subject}-${index}`}><input value={subject} aria-label={`科目 ${index + 1}`} onChange={(event) => update((current) => ({ ...current, subjects: current.subjects.map((item, itemIndex) => itemIndex === index ? event.currentTarget.value : item), materials: current.materials.map((material) => material.subject === subject ? { ...material, subject: event.currentTarget.value } : material) }))} /><button type="button" onClick={() => update((current) => ({ ...current, subjects: current.subjects.filter((_, itemIndex) => itemIndex !== index), materials: current.materials.map((material) => material.subject === subject ? { ...material, subject: "" } : material) }))}>削除</button></div>)}</div><form className="masterAddForm" onSubmit={addSubject}><input name="subject" placeholder="科目名" required /><button>追加</button></form></section>
     <section className="masterSection"><h3>教材（科目に紐づく教材）</h3><div className="studyMaterialMaster"><nav aria-label="教材の科目">{state.subjects.map((subject) => <button className={selectedSubject === subject ? "active" : undefined} type="button" key={subject} onClick={() => setSelectedSubject(subject)}>{subject}</button>)}</nav><div><div className="masterRows">{state.materials.filter((material) => material.subject === selectedSubject).map((material) => <div className="masterRow" key={material.id}><input value={material.name} aria-label="教材名" onChange={(event) => update((current) => ({ ...current, materials: current.materials.map((item) => item.id === material.id ? { ...item, name: event.currentTarget.value } : item) }))} /><button type="button" onClick={() => update((current) => ({ ...current, materials: current.materials.filter((item) => item.id !== material.id) }))}>削除</button></div>)}</div><form className="masterAddForm" onSubmit={addMaterial}><input name="material" placeholder={`${selectedSubject || "科目"}の教材名`} required disabled={!selectedSubject} /><button disabled={!selectedSubject}>追加</button></form></div></div></section>
     <section className="masterSection"><h3>理解度</h3><div className="masterRows">{state.understandingLevels.map((level) => <div className="masterRow masterLevelRow" key={level.id}><input type="number" min="1" value={level.level} aria-label="段階" onChange={(event) => update((current) => ({ ...current, understandingLevels: current.understandingLevels.map((item) => item.id === level.id ? { ...item, level: Number(event.currentTarget.value) } : item) }))} /><input value={level.name} aria-label="理解度名" onChange={(event) => update((current) => ({ ...current, understandingLevels: current.understandingLevels.map((item) => item.id === level.id ? { ...item, name: event.currentTarget.value } : item) }))} /><input value={level.description} aria-label="理解度の説明" onChange={(event) => update((current) => ({ ...current, understandingLevels: current.understandingLevels.map((item) => item.id === level.id ? { ...item, description: event.currentTarget.value } : item) }))} /><button type="button" onClick={() => update((current) => ({ ...current, understandingLevels: current.understandingLevels.filter((item) => item.id !== level.id) }))}>削除</button></div>)}</div><form className="masterAddForm masterLevelRow" onSubmit={addLevel}><input name="level" type="number" min="1" placeholder="番号" required /><input name="name" placeholder="理解度名" required /><input name="description" placeholder="説明" /><button>追加</button></form></section>
@@ -185,12 +195,14 @@ function normalize(value: unknown): State {
       memo: typeof item.memo === "string" ? item.memo : "",
     };
   }) : [];
+  const journalTasks = Array.isArray(source.journalTasks) ? source.journalTasks.filter((item): item is StudyJournalTask => Boolean(item) && typeof item.id === "string" && typeof item.title === "string").map((item) => ({ ...item, completedDates: Array.isArray(item.completedDates) ? item.completedDates.filter((value): value is string => typeof value === "string") : [], contentByDate: item.contentByDate && typeof item.contentByDate === "object" ? item.contentByDate : {} })) : defaultJournalTasks;
   return {
     intervals: Array.isArray(source.intervals) && source.intervals.length ? source.intervals.filter((item): item is number => typeof item === "number").sort((left, right) => left - right) : defaults.intervals,
     categories: categories.length ? categories : defaultCategories,
     subjects: Array.isArray(source.subjects) && source.subjects.length ? source.subjects.filter((item): item is string => typeof item === "string") : defaultSubjects,
     materials: Array.isArray(source.materials) ? source.materials.filter((item): item is StudyMaterial => Boolean(item) && typeof item.id === "string" && typeof item.name === "string").map((item) => ({ ...item, subject: typeof item.subject === "string" ? item.subject : "" })) : [],
     understandingLevels: Array.isArray(source.understandingLevels) && source.understandingLevels.length ? source.understandingLevels.filter((item): item is UnderstandingLevel => Boolean(item) && typeof item.id === "string") : defaultUnderstandingLevels,
+    journalTasks,
     cards,
     doubts,
     reports,
@@ -216,6 +228,7 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
   const [reportViewMode, setReportViewMode] = useState<ReportViewMode>("split");
   const [reportSaved, setReportSaved] = useState(false);
   const [reportDetailTab, setReportDetailTab] = useState<ReportDetailTab>("learning");
+  const [reportEntryModal, setReportEntryModal] = useState<ReportDetailTab | null>(null);
   const [category, setCategory] = useState("すべて");
   const [newCategory, setNewCategory] = useState("");
   const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
@@ -287,6 +300,32 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
     const nextDate = new Date(`${reportDate}T12:00:00`);
     nextDate.setDate(nextDate.getDate() + offset);
     handleReportDateChange(nextDate.toISOString().slice(0, 10));
+  };
+  const toggleJournalTask = (taskId: string) => setState((current) => ({ ...current, journalTasks: current.journalTasks.map((task) => task.id === taskId ? { ...task, completedDates: task.completedDates.includes(reportDate) ? task.completedDates.filter((value) => value !== reportDate) : [...task.completedDates, reportDate] } : task) }));
+  const updateJournalTaskContent = (taskId: string, content: string) => setState((current) => ({ ...current, journalTasks: current.journalTasks.map((task) => task.id === taskId ? { ...task, contentByDate: { ...task.contentByDate, [reportDate]: content } } : task) }));
+  const addReportEntry = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!reportEntryModal) return;
+    const form = new FormData(event.currentTarget);
+    if (reportEntryModal === "learning") {
+      const text = String(form.get("text") || "").trim();
+      if (!text) return;
+      setReportLearnedItems((current) => [...current.filter((item) => item.subject || item.text), { subject: String(form.get("subject") || ""), text }]);
+    } else if (reportEntryModal === "review") {
+      const text = String(form.get("text") || "").trim();
+      if (!text) return;
+      setReportReviewItems((current) => [...current.filter(Boolean), text]);
+    } else if (reportEntryModal === "doubts") {
+      const question = String(form.get("question") || "").trim();
+      if (!question) return;
+      setReportDoubtItems((current) => [...current.filter((item) => item.question || item.answer), { question, answer: String(form.get("answer") || "").trim(), resolved: form.get("resolved") === "on" }]);
+    } else {
+      const question = String(form.get("question") || "").trim();
+      if (!question) return;
+      setReportMistakeItems((current) => [...current.filter((item) => item.question || item.answer), { question, answer: String(form.get("answer") || "").trim() }]);
+    }
+    setReportSaved(false);
+    setReportEntryModal(null);
   };
 
   const handleReportMarkdownKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
@@ -499,23 +538,33 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
     setState((current) => ({ ...current, doubts: [...current.doubts, { id: `doubt-${Date.now()}`, text, answer: "", resolved: false, createdAt: `${reportDate}T12:00:00.000Z` }] }));
     event.currentTarget.reset();
   };
+  const reportDateValue = new Date(`${reportDate}T12:00:00`);
+  const reportDateTitle = `${reportDateValue.getMonth() + 1}月${reportDateValue.getDate()}日`;
+  const reportWeekday = ["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"][reportDateValue.getDay()];
+  const reportEntryLabels: Record<ReportDetailTab, string> = { learning: "学習", review: "復習", doubts: "疑問点", mistakes: "間違えた問題" };
 
   return <main className="studyShell studyDailyShell">
     <div className="studyLayout">
       <div className="studyMain">
         {section === "daily" && (
-          <section className="studyDaily">
+          <section className="studyDaily studyJournal">
+            <header className="studyJournalDateHeader"><div><h1>{reportDateTitle}</h1><span>{reportWeekday}</span></div><div><button type="button" onClick={() => moveReportDate(-1)} aria-label="前の日">‹</button><label aria-label="日付を選択"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /></svg><input type="date" value={reportDate} onChange={(event) => handleReportDateChange(event.currentTarget.value)} /></label><button type="button" onClick={() => moveReportDate(1)} aria-label="次の日">›</button></div></header>
+            <section className="studyJournalHours"><label>学習時間<input type="number" min="0" step="0.5" value={reportHours} onChange={(event) => { setReportHours(event.currentTarget.value); setReportSaved(false); }} placeholder="0" /></label><span>h</span></section>
+            <section className="studyJournalTasks"><h2>今日のタスク</h2><div>{state.journalTasks.map((task) => { const completed = task.completedDates.includes(reportDate); return <div className={completed ? "completed" : undefined} key={task.id}><button type="button" onClick={() => toggleJournalTask(task.id)} aria-label={`${task.title}の完了を切り替え`}>{completed ? "✓" : ""}</button><span>{task.title}</span><input value={task.contentByDate[reportDate] || ""} onChange={(event) => updateJournalTaskContent(task.id, event.currentTarget.value)} placeholder="取り組む内容" /></div>; })}</div></section>
             <form className="studyCard studyDailyReportForm studyDailyReportSimple" onSubmit={saveReport}>
               <div className="studyReportHeading"><h2>学習日報</h2><div className="studyReportSaveActions">{reportSaved && <span className="studyReportSavedStatus">保存しました</span>}<button className="studyReportSaveButton" type="submit">保存</button></div></div>
-              <div className="studyReportDateTimeRow">
-                <div className="studyReportDateField"><span>日付</span><div><button type="button" onClick={() => moveReportDate(-1)} aria-label="前の日">‹</button><input type="date" value={reportDate} onChange={(event) => handleReportDateChange(event.currentTarget.value)} aria-label="日報の日付" /><button type="button" onClick={() => moveReportDate(1)} aria-label="次の日">›</button></div></div>
-                <label className="studyHoursLabel">勉強時間（時間）<input type="number" min="0" step="1" value={reportHours} onChange={(event) => { setReportHours(event.currentTarget.value); setReportSaved(false); }} placeholder="例：2" /></label>
-              </div>
               <div className="studyReportDetailTabs" role="tablist" aria-label="日報の項目">{([ ["learning", "学習"], ["review", "復習"], ["doubts", "疑問点"], ["mistakes", "間違えた問題"] ] as const).map(([key, label]) => <button className={reportDetailTab === key ? "active" : undefined} type="button" role="tab" aria-selected={reportDetailTab === key} key={key} onClick={() => setReportDetailTab(key)}>{label}</button>)}</div>
-              {reportDetailTab === "learning" && <DynamicLearnedFields subjects={state.subjects} values={reportLearnedItems} onChange={(values) => { setReportLearnedItems(values); setReportSaved(false); }} />}
-              {reportDetailTab === "review" && <DynamicReportFields label="復習" values={reportReviewItems} onChange={(values) => { setReportReviewItems(values); setReportSaved(false); }} />}
-              {reportDetailTab === "doubts" && <DynamicDoubtFields values={reportDoubtItems} onChange={(values) => { setReportDoubtItems(values); setReportSaved(false); }} />}
-              {reportDetailTab === "mistakes" && <DynamicMistakeFields values={reportMistakeItems} onChange={(values) => { setReportMistakeItems(values); setReportSaved(false); }} />}
+              <div className="studyJournalEntries">
+                <button className="studyJournalAddEntry" type="button" onClick={() => setReportEntryModal(reportDetailTab)}>＋ 追加</button>
+                {reportDetailTab === "learning" && reportLearnedItems.filter((item) => item.subject || item.text).map((item, index) => <article key={index}><button type="button" onClick={() => setReportLearnedItems((current) => current.filter((_, itemIndex) => itemIndex !== index))}>×</button><small>{item.subject || "科目未設定"}</small><p>{item.text}</p></article>)}
+                {reportDetailTab === "review" && reportReviewItems.filter(Boolean).map((item, index) => <article key={index}><button type="button" onClick={() => setReportReviewItems((current) => current.filter((_, itemIndex) => itemIndex !== index))}>×</button><p>{item}</p></article>)}
+                {reportDetailTab === "doubts" && reportDoubtItems.filter((item) => item.question || item.answer).map((item, index) => <article key={index}><button type="button" onClick={() => setReportDoubtItems((current) => current.filter((_, itemIndex) => itemIndex !== index))}>×</button><strong>Q. {item.question}</strong>{item.answer && <p>A. {item.answer}</p>}<small>{item.resolved ? "解決済み" : "未解決"}</small></article>)}
+                {reportDetailTab === "mistakes" && reportMistakeItems.filter((item) => item.question || item.answer).map((item, index) => <article key={index}><button type="button" onClick={() => setReportMistakeItems((current) => current.filter((_, itemIndex) => itemIndex !== index))}>×</button><strong>{item.question}</strong>{item.answer && <p>{item.answer}</p>}</article>)}
+                {reportDetailTab === "learning" && !reportLearnedItems.some((item) => item.subject || item.text) && <p className="emptyText">学習の記録はありません。</p>}
+                {reportDetailTab === "review" && !reportReviewItems.some(Boolean) && <p className="emptyText">復習の記録はありません。</p>}
+                {reportDetailTab === "doubts" && !reportDoubtItems.some((item) => item.question || item.answer) && <p className="emptyText">疑問点はありません。</p>}
+                {reportDetailTab === "mistakes" && !reportMistakeItems.some((item) => item.question || item.answer) && <p className="emptyText">間違えた問題はありません。</p>}
+              </div>
             </form>
           </section>
         )}
@@ -538,6 +587,7 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
       </div>
     </div>
 
+    {reportEntryModal && <div className="studyAnswerModalBackdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setReportEntryModal(null); }}><form className="studyReportEntryModal" onSubmit={addReportEntry}><header><h2>{reportEntryLabels[reportEntryModal]}を追加</h2><button type="button" onClick={() => setReportEntryModal(null)} aria-label="閉じる">×</button></header>{reportEntryModal === "learning" && <><label>科目<select name="subject" defaultValue=""><option value="">科目を選択</option>{state.subjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}</select></label><label>学習内容<textarea name="text" required autoFocus /></label></>}{reportEntryModal === "review" && <label>復習内容<textarea name="text" required autoFocus /></label>}{reportEntryModal === "doubts" && <><label>疑問点<textarea name="question" required autoFocus /></label><label>答え<textarea name="answer" /></label><label className="studyReportResolved"><input type="checkbox" name="resolved" />解決済み</label></>}{reportEntryModal === "mistakes" && <><label>問題<textarea name="question" required autoFocus /></label><label>答え<textarea name="answer" /></label></>}<div><button type="button" onClick={() => setReportEntryModal(null)}>キャンセル</button><button type="submit">登録</button></div></form></div>}
     {editingCard && <div className="studyAnswerModalBackdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditingCardId(null); }}><section className="studyAnswerModal studyEditModal" role="dialog" aria-modal="true" aria-labelledby={`study-edit-${editingCard.id}`}><div className="studyModalHeading"><h2 id={`study-edit-${editingCard.id}`}>問題を編集</h2><button type="button" onClick={() => setEditingCardId(null)} aria-label="閉じる">×</button></div><form className="studyAddForm" onSubmit={(event) => editCard(event, editingCard.id)}><label>カテゴリー<select name="category" defaultValue={editingCard.category}>{state.categories.map((name) => <option key={name} value={name}>{name}</option>)}</select></label><label>問題・論点名<input name="question" defaultValue={editingCard.question} required /></label><div className="studyAnswerInput"><div className="studyReviewAnswerHeading"><strong>解答・要点</strong><div><button className={editAnswerMode === "text" ? "active" : undefined} type="button" onClick={() => setEditAnswerMode("text")}>記述</button><button className={editAnswerMode === "journal" ? "active" : undefined} type="button" onClick={() => setEditAnswerMode("journal")}>仕訳</button></div></div>{editAnswerMode === "text" ? <textarea name="answer" defaultValue={editingCard.answer} ref={(node) => { if (node) resizeTextarea(node); }} onInput={(event) => resizeTextarea(event.currentTarget)} /> : <JournalEditor rows={editAnswerJournalRows} onChange={setEditAnswerJournalRows} />}</div><label>解き方・注意点<textarea name="notes" defaultValue={editingCard.notes} ref={(node) => { if (node) resizeTextarea(node); }} onInput={(event) => resizeTextarea(event.currentTarget)} /></label><div className="studyReferenceFields"><label>教材<input name="material" defaultValue={editingCard.material} /></label><label>ページ<input name="page" inputMode="numeric" defaultValue={editingCard.page} /></label><label>問題番号<input name="problemNumber" defaultValue={editingCard.problemNumber} /></label></div><div className="studyEditActions"><button type="button" onClick={() => setEditingCardId(null)}>キャンセル</button><button type="submit">保存</button></div></form></section></div>}
     {openAnswerCard && <div className="studyAnswerModalBackdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpenAnswerCardId(null); }}><section className="studyAnswerModal" role="dialog" aria-modal="true" aria-labelledby={`study-answer-${openAnswerCard.id}`}><header><div><span>{openAnswerCard.category}</span><h2 id={`study-answer-${openAnswerCard.id}`}>{openAnswerCard.question}</h2>{openAnswerCard.source && <small>{openAnswerCard.source}</small>}</div><button type="button" onClick={() => setOpenAnswerCardId(null)} aria-label="閉じる">×</button></header><div className="studyReviewAnswerHeading"><strong>今回の回答</strong><div><button className={reviewAnswerMode === "text" ? "active" : undefined} type="button" onClick={() => setReviewAnswerMode("text")}>記述</button><button className={reviewAnswerMode === "journal" ? "active" : undefined} type="button" onClick={() => setReviewAnswerMode("journal")}>仕訳</button></div></div>{reviewAnswerMode === "text" ? <label className="studyReviewAnswer"><textarea value={reviewAnswer} onChange={(event) => setReviewAnswer(event.currentTarget.value)} onInput={(event) => resizeTextarea(event.currentTarget)} placeholder="自分の答えを入力" autoFocus /></label> : <div className="studyJournalForm">{journalRows.map((row) => <div className="studyJournalRow" key={row.id}><div><span>借方</span><input value={row.debitAccount} onChange={(event) => updateJournalRow(row.id, { debitAccount: event.currentTarget.value })} placeholder="勘定科目" /><input type="number" min="0" value={row.debitAmount} onChange={(event) => updateJournalRow(row.id, { debitAmount: event.currentTarget.value })} placeholder="金額" /></div><div><span>貸方</span><input value={row.creditAccount} onChange={(event) => updateJournalRow(row.id, { creditAccount: event.currentTarget.value })} placeholder="勘定科目" /><input type="number" min="0" value={row.creditAmount} onChange={(event) => updateJournalRow(row.id, { creditAmount: event.currentTarget.value })} placeholder="金額" /></div>{journalRows.length > 1 && <button type="button" onClick={() => setJournalRows((current) => current.filter((item) => item.id !== row.id))} aria-label="仕訳行を削除">×</button>}</div>)}<button type="button" onClick={() => setJournalRows((current) => [...current, { id: `journal-${Date.now()}`, debitAccount: "", debitAmount: "", creditAccount: "", creditAmount: "" }])}>＋ 勘定科目を追加</button></div>}{!showReferenceAnswer ? <button className="studyCheckAnswer" type="button" disabled={!currentReviewAnswer} onClick={() => setShowReferenceAnswer(true)}>解答を確認</button> : <><div className="studyAnswerModalBody">{openAnswerCard.answer.trim() && <section className="studyAnswerSection"><h3>解答・要点</h3><p>{openAnswerCard.answer}</p></section>}{openAnswerCard.notes.trim() && <section className="studyAnswerSection"><h3>解き方・注意点</h3><p>{openAnswerCard.notes}</p></section>}{!openAnswerCard.answer.trim() && !openAnswerCard.notes.trim() && <p className="emptyText">解答・注意点は未入力です。</p>}</div><div className="studyLevelButtons"><button type="button" onClick={() => review(openAnswerCard.id, 0)}>要復習</button><button type="button" onClick={() => review(openAnswerCard.id, 1)}>理解中</button><button type="button" onClick={() => review(openAnswerCard.id, 2)}>定着</button></div></>}{openAnswerCard.reviewAttempts.length > 0 && <details className="studyAttemptHistory"><summary>過去の回答 {openAnswerCard.reviewAttempts.length}件</summary><div>{[...openAnswerCard.reviewAttempts].reverse().map((attempt) => <article key={`${attempt.answeredAt}-${attempt.answer}`}><small>{displayDateTime(attempt.answeredAt)}</small><p>{attempt.answer}</p></article>)}</div></details>}</section></div>}
   </main>;
