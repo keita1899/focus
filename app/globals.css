@@ -165,14 +165,20 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDailyReportForm { display: grid; gap: 14px; }
 .studyDailyReportSimple { border: 0; background: none; padding: 0; box-shadow: none; }
 .studyDailyReportSimple > label { display: grid; gap: 6px; color: var(--muted); font-size: .84rem; font-weight: 900; }
-.studyReportDateTimeRow { display: grid; grid-template-columns: 170px 120px; gap: 12px; justify-content: space-between; }
+.studyReportDateTimeRow { display: grid; grid-template-columns: 210px 120px; gap: 12px; justify-content: space-between; }
 .studyReportDateTimeRow > label { display: grid; gap: 6px; color: var(--muted); font-size: .84rem; font-weight: 900; }
+.studyReportHeading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.studyReportDateField { display: grid; gap: 6px; color: var(--muted); font-size: .84rem; font-weight: 900; }
+.studyReportDateField > div { display: grid; grid-template-columns: 28px minmax(0, 1fr) 28px; align-items: center; gap: 4px; }
+.studyReportDateField input { min-width: 0; }
+.studyReportDateField button { height: 40px; border: 1px solid var(--line); border-radius: 7px; background: white; color: #3159a7; font-size: 1.15rem; font-weight: 900; }
 .studyDailyReportSimple input, .studyDailyReportSimple textarea { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); padding: 9px 10px; }
 .studyDailyReportSimple textarea { min-height: 70px; overflow-y: hidden; resize: none; line-height: 1.65; }
 .studyHoursLabel { width: 120px; }
 .studyDynamicReportFields { display: grid; gap: 8px; margin: 0; border: 0; padding: 0; }
-.studyDynamicReportFields legend { margin-bottom: 6px; color: var(--muted); font-size: .84rem; font-weight: 900; }
+.studyDynamicReportFields legend { display: none; }
 .studyDynamicReportFields > div { position: relative; width: 100%; }
+.studyDynamicReportFields > div + div { border-top: 1px solid var(--line); padding-top: 12px; }
 .studyDynamicReportFields > div > textarea { width: 100%; }
 .studyDynamicReportFields > div > button { position: absolute; top: 6px; right: -36px; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: #fff1ef; color: var(--danger); }
 .studyDynamicReportFields > button { justify-self: end; min-height: 32px; border: 1px dashed #9babca; border-radius: 7px; background: white; color: #3159a7; padding: 0 11px; font-weight: 900; }
@@ -588,6 +594,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .wantsTableActions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
 }
@@ -602,6 +609,8 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 }
 
 .wantsAddButton {
+  align-self: center;
+  height: 34px;
   min-height: 32px;
   border: 0;
   border-radius: 8px;
@@ -1455,7 +1464,7 @@ h2 {
 .todayRoadmapChildren { display: grid; gap: 3px; margin-left: 34px; padding-left: 10px; border-left: 1px solid var(--line); }
 .todayRoadmapChild { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 7px; min-height: 38px; border-bottom: 1px solid #edf0ed; color: var(--muted); font-size: .78rem; line-height: 1.5; }
 .todayRoadmapChild .checkButton { width: 18px; height: 18px; }
-.todayRoadmapChild .scheduledInboxMeta { display: flex; gap: 5px; }
+.todayRoadmapChild .scheduledInboxMeta { display: flex; grid-column: 3; grid-row: 1; justify-self: end; gap: 5px; }
 .weeklyTaskDate { flex: 0 0 auto; color: var(--muted); font-size: .72rem; font-weight: 800; }
 .weeklyItem:not(.noCompletion) .taskTitleView { display: flex; align-items: center; gap: 8px; }
 .todayTaskTodaySection .scheduledInboxTask > .scheduledInboxMeta { display: flex; grid-column: 3; grid-row: 1; justify-self: end; gap: 5px; }
@@ -2046,6 +2055,7 @@ select {
 }
 
 .scheduledInboxDate { display: inline-flex; align-items: center; gap: 4px; min-height: 28px; border: 1px solid #dce7e0; border-radius: 7px; background: #f4f8f5; color: var(--accent-strong); padding: 4px 8px; font-size: .72rem; font-weight: 800; white-space: nowrap; }
+.todayRoadmapChild .scheduledInboxDate.isToday { border-color: var(--accent-strong); background: var(--accent-strong); color: white; box-shadow: 0 0 0 2px rgba(46, 125, 92, .16); }
 .scheduledInboxDate svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
 .scheduledInboxDateEditor { position: relative; cursor: pointer; }
 .scheduledInboxDateEditor input { position: absolute; inset: 0; width: 100%; opacity: 0; border: 0; cursor: pointer; }

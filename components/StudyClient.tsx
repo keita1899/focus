@@ -283,6 +283,11 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
     setReportMemo(nextReport?.memo || "");
     setReportSaved(false);
   };
+  const moveReportDate = (offset: number) => {
+    const nextDate = new Date(`${reportDate}T12:00:00`);
+    nextDate.setDate(nextDate.getDate() + offset);
+    handleReportDateChange(nextDate.toISOString().slice(0, 10));
+  };
 
   const handleReportMarkdownKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
     if (event.nativeEvent.isComposing) return;
@@ -501,9 +506,9 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
         {section === "daily" && (
           <section className="studyDaily">
             <form className="studyCard studyDailyReportForm studyDailyReportSimple" onSubmit={saveReport}>
-              <h2>学習日報</h2>
+              <div className="studyReportHeading"><h2>学習日報</h2><div className="studyReportSaveActions">{reportSaved && <span className="studyReportSavedStatus">保存しました</span>}<button className="studyReportSaveButton" type="submit">保存</button></div></div>
               <div className="studyReportDateTimeRow">
-                <label>日付<input type="date" value={reportDate} onChange={(event) => handleReportDateChange(event.currentTarget.value)} /></label>
+                <div className="studyReportDateField"><span>日付</span><div><button type="button" onClick={() => moveReportDate(-1)} aria-label="前の日">‹</button><input type="date" value={reportDate} onChange={(event) => handleReportDateChange(event.currentTarget.value)} aria-label="日報の日付" /><button type="button" onClick={() => moveReportDate(1)} aria-label="次の日">›</button></div></div>
                 <label className="studyHoursLabel">勉強時間（時間）<input type="number" min="0" step="1" value={reportHours} onChange={(event) => { setReportHours(event.currentTarget.value); setReportSaved(false); }} placeholder="例：2" /></label>
               </div>
               <div className="studyReportDetailTabs" role="tablist" aria-label="日報の項目">{([ ["learning", "学習"], ["review", "復習"], ["doubts", "疑問点"], ["mistakes", "間違えた問題"] ] as const).map(([key, label]) => <button className={reportDetailTab === key ? "active" : undefined} type="button" role="tab" aria-selected={reportDetailTab === key} key={key} onClick={() => setReportDetailTab(key)}>{label}</button>)}</div>
@@ -511,7 +516,6 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
               {reportDetailTab === "review" && <DynamicReportFields label="復習" values={reportReviewItems} onChange={(values) => { setReportReviewItems(values); setReportSaved(false); }} />}
               {reportDetailTab === "doubts" && <DynamicDoubtFields values={reportDoubtItems} onChange={(values) => { setReportDoubtItems(values); setReportSaved(false); }} />}
               {reportDetailTab === "mistakes" && <DynamicMistakeFields values={reportMistakeItems} onChange={(values) => { setReportMistakeItems(values); setReportSaved(false); }} />}
-              <div className="studyReportSaveActions">{reportSaved && <span className="studyReportSavedStatus">保存しました</span>}<button className="studyReportSaveButton" type="submit">保存</button></div>
             </form>
           </section>
         )}

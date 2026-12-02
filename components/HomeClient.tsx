@@ -2569,8 +2569,9 @@ export default function HomeClient({
     const tomorrow = new Date();
     tomorrow.setDate(tomorrow.getDate() + 1);
     const dateLabel = scheduledDate === todayKey ? "今日" : scheduledDate === formatDateKey(tomorrow) ? "明日" : scheduledDate.slice(5).replace("-", "/");
+    const todayClass = scheduledDate === todayKey ? " isToday" : "";
     return <div className="scheduledInboxMeta">
-      {onDateChange ? <label className="scheduledInboxDate scheduledInboxDateEditor"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /></svg><span>{dateLabel}</span><input type="date" value={scheduledDate} onChange={(event) => onDateChange(event.currentTarget.value)} aria-label="実行日を変更" /></label> : <time className="scheduledInboxDate" dateTime={scheduledDate}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /></svg><span>{dateLabel}</span></time>}
+      {onDateChange ? <label className={`scheduledInboxDate scheduledInboxDateEditor${todayClass}`}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /></svg><span>{dateLabel}</span><input type="date" value={scheduledDate} onChange={(event) => onDateChange(event.currentTarget.value)} aria-label="実行日を変更" /></label> : <time className={`scheduledInboxDate${todayClass}`} dateTime={scheduledDate}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /></svg><span>{dateLabel}</span></time>}
       {scheduledTime && <time className="scheduledInboxTime" dateTime={scheduledTime}>{formatTimeLabel(scheduledTime)}</time>}
     </div>;
   }
