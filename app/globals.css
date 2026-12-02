@@ -454,13 +454,23 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyUnitsSidebar { border-radius: 12px; background: white; padding: 18px 12px; }
 .studyUnitsSidebar h2 { margin: 0 8px 12px; font-size: 1.25rem; }
 .studyUnitsSidebar nav { display: grid; gap: 5px; }
-.studyUnitSubject > button { width: 100%; min-height: 38px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); padding: 0 10px; font-weight: 900; text-align: left; }
-.studyUnitSubject > button.active { background: #e9efff; color: #3159a7; }
+.studyUnitSubject > button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 38px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); padding: 0 10px; font-weight: 900; text-align: left; }
+.studyUnitSubject > button:hover { background: #f2f5fc; }
+.studyUnitSubject > button b { color: var(--muted); font-size: 1.2rem; transform: rotate(0); transition: transform .15s ease; }
+.studyUnitSubject > button.expanded b { transform: rotate(90deg); }
 .studyUnitSubject ul { display: grid; gap: 3px; margin: 4px 0 7px 16px; padding: 0 0 0 14px; border-left: 1px solid #cad7f3; list-style: none; }
-.studyUnitSubject li { color: var(--muted); padding: 4px 0; font-size: .86rem; }
+.studyUnitSubject li { font-size: .86rem; }
+.studyUnitSubject li button { width: 100%; border: 0; border-radius: 6px; background: transparent; color: var(--muted); padding: 7px 9px; text-align: left; }
+.studyUnitSubject li button:hover, .studyUnitSubject li button.active { background: #e9efff; color: #3159a7; font-weight: 900; }
 .studyUnitsContent { display: grid; gap: 16px; min-width: 0; }
 .studyUnitsContent > header { min-height: 42px; display: flex; align-items: center; }
-.studyUnitsContent > header h2 { font-size: 1.35rem; }
+.studyUnitsContent > header h2 { margin-top: 3px; font-size: 1.55rem; }
+.studyUnitsContent > header small { color: var(--muted); font-weight: 800; }
+.studyUnitTabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid #cad7f3; }
+.studyUnitTabs button { min-height: 42px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); padding: 0 15px; font-weight: 900; white-space: nowrap; }
+.studyUnitTabs button.active { border-bottom-color: #3159a7; color: #3159a7; }
+.studyUnitDetail { min-width: 0; }
+.studyUnitSummary { width: 100%; min-height: 220px; overflow-y: hidden; border: 0; border-radius: 12px; outline: 0; background: white; color: var(--ink); padding: 20px; line-height: 1.8; resize: none; }
 .studyDoubtForm { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
 .studyDoubtForm label { display: grid; gap: 5px; color: var(--muted); font-size: .8rem; font-weight: 900; }
 .studyDoubtForm textarea { min-height: 42px; overflow-y: hidden; border: 1px solid var(--line); border-radius: 8px; padding: 10px; color: var(--ink); resize: none; }
