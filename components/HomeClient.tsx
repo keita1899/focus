@@ -2844,9 +2844,9 @@ export default function HomeClient({
           {showTasksTab && (
             <section className="homeTabPanel recurringColumn" aria-label="繰り返しタスク">
               <div className="recurringGrid" aria-label="繰り返しタスクの編集">
-                <section className="dailySectionCard recurringDailySection" aria-label="毎日のタスク">
+                <section className="dailySectionCard recurringDailySection" aria-label="毎日のスケジュール">
                   <div className="sectionHeader dailyPatternHeader">
-                    <h3>毎日のタスク</h3>
+                    <h3>毎日のスケジュール</h3>
                     <div className="dailyPatternTabs" role="tablist" aria-label="毎日タスクのパターン">
                       <button className={selectedDailyPattern === "work" ? "active" : undefined} type="button" role="tab" aria-selected={selectedDailyPattern === "work"} onClick={() => setSelectedDailyPattern("work")}>仕事</button>
                       <button className={selectedDailyPattern === "holiday" ? "active" : undefined} type="button" role="tab" aria-selected={selectedDailyPattern === "holiday"} onClick={() => setSelectedDailyPattern("holiday")}>休日</button>
@@ -2854,12 +2854,12 @@ export default function HomeClient({
                   </div>
                   {renderDailyPatternWeekdayToggles()}
                   <form className="taskForm dailyTaskForm flatDailyTaskForm" onSubmit={(event) => { event.preventDefault(); addFlatDailyTask(); }}>
-                    <input className="dailyTaskTimeInput" aria-label="毎日のタスク時刻" type="time" value={newDailyTaskTimes[dailyTaskGroupsByTime.find((group) => group.pattern === selectedDailyPattern)?.key || ""] || "09:00"} onChange={(event) => { const key = dailyTaskGroupsByTime.find((group) => group.pattern === selectedDailyPattern)?.key; if (key) setNewDailyTaskTimes((current) => ({ ...current, [key]: event.currentTarget.value })); }} />
+                    <input className="dailyTaskTimeInput" aria-label="毎日のスケジュール時刻" type="time" value={newDailyTaskTimes[dailyTaskGroupsByTime.find((group) => group.pattern === selectedDailyPattern)?.key || ""] || "09:00"} onChange={(event) => { const key = dailyTaskGroupsByTime.find((group) => group.pattern === selectedDailyPattern)?.key; const time = event.currentTarget.value; if (key) setNewDailyTaskTimes((current) => ({ ...current, [key]: time })); }} />
                     <input aria-label="毎日のタスクを追加" placeholder="毎日のタスク" value={newDailyTaskTitles[dailyTaskGroupsByTime.find((group) => group.pattern === selectedDailyPattern)?.key || ""] || ""} onChange={(event) => { const key = dailyTaskGroupsByTime.find((group) => group.pattern === selectedDailyPattern)?.key; if (key) updateNewDailyTaskTitle(key, event.target.value); }} />
                     <button className="recurringAddButton" type="submit" aria-label="毎日のタスクを追加">+</button>
                   </form>
                   <div className="taskList flatDailyTaskList">
-                    {dailyTaskGroupsByTime.filter((group) => group.pattern === selectedDailyPattern).flatMap((group) => group.tasks.filter((task) => task.pattern === selectedDailyPattern).map((task) => ({ group, task }))).length === 0 && <p className="emptyText">毎日のタスクはありません。</p>}
+                    {dailyTaskGroupsByTime.filter((group) => group.pattern === selectedDailyPattern).flatMap((group) => group.tasks.filter((task) => task.pattern === selectedDailyPattern).map((task) => ({ group, task }))).length === 0 && <p className="emptyText">毎日のスケジュールはありません。</p>}
                     {dailyTaskGroupsByTime.filter((group) => group.pattern === selectedDailyPattern).flatMap((group) => group.tasks.filter((task) => task.pattern === selectedDailyPattern).map((task) => ({ group, task }))).sort((first, second) => first.task.time.localeCompare(second.task.time)).map(({ group, task }) => renderFlatDailyTask(group, task))}
                   </div>
                 </section>

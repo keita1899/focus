@@ -179,6 +179,9 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyReportPairedItem { display: grid; gap: 7px; }
 .studyReportPairedItem > select { width: min(100%, 260px); min-height: 40px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); padding: 0 10px; }
 .studyReportPairedItem > textarea { width: 100%; }
+.studyReportDetailTabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid #d8e1fa; }
+.studyReportDetailTabs button { flex: 0 0 auto; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); padding: 9px 13px; font-weight: 900; }
+.studyReportDetailTabs button.active { border-bottom-color: #3159a7; color: #3159a7; }
 .studyDailyReportSimple .studyReportSaveActions { justify-content: flex-end; }
 @media (max-width: 540px) { .studyReportDateTimeRow { grid-template-columns: 1fr; } .studyHoursLabel { width: 100%; } }
 .studyReportToolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -1455,7 +1458,7 @@ h2 {
 .todayRoadmapChild .scheduledInboxMeta { display: flex; gap: 5px; }
 .weeklyTaskDate { flex: 0 0 auto; color: var(--muted); font-size: .72rem; font-weight: 800; }
 .weeklyItem:not(.noCompletion) .taskTitleView { display: flex; align-items: center; gap: 8px; }
-.todayTaskTodaySection .scheduledInboxTask > .scheduledInboxMeta { display: flex; grid-column: 3; grid-row: 1; gap: 5px; }
+.todayTaskTodaySection .scheduledInboxTask > .scheduledInboxMeta { display: flex; grid-column: 3; grid-row: 1; justify-self: end; gap: 5px; }
 
 .todayTaskFullWidth {
   width: 100%;

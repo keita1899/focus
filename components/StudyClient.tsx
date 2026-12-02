@@ -24,6 +24,7 @@ type SortOrder = "newest" | "oldest";
 type LevelFilter = "all" | "0" | "1" | "2";
 type DailyTab = "report" | "review" | "doubts";
 type ReportViewMode = "editor" | "preview" | "split";
+type ReportDetailTab = "learning" | "review" | "doubts" | "mistakes";
 
 const defaultCategories = ["未分類"];
 const defaultSubjects = ["簿記入門Ⅱ", "管理会計論入門", "財務計算", "財務理論", "管理会計論", "監査論", "企業法", "租税法", "経営学"];
@@ -103,7 +104,7 @@ function DynamicDoubtFields({ values, onChange }: { values: ReportDoubt[]; onCha
 }
 
 function DynamicLearnedFields({ subjects, values, onChange }: { subjects: string[]; values: ReportLearned[]; onChange: (values: ReportLearned[]) => void }) {
-  return <fieldset className="studyDynamicReportFields studyReportLearnedFields"><legend>学んだこと</legend>{values.map((value, index) => <div className="studyReportPairedItem" key={index}><select aria-label={`学んだこと ${index + 1}の科目`} value={value.subject} onChange={(event) => onChange(values.map((item, itemIndex) => itemIndex === index ? { ...item, subject: event.currentTarget.value } : item))}><option value="">科目を選択</option>{subjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}</select><textarea aria-label={`学んだこと ${index + 1}`} value={value.text} onChange={(event) => onChange(values.map((item, itemIndex) => itemIndex === index ? { ...item, text: event.currentTarget.value } : item))} onInput={(event) => resizeTextarea(event.currentTarget)} ref={(node) => { if (node) resizeTextarea(node); }} />{values.length > 1 && <button type="button" onClick={() => onChange(values.filter((_, itemIndex) => itemIndex !== index))} aria-label={`学んだこと ${index + 1}を削除`}>×</button>}</div>)}<button type="button" onClick={() => onChange([...values, { subject: "", text: "" }])}>＋ 追加</button></fieldset>;
+  return <fieldset className="studyDynamicReportFields studyReportLearnedFields"><legend>学習</legend>{values.map((value, index) => <div className="studyReportPairedItem" key={index}><select aria-label={`学習 ${index + 1}の科目`} value={value.subject} onChange={(event) => onChange(values.map((item, itemIndex) => itemIndex === index ? { ...item, subject: event.currentTarget.value } : item))}><option value="">科目を選択</option>{subjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}</select><textarea aria-label={`学習 ${index + 1}`} value={value.text} onChange={(event) => onChange(values.map((item, itemIndex) => itemIndex === index ? { ...item, text: event.currentTarget.value } : item))} onInput={(event) => resizeTextarea(event.currentTarget)} ref={(node) => { if (node) resizeTextarea(node); }} />{values.length > 1 && <button type="button" onClick={() => onChange(values.filter((_, itemIndex) => itemIndex !== index))} aria-label={`学習 ${index + 1}を削除`}>×</button>}</div>)}<button type="button" onClick={() => onChange([...values, { subject: "", text: "" }])}>＋ 追加</button></fieldset>;
 }
 
 function DynamicMistakeFields({ values, onChange }: { values: ReportMistake[]; onChange: (values: ReportMistake[]) => void }) {
@@ -214,6 +215,7 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
   const [reportMemo, setReportMemo] = useState(() => initialSelectedReport?.memo || "");
   const [reportViewMode, setReportViewMode] = useState<ReportViewMode>("split");
   const [reportSaved, setReportSaved] = useState(false);
+  const [reportDetailTab, setReportDetailTab] = useState<ReportDetailTab>("learning");
   const [category, setCategory] = useState("すべて");
   const [newCategory, setNewCategory] = useState("");
   const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
@@ -504,10 +506,11 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
                 <label>日付<input type="date" value={reportDate} onChange={(event) => handleReportDateChange(event.currentTarget.value)} /></label>
                 <label className="studyHoursLabel">勉強時間（時間）<input type="number" min="0" step="1" value={reportHours} onChange={(event) => { setReportHours(event.currentTarget.value); setReportSaved(false); }} placeholder="例：2" /></label>
               </div>
-              <DynamicLearnedFields subjects={state.subjects} values={reportLearnedItems} onChange={(values) => { setReportLearnedItems(values); setReportSaved(false); }} />
-              <DynamicReportFields label="復習" values={reportReviewItems} onChange={(values) => { setReportReviewItems(values); setReportSaved(false); }} />
-              <DynamicDoubtFields values={reportDoubtItems} onChange={(values) => { setReportDoubtItems(values); setReportSaved(false); }} />
-              <DynamicMistakeFields values={reportMistakeItems} onChange={(values) => { setReportMistakeItems(values); setReportSaved(false); }} />
+              <div className="studyReportDetailTabs" role="tablist" aria-label="日報の項目">{([ ["learning", "学習"], ["review", "復習"], ["doubts", "疑問点"], ["mistakes", "間違えた問題"] ] as const).map(([key, label]) => <button className={reportDetailTab === key ? "active" : undefined} type="button" role="tab" aria-selected={reportDetailTab === key} key={key} onClick={() => setReportDetailTab(key)}>{label}</button>)}</div>
+              {reportDetailTab === "learning" && <DynamicLearnedFields subjects={state.subjects} values={reportLearnedItems} onChange={(values) => { setReportLearnedItems(values); setReportSaved(false); }} />}
+              {reportDetailTab === "review" && <DynamicReportFields label="復習" values={reportReviewItems} onChange={(values) => { setReportReviewItems(values); setReportSaved(false); }} />}
+              {reportDetailTab === "doubts" && <DynamicDoubtFields values={reportDoubtItems} onChange={(values) => { setReportDoubtItems(values); setReportSaved(false); }} />}
+              {reportDetailTab === "mistakes" && <DynamicMistakeFields values={reportMistakeItems} onChange={(values) => { setReportMistakeItems(values); setReportSaved(false); }} />}
               <div className="studyReportSaveActions">{reportSaved && <span className="studyReportSavedStatus">保存しました</span>}<button className="studyReportSaveButton" type="submit">保存</button></div>
             </form>
           </section>

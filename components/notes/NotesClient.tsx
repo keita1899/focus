@@ -338,7 +338,7 @@ export default function NotesClient({ initialValue }: NotesClientProps) {
     () => {
       const filtered =
         activeFolderId === allFoldersId
-          ? notes
+          ? notes.filter((note) => note.folderId !== trashFolderId)
           : notes.filter((note) => note.folderId === activeFolderId);
       return sortNotesByUpdatedAtDesc(filtered);
     },
