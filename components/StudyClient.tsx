@@ -314,6 +314,16 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
     nextDate.setDate(nextDate.getDate() + offset);
     handleReportDateChange(nextDate.toISOString().slice(0, 10));
   };
+  useEffect(() => {
+    const moveDate = (event: Event) => moveReportDate((event as CustomEvent<number>).detail);
+    const selectDate = (event: Event) => handleReportDateChange((event as CustomEvent<string>).detail);
+    window.addEventListener("study-report-date-move", moveDate);
+    window.addEventListener("study-report-date-select", selectDate);
+    return () => {
+      window.removeEventListener("study-report-date-move", moveDate);
+      window.removeEventListener("study-report-date-select", selectDate);
+    };
+  }, [reportDate, state.reports]);
   const toggleJournalTask = (taskId: string) => setState((current) => ({ ...current, journalTasks: current.journalTasks.map((task) => task.id === taskId ? { ...task, completedDates: task.completedDates.includes(reportDate) ? task.completedDates.filter((value) => value !== reportDate) : [...task.completedDates, reportDate] } : task) }));
   const updateJournalTaskContent = (taskId: string, content: string) => setState((current) => ({ ...current, journalTasks: current.journalTasks.map((task) => task.id === taskId ? { ...task, contentByDate: { ...task.contentByDate, [reportDate]: content } } : task) }));
   const addReportEntry = (event: FormEvent<HTMLFormElement>) => {
@@ -566,7 +576,7 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
   const reportEntryLabels: Record<ReportDetailTab, string> = { learning: "学習", review: "復習", doubts: "疑問点", mistakes: "間違えた問題" };
 
   useEffect(() => {
-    window.dispatchEvent(new CustomEvent("study-date-change", { detail: { date: reportDateTitle, weekday: reportWeekday, days: daysUntilShortExam } }));
+    window.dispatchEvent(new CustomEvent("study-date-change", { detail: { value: reportDate, date: reportDateTitle, weekday: reportWeekday.slice(0, 1), days: daysUntilShortExam } }));
   }, [reportDateTitle, reportWeekday, daysUntilShortExam]);
 
   return <main className="studyShell studyDailyShell">
