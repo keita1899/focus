@@ -230,12 +230,14 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyReportEntryModal { display: grid; gap: 16px; width: min(100%, 720px); border-radius: 14px; background: white; padding: 26px; box-shadow: 0 24px 70px rgba(22,38,72,.28); }
 .studyReportEntryModal header { display: flex; align-items: center; justify-content: space-between; }
 .studyReportEntryModal header button { border: 0; background: transparent; color: var(--danger); font-size: 1.25rem; }
-.studyReportEntryModal > label { display: grid; gap: 6px; color: var(--muted); font-size: .82rem; font-weight: 900; }
+.studyReportEntryModal > label, .studyReportMasterFields label, .studyReportProblemReference label { display: grid; gap: 6px; color: var(--muted); font-size: .82rem; font-weight: 900; }
 .studyReportEntryModal input:not([type="checkbox"]), .studyReportEntryModal textarea, .studyReportEntryModal select { width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 8px; background: white; padding: 9px 10px; color: var(--ink); font: inherit; }
 .studyReportEntryModal textarea { min-height: 64px; overflow-y: hidden; resize: none; line-height: 1.6; }
-.studyReportEntryModal > div { display: flex; justify-content: flex-end; gap: 8px; }
-.studyReportEntryModal > div button { min-height: 38px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); padding: 0 14px; font-weight: 900; }
-.studyReportEntryModal > div button[type="submit"] { border-color: #3159a7; background: #3159a7; color: white; }
+.studyReportMasterFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.studyReportProblemReference { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, .35fr); gap: 12px; }
+.studyReportModalActions { display: flex; justify-content: flex-end; gap: 8px; }
+.studyReportModalActions button { min-height: 38px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); padding: 0 14px; font-weight: 900; }
+.studyReportModalActions button[type="submit"] { border-color: #3159a7; background: #3159a7; color: white; }
 .studyReportResolved { display: flex !important; grid-template-columns: none !important; align-items: center; gap: 7px !important; }
 .studyReportResolved input { width: 17px; height: 17px; }
 @media (max-width: 760px) { .studyModeHeader { grid-template-columns: 1fr auto; } .studyHeaderExam { grid-column: 2; grid-row: 1; } .studyModeNav { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; flex-wrap: wrap; } .studyJournalDateHeader { grid-template-columns: 1fr; } .studyJournalGoals { grid-column: 1; grid-row: 1; } .studyUnitGrid { grid-template-columns: 1fr; } }
