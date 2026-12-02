@@ -160,21 +160,25 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studySectionTabs button.active { border-bottom-color: #3159a7; color: #3159a7; }
 .studyDaily { display: grid; gap: 16px; }
 .studyJournal { gap: 22px; }
-.studyJournalDateHeader { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 4px 2px; }
+.studyJournalDateHeader { display: grid; grid-template-columns: auto minmax(320px, 1fr) auto; align-items: center; gap: 16px; padding: 4px 2px; }
 .studyShell .studyJournalDateHeader h1 { display: inline; color: #111827; font-size: clamp(1.9rem, 4vw, 2.7rem); letter-spacing: -.04em; }
-.studyJournalDateHeader > div:first-child { display: flex; align-items: baseline; gap: 12px; }
-.studyJournalDateHeader > div:first-child span { color: var(--muted); font-size: 1rem; font-weight: 900; }
-.studyJournalDateHeader > div:first-child strong { border-radius: 14px; background: #dbe7fb; color: #3159a7; padding: 5px 10px; font-size: .76rem; white-space: nowrap; }
+.studyJournalDateSummary { display: grid; gap: 5px; }
+.studyJournalDateSummary > div { display: flex; align-items: baseline; gap: 10px; }
+.studyJournalDateSummary span { color: var(--muted); font-size: 1rem; font-weight: 900; }
+.studyJournalDateSummary > strong { justify-self: start; border-radius: 14px; background: #dbe7fb; color: #3159a7; padding: 4px 10px; font-size: .72rem; white-space: nowrap; }
+.studyJournalDateSummary > strong b { color: #173f91; font-size: 1.12rem; }
 .studyJournalHeaderActions { display: flex; align-items: center; gap: 8px; }
 .studyJournalHeaderActions > button, .studyJournalCalendar { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid #b9c8df; border-radius: 11px; background: rgba(255,255,255,.2); color: var(--ink); font-size: 1.6rem; cursor: pointer; }
 .studyJournalCalendar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .studyJournalCalendar input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .studyJournalOverview { display: block; }
-.studyJournalGoals { display: grid; gap: 10px; border-radius: 14px; background: white; padding: 16px 20px; }
-.studyJournalGoals label { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 12px; }
+.studyJournalGoals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 0; }
+.studyJournalGoals label { display: grid; gap: 5px; border: 1px solid transparent; border-radius: 10px; padding: 9px 10px; }
+.studyJournalGoals .monthlyGoal { border-color: #b9d9c5; background: #edf7f0; }
+.studyJournalGoals .weeklyGoal { border-color: #bacbeb; background: #edf3ff; }
 .studyJournalGoals label > span { display: grid; gap: 3px; color: var(--ink); font-weight: 900; }
 .studyJournalGoals small { color: var(--muted); font-size: .72rem; }
-.studyJournalGoals input { width: 100%; min-height: 42px; border: 1px solid #ccd3dd; border-radius: 9px; padding: 0 11px; color: var(--ink); font: inherit; }
+.studyJournalGoals input { width: 100%; min-width: 0; min-height: 34px; border: 1px solid #ccd3dd; border-radius: 7px; background: rgba(255,255,255,.8); padding: 0 9px; color: var(--ink); font: inherit; }
 .studyJournalHours { display: flex; align-items: end; width: 112px; height: 46px; background: transparent; padding: 0 4px; }
 .studyJournalHours label { display: grid; flex: 1; gap: 0; color: var(--muted); font-size: .68rem; font-weight: 800; }
 .studyJournalHours input { width: 72px; border: 0; background: transparent; color: #111827; padding: 0; font-size: 1.35rem; font-weight: 900; outline: none; }
@@ -193,6 +197,8 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournal .studyDailyReportSimple { border-radius: 16px; background: white; padding: 20px; }
 .studyJournalEntries { display: grid; gap: 10px; padding-top: 4px; }
 .studyJournalAddEntry { justify-self: end; min-height: 36px; border: 1px solid #c7cfda; border-radius: 18px; background: white; color: var(--ink); padding: 0 14px; font-weight: 900; }
+.studyJournalEmptyAdd { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 72px; border: 1px dashed #b9c8df; border-radius: 10px; background: #f8faff; color: var(--muted); font-weight: 800; }
+.studyJournalEmptyAdd strong { color: #3159a7; }
 .studyJournalEntries article { position: relative; display: grid; gap: 7px; border: 1px solid #d5dce7; border-radius: 10px; padding: 14px 42px 14px 14px; }
 .studyJournalEntries article > button { position: absolute; top: 9px; right: 10px; border: 0; background: transparent; color: var(--danger); font-size: 1rem; }
 .studyJournalEntries article p { margin: 0; white-space: pre-wrap; line-height: 1.65; }
@@ -208,7 +214,8 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyReportEntryModal > div button[type="submit"] { border-color: #3159a7; background: #3159a7; color: white; }
 .studyReportResolved { display: flex !important; grid-template-columns: none !important; align-items: center; gap: 7px !important; }
 .studyReportResolved input { width: 17px; height: 17px; }
-@media (max-width: 620px) { .studyJournalDateHeader { align-items: flex-start; flex-direction: column; } .studyJournalDateHeader > div:first-child { display: grid; gap: 2px; } .studyJournalHeaderActions > button, .studyJournalCalendar { width: 40px; height: 40px; } .studyJournalGoals label { grid-template-columns: 1fr; } .studyJournalHours { height: 40px; } .studyJournalTasks > div > div { grid-template-columns: 28px minmax(0, 1fr); } .studyJournalTasks > div > div > input { grid-column: 2; } }
+@media (max-width: 760px) { .studyJournalDateHeader { grid-template-columns: 1fr auto; align-items: end; } .studyJournalGoals { grid-column: 1 / -1; grid-row: 2; } .studyJournalHeaderActions { grid-column: 2; grid-row: 1; } }
+@media (max-width: 620px) { .studyJournalDateHeader { align-items: start; } .studyJournalDateSummary > div { display: grid; gap: 2px; } .studyJournalHeaderActions > button, .studyJournalCalendar { width: 40px; height: 40px; } .studyJournalGoals { grid-template-columns: 1fr; } .studyJournalHours { height: 40px; } .studyJournalTasks > div > div { grid-template-columns: 28px minmax(0, 1fr); } .studyJournalTasks > div > div > input { grid-column: 2; } }
 .studyDailyHeading { display: flex; align-items: end; justify-content: space-between; gap: 18px; }
 .studyDailyHeading label { display: grid; gap: 5px; color: var(--muted); font-size: .78rem; font-weight: 900; }
 .studyDailyHeading input { min-height: 38px; border: 1px solid var(--line); border-radius: 7px; background: white; padding: 0 9px; color: var(--ink); font: inherit; font-weight: 800; }
@@ -223,6 +230,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyReportDateField input { min-width: 0; }
 .studyReportDateField button { height: 40px; border: 1px solid var(--line); border-radius: 7px; background: white; color: #3159a7; font-size: 1.15rem; font-weight: 900; }
 .studyDailyReportSimple input, .studyDailyReportSimple textarea { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); padding: 9px 10px; }
+.studyDailyReportSimple .studyJournalHours input { width: 72px; min-height: 0; border: 0; border-radius: 0; background: transparent; padding: 0; font-size: 1.35rem; }
 .studyDailyReportSimple textarea { min-height: 70px; overflow-y: hidden; resize: none; line-height: 1.65; }
 .studyHoursLabel { width: 120px; }
 .studyDynamicReportFields { display: grid; gap: 8px; margin: 0; border: 0; padding: 0; }
