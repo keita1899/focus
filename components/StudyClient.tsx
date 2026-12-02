@@ -95,7 +95,7 @@ function JournalEditor({ rows, onChange }: { rows: JournalRow[]; onChange: (rows
 
 function InlineEditableText({ value, placeholder, ariaLabel, onChange }: { value: string; placeholder: string; ariaLabel: string; onChange: (value: string) => void }) {
   const [editing, setEditing] = useState(false);
-  if (editing) return <input className="studyInlineEditInput" autoFocus aria-label={ariaLabel} value={value} placeholder={placeholder} onChange={(event) => onChange(event.currentTarget.value)} onBlur={() => setEditing(false)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />;
+  if (editing) return <input className="studyInlineEditInput" autoFocus aria-label={ariaLabel} value={value} placeholder={placeholder} onChange={(event) => onChange(event.currentTarget.value)} onBlur={() => setEditing(false)} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur(); }} />;
   return <span className={`studyInlineEditText${value ? "" : " empty"}`} role="button" tabIndex={0} title="ダブルクリックで編集" onDoubleClick={() => setEditing(true)} onKeyDown={(event) => { if (event.key === "Enter") setEditing(true); }}>{value || placeholder}</span>;
 }
 

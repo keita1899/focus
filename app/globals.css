@@ -220,8 +220,8 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalAddEntry { order: 99; justify-self: end; min-height: 36px; margin-top: 10px; border: 0; border-radius: 8px; background: #3159a7; color: white; padding: 0 16px; font-weight: 900; }
 .studyJournalEmptyAdd { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 72px; border: 1px dashed #b9c8df; border-radius: 10px; background: #f8faff; color: var(--muted); font-weight: 800; }
 .studyJournalEmptyAdd strong { color: #3159a7; }
-.studyJournalEntries article { position: relative; display: grid; gap: 7px; border: 0; border-top: 1px solid #d5dce7; padding: 15px 42px 15px 4px; cursor: pointer; }
-.studyJournalEntries article:last-of-type { border-bottom: 1px solid #d5dce7; }
+.studyJournalEntries article { position: relative; display: grid; gap: 7px; border: 0; padding: 15px 42px 15px 4px; cursor: pointer; }
+.studyJournalEntries article + article { border-top: 1px solid #d5dce7; }
 .studyJournalEntries article > button { position: absolute; top: 9px; right: 10px; opacity: 0; border: 0; background: transparent; color: var(--danger); font-size: 1rem; transition: opacity 120ms ease; }
 .studyJournalEntries article:hover > button, .studyJournalEntries article:focus-within > button { opacity: 1; }
 .studyJournalEntries article p { margin: 0; white-space: pre-wrap; line-height: 1.65; }
