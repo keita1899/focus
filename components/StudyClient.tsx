@@ -565,6 +565,10 @@ export default function StudyClient({ initialValue }: { initialValue: unknown })
   const daysUntilShortExam = Math.ceil((new Date(`${shortExamDate}T12:00:00`).getTime() - reportDateValue.getTime()) / 86_400_000);
   const reportEntryLabels: Record<ReportDetailTab, string> = { learning: "学習", review: "復習", doubts: "疑問点", mistakes: "間違えた問題" };
 
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("study-date-change", { detail: { date: reportDateTitle, weekday: reportWeekday, days: daysUntilShortExam } }));
+  }, [reportDateTitle, reportWeekday, daysUntilShortExam]);
+
   return <main className="studyShell studyDailyShell">
     <div className="studyLayout">
       <div className="studyMain">
