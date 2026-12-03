@@ -31,9 +31,24 @@ export default function AppHeader() {
   const [todayLabel, setTodayLabel] = useState(() => getTodayLabel());
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [isStudySettingsOpen, setIsStudySettingsOpen] = useState(false);
+  const [pendingStudyPage, setPendingStudyPage] = useState<string | null>(null);
   const [studyDate, setStudyDate] = useState(getStudyDate);
   const isActivePath = (href: string) => href === "/" ? pathname === "/" : pathname.startsWith(href);
-  const studyPage = searchParams.get("page") || "daily";
+  const routeStudyPage = searchParams.get("page") || "daily";
+  const studyPage = pendingStudyPage || routeStudyPage;
+
+  useEffect(() => { setPendingStudyPage(null); }, [routeStudyPage]);
+  useEffect(() => {
+    const anticipateStudyNavigation = (event: MouseEvent) => {
+      const link = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>(".studyModeNav a[href^='/study']");
+      if (!link) return;
+      const target = new URL(link.href, window.location.href);
+      setPendingStudyPage(target.searchParams.get("page") || "daily");
+      setIsStudySettingsOpen(false);
+    };
+    document.addEventListener("click", anticipateStudyNavigation, true);
+    return () => document.removeEventListener("click", anticipateStudyNavigation, true);
+  }, []);
 
   useEffect(() => {
     let timeoutId: number | null = null;
