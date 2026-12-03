@@ -312,6 +312,13 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyReportViewModal > .studyJournalEntryMaster { margin-top: -8px; color: #3159a7; font-size: .78rem; font-weight: 800; }
 .studyReportViewQuestion { order: -2; font-size: 1.05rem; }
 .studyReportViewStatus { order: -1; display: flex; align-items: center; gap: 6px; }
+.studyReviewTiming { display: grid; gap: 8px; margin-top: 6px; border-top: 1px solid var(--line); padding-top: 14px; }
+.studyReviewTiming h3 { margin: 0; font-size: .9rem; }
+.studyReviewTiming > div { display: grid; gap: 6px; }
+.studyReviewTiming p { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px; margin: 0; border-radius: 7px; background: #f7f9fd; padding: 8px 10px; font-size: .78rem; }
+.studyReviewTiming time { color: var(--muted); }
+.studyReviewTiming b { border-radius: 999px; background: #fff0dc; color: #9a5718; padding: 2px 7px; font-size: .7rem; }
+.studyReviewTiming b.completed { background: #e3f3e9; color: #176b55; }
 .studyReportViewModal footer { display: none; }
 .studyReportViewModal footer button { display: grid; place-items: center; width: 38px; min-height: 38px; border: 0; border-radius: 8px; background: #e9efff; color: #3159a7; padding: 0; font-size: 0; font-weight: 900; }
 .studyReportViewModal footer button:first-child::before { content: "✎"; font-size: 1.1rem; }
@@ -618,6 +625,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyReflectionDoubts ul { display: grid; gap: 0; margin: 12px 0 0; padding: 0; list-style: none; }
 .studyReflectionDoubts li { display: grid; grid-template-columns: 110px 1fr; gap: 12px; border-top: 1px solid var(--line); padding: 10px 0; }
 .studyReflectionDoubts time { color: var(--muted); font-size: .78rem; }
+.studyReflectionDoubts .studyStandaloneRow::before { content: "疑問点"; }
 .studyReflectionFields { display: grid; gap: 12px; }
 .studyReflectionFields label { display: grid; gap: 7px; color: #33415c; font-weight: 900; }
 .studyReflectionFields textarea, .studyReflectionFields input { min-height: 44px; border: 1px solid #ccd7eb; border-radius: 10px; background: white; padding: 12px; font: inherit; line-height: 1.65; }
@@ -632,6 +640,21 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyUnderstandingLabel.level-level-3 { background: #fff7c9; color: #7a6510; }
 .studyUnderstandingLabel.level-level-4 { background: #e4f1ff; color: #275c9e; }
 .studyUnderstandingLabel.level-level-5 { background: #dff4e8; color: #23734b; }
+.studyScheduledReviewModal { display: grid; gap: 18px; width: min(100%, 720px); max-height: min(86vh, 760px); overflow: auto; border-radius: 16px; background: white; padding: 26px; box-shadow: 0 24px 70px rgba(22,38,72,.28); }
+.studyScheduledReviewModal > header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.studyScheduledReviewModal > header small { color: #3159a7; font-weight: 900; }
+.studyScheduledReviewModal > header h2 { margin-top: 3px; }
+.studyScheduledReviewModal > header button { border: 0; background: transparent; color: var(--muted); font-size: 1.3rem; }
+.studyReviewRecall { display: grid; gap: 7px; color: #33415c; font-weight: 900; }
+.studyReviewRecall textarea { min-height: 100px; border: 1px solid #b9c8df; border-radius: 10px; background: #f8faff; padding: 12px; font: inherit; line-height: 1.6; resize: vertical; }
+.studyScheduledReviewList { display: grid; gap: 0; }
+.studyScheduledReviewList article { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); padding: 14px 2px; }
+.studyScheduledReviewList article > div { display: grid; gap: 4px; }
+.studyScheduledReviewList article small { color: #3159a7; font-weight: 800; }
+.studyScheduledReviewList article.completed { opacity: .62; }
+.studyScheduledReviewList article.completed strong { text-decoration: line-through; }
+.studyScheduledReviewList article button { min-height: 36px; border: 0; border-radius: 8px; background: #3159a7; color: white; padding: 0 13px; font-weight: 900; white-space: nowrap; }
+.studyScheduledReviewList article button:disabled { background: #d9dfeb; color: #77839a; }
 .studyUnitsPage { display: grid; grid-template-columns: minmax(190px, 240px) minmax(0, 1fr); align-items: start; gap: 22px; }
 .studyUnitsSidebar { border-radius: 12px; background: white; padding: 18px 12px; }
 .studyUnitsSidebar h2 { margin: 0 8px 12px; font-size: 1.25rem; }
