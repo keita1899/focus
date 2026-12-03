@@ -233,7 +233,7 @@ function ReviewTimingPortal({ item, registeredDate, schedules }: { item: ReportR
 
 type ScheduledReviewEntry = { item: ReportReview; itemIndex: number; reportDate: string; schedules: ReviewSchedule[] };
 
-function ScheduledReviewWizard({ slot, recall, entries, getUnitName, onRecallChange, onComplete, onClose }: { slot: "morning" | "evening"; recall: string; entries: ScheduledReviewEntry[]; getUnitName: (unitId?: string) => string; onRecallChange: (value: string) => void; onComplete: (entry: ScheduledReviewEntry, keys: string[]) => void; onClose: () => void }) {
+function ScheduledReviewWizard({ slot, recall, entries, getUnitName, onRecallChange, onComplete, onUncomplete, onClose }: { slot: "morning" | "evening"; recall: string; entries: ScheduledReviewEntry[]; getUnitName: (unitId?: string) => string; onRecallChange: (value: string) => void; onComplete: (entry: ScheduledReviewEntry, keys: string[]) => void; onUncomplete: (entry: ScheduledReviewEntry, keys: string[]) => void; onClose: () => void }) {
   const [step, setStep] = useState(0);
   const [showContent, setShowContent] = useState(false);
   const [recallItems, setRecallItems] = useState(() => recall.split("\n").filter(Boolean).length ? recall.split("\n") : [""]);
@@ -261,6 +261,25 @@ function ScheduledReviewWizard({ slot, recall, entries, getUnitName, onRecallCha
     return () => { document.removeEventListener("keydown", insertRecallItem, true); document.removeEventListener("focusout", removeEmptyRecallItem, true); };
   }, [onRecallChange]);
   useEffect(() => { if (focusRecallIndex === null) return; document.querySelectorAll<HTMLInputElement>(".studyRecallList input").item(focusRecallIndex)?.focus(); setFocusRecallIndex(null); }, [focusRecallIndex, recallItems]);
+  useEffect(() => {
+    const moveReview = (event: MouseEvent) => {
+      const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>(".studyScheduledReviewWizard > footer button") : null;
+      if (!button || button.disabled) return;
+      if (button.textContent?.includes("次へ") && step > 0 && step <= entries.length) {
+        event.preventDefault(); event.stopPropagation();
+        const entry = entries[step - 1];
+        onComplete(entry, entry.schedules.map((schedule) => `${date()}:${slot}:${schedule.day}`));
+        setShowContent(false); setStep((value) => value + 1);
+      } else if (button.textContent?.includes("前へ") && step > 1) {
+        event.preventDefault(); event.stopPropagation();
+        const entry = entries[Math.min(step - 2, entries.length - 1)];
+        onUncomplete(entry, entry.schedules.map((schedule) => `${date()}:${slot}:${schedule.day}`));
+        setShowContent(false); setStep((value) => value - 1);
+      }
+    };
+    document.addEventListener("click", moveReview, true);
+    return () => document.removeEventListener("click", moveReview, true);
+  }, [entries, onComplete, onUncomplete, slot, step]);
   const current = step > 0 ? entries[step - 1] : null;
   const updateRecall = (items: string[]) => { setRecallItems(items); onRecallChange(items.join("\n")); };
   const completed = current ? current.schedules.every((schedule) => current.item.completedTimingKeys?.includes(`${date()}:${slot}:${schedule.day}`)) : false;
@@ -490,6 +509,7 @@ export default function StudyClient({ initialValue, initialSection = "daily" }: 
   const [reflectionType, setReflectionType] = useState<"week" | "month">("week");
   useEffect(() => { if (new URLSearchParams(window.location.search).get("type") === "month") setReflectionType("month"); }, []);
   const [modalSubject, setModalSubject] = useState("");
+  const [modalUnitId, setModalUnitId] = useState("");
   const [modalMistakeReason, setModalMistakeReason] = useState("");
   const [modalMistakeReasonDetail, setModalMistakeReasonDetail] = useState("");
   const [standaloneSubjectFilter, setStandaloneSubjectFilter] = useState("all");
@@ -566,6 +586,10 @@ export default function StudyClient({ initialValue, initialSection = "daily" }: 
     if (entry.reportDate === reportDate) setReportReviewItems((current) => current.map((item, index) => index === entry.itemIndex ? { ...item, completedTimingKeys: Array.from(new Set([...(item.completedTimingKeys || []), ...keys])) } : item));
     setState((current) => ({ ...current, reports: current.reports.map((report) => report.date === entry.reportDate ? { ...report, reviewItems: report.reviewItems.map((item, index) => index === entry.itemIndex ? { ...item, completedTimingKeys: Array.from(new Set([...(item.completedTimingKeys || []), ...keys])) } : item) } : report) }));
   };
+  const uncompleteScheduledReview = (entry: ScheduledReviewEntry, keys: string[]) => {
+    if (entry.reportDate === reportDate) setReportReviewItems((current) => current.map((item, index) => index === entry.itemIndex ? { ...item, completedTimingKeys: (item.completedTimingKeys || []).filter((key) => !keys.includes(key)) } : item));
+    setState((current) => ({ ...current, reports: current.reports.map((report) => report.date === entry.reportDate ? { ...report, reviewItems: report.reviewItems.map((item, index) => index === entry.itemIndex ? { ...item, completedTimingKeys: (item.completedTimingKeys || []).filter((key) => !keys.includes(key)) } : item) } : report) }));
+  };
 
   useEffect(() => { if (!mounted.current) { mounted.current = true; return; } void save(state); }, [state]);
   useEffect(() => { if (!reviewSessionDismissed && scheduledReviewSlot) { const hasDue = state.reports.some((report) => report.reviewItems.some((item) => (item.cue || item.text) && state.reviewSchedules.some((schedule) => schedule[scheduledReviewSlot] && addDateKey(report.date, schedule.day) === date() && !item.completedTimingKeys?.includes(`${date()}:${scheduledReviewSlot}:${schedule.day}`)))); if (hasDue) setReviewSessionSlot(scheduledReviewSlot); } }, [reviewSessionDismissed, scheduledReviewSlot, state.reports, state.reviewSchedules]);
@@ -605,6 +629,14 @@ export default function StudyClient({ initialValue, initialSection = "daily" }: 
     };
     document.addEventListener("change", syncMistakeReason);
     return () => document.removeEventListener("change", syncMistakeReason);
+  }, []);
+  useEffect(() => {
+    const retainUnit = (event: Event) => {
+      const target = event.target;
+      if (target instanceof HTMLSelectElement && target.name === "unitId" && target.closest(".studyReportEntryModal")) setModalUnitId(target.value);
+    };
+    document.addEventListener("change", retainUnit);
+    return () => document.removeEventListener("change", retainUnit);
   }, []);
   useEffect(() => {
     if (!reportEntryModal) return;
@@ -979,6 +1011,7 @@ export default function StudyClient({ initialValue, initialSection = "daily" }: 
     const draft = reportModalDrafts.current[`${tab}:${index ?? "new"}`];
     const entry = index === null ? null : tab === "learning" ? reportLearnedItems[index] : tab === "review" ? reportReviewItems[index] : tab === "doubts" ? reportDoubtItems[index] : reportMistakeItems[index];
     setModalSubject(draft?.values.subject || entry?.subject || (section === "units" ? selectedUnit?.subject || "" : ""));
+    setModalUnitId(draft?.values.unitId || entry?.unitId || (section === "units" ? selectedUnitId : modalUnitId));
     const mistake = tab === "mistakes" && index !== null ? reportMistakeItems[index] : null;
     setModalMistakeReason(draft?.values.reason || mistake?.reason || "");
     setModalMistakeReasonDetail(mistake?.reasonDetail || "");
@@ -999,7 +1032,7 @@ export default function StudyClient({ initialValue, initialSection = "daily" }: 
   const viewingPeerIndex = viewingReportEntry ? viewingPeers.findIndex((entry) => entry.date === (viewingReportEntry.date || reportDate) && entry.index === viewingReportEntry.index) : -1;
   const moveViewingReport = (offset: number) => { const next = viewingPeers[viewingPeerIndex + offset]; if (next) { setViewingReviewContent(false); setViewingReportEntry(next); } };
   const editingSubject = editingLearning?.subject || editingReview?.subject || editingDoubt?.subject || editingMistake?.subject || (section === "units" ? selectedUnit?.subject : "") || "";
-  const editingUnitId = editingLearning?.unitId || editingReview?.unitId || editingDoubt?.unitId || editingMistake?.unitId || (section === "units" ? selectedUnitId : "");
+  const editingUnitId = editingLearning?.unitId || editingReview?.unitId || editingDoubt?.unitId || editingMistake?.unitId || modalUnitId || (section === "units" ? selectedUnitId : "");
   const editingMaterial = editingMistake?.material || "";
   const editingPage = editingMistake?.page || "";
   const dailyEntries = [
@@ -1077,7 +1110,7 @@ export default function StudyClient({ initialValue, initialSection = "daily" }: 
     </div>
 
     <StudyReflectionNavPortal active={section === "reflection"} />
-    {reviewSessionSlot && <ScheduledReviewWizard slot={reviewSessionSlot} recall={reviewSessionRecall} entries={dueReviewItems} getUnitName={getUnitName} onRecallChange={(value) => setState((current) => ({ ...current, reviewRecalls: { ...current.reviewRecalls, [reviewSessionKey]: value } }))} onComplete={completeScheduledReview} onClose={() => { setReviewSessionDismissed(true); setReviewSessionSlot(null); }} />}
+    {reviewSessionSlot && <ScheduledReviewWizard slot={reviewSessionSlot} recall={reviewSessionRecall} entries={dueReviewItems} getUnitName={getUnitName} onRecallChange={(value) => setState((current) => ({ ...current, reviewRecalls: { ...current.reviewRecalls, [reviewSessionKey]: value } }))} onComplete={completeScheduledReview} onUncomplete={uncompleteScheduledReview} onClose={() => { setReviewSessionDismissed(true); setReviewSessionSlot(null); }} />}
     {section === "units" && selectedUnit && <UnitDetailPortal tab={unitDetailTab} unit={selectedUnit} summary={selectedUnit.summary} items={(unitDetailTab === "learning" ? unitLearningItems : unitDetailTab === "review" ? unitReviewItems : unitDetailTab === "doubts" ? unitDoubtItems : unitDetailTab === "mistakes" ? unitProblemItems : []) as UnitReportListItem[]} levels={state.understandingLevels} onSummaryChange={(summary) => setState((current) => ({ ...current, units: current.units.map((unit) => unit.id === selectedUnit.id ? { ...unit, summary } : unit) }))} onAdd={openReportEntry} onOpen={(type, item) => { setViewingReviewContent(false); setViewingReportEntry({ type, index: item.itemIndex, date: item.date, item }); }} />}
     {section === "daily" && <><ReflectionReminderPortal weekly={isWeekEnd} monthly={isMonthEnd} />{!journalTasksCollapsed && <ReflectionTaskPortal weekly={isWeekEnd} monthly={isMonthEnd} />}</>}
     {viewingReportEntry && viewingReportItem && <ReportViewEditPortal onEdit={() => { const entry = viewingReportEntry; if (entry.date) handleReportDateChange(entry.date); setModalSubject(viewingReportItem.subject || ""); setModalMistakeReason(viewingReportItem.reason || ""); setModalMistakeReasonDetail(viewingReportItem.reasonDetail || ""); setProblemAnswerMode(viewingReportItem.answerMode === "journal" ? "journal" : "text"); setProblemAnswerJournalRows(viewingReportItem.answerJournalRows?.length ? viewingReportItem.answerJournalRows : [emptyJournalRow()]); setViewingReportEntry(null); setReportEntryModal(entry.type); setReportEntryIndex(entry.index); }} />}

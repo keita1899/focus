@@ -660,7 +660,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyScheduledReviewCurrent h3 { margin: 0; font-size: 1.3rem; }
 .studyScheduledReviewReveal { justify-self: start; border: 0; border-radius: 999px; background: #e9efff; color: #3159a7; padding: 7px 12px; font-weight: 900; }
 .studyScheduledReviewCurrent > p { margin: 0; border-radius: 10px; background: #f3f6fc; padding: 16px; white-space: pre-wrap; line-height: 1.7; }
-.studyScheduledReviewComplete { justify-self: end; min-height: 40px; border: 0; border-radius: 8px; background: #3159a7; color: white; padding: 0 16px; font-weight: 900; }
+.studyScheduledReviewComplete { display: none; }
 .studyScheduledReviewCompleted { justify-self: end; border-radius: 999px; background: #e3f3e9; color: #176b55; padding: 6px 11px; font-size: .8rem; }
 .studyScheduledReviewFinished { display: grid; place-items: center; min-height: 220px; color: #3159a7; font-size: 1.2rem; }
 .studyScheduledReviewWizard > footer { align-self: end; display: grid; grid-template-columns: 100px 1fr 100px; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 16px; }
