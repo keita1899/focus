@@ -1019,6 +1019,21 @@ export default function HomeClient({
     void fetch("/api/annual-roadmap", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next), keepalive: true });
     return next;
   });
+  const updateRoadmapTaskTitle = (id: string, title: string) => setAnnualRoadmapValue((current: unknown) => {
+    const next = JSON.parse(JSON.stringify(current)) as { years?: Record<string, { months?: Record<string, Record<string, unknown>> }> };
+    Object.values(next.years || {}).forEach((year) => Object.values(year.months || {}).forEach((month) => {
+      const updateTasks = (tasks: unknown): unknown[] => Array.isArray(tasks) ? tasks.map((task) => {
+        if (!task || typeof task !== "object") return task;
+        const currentTask = task as { id?: string; children?: unknown[] };
+        return { ...currentTask, ...(currentTask.id === id ? { title } : {}), children: updateTasks(currentTask.children) };
+      }) : [];
+      month.mustDo = updateTasks(month.mustDo);
+      month.chores = updateTasks(month.chores);
+      month.other = updateTasks(month.other);
+    }));
+    void fetch("/api/annual-roadmap", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next), keepalive: true });
+    return next;
+  });
   const [todayKey, setTodayKey] = useState(() => formatDateKey(new Date()));
   const [planner, setPlanner] = useState<PlannerState>(() =>
     initialPlannerValue ? normalizePlanner(initialPlannerValue) : initialState,
@@ -1752,6 +1767,10 @@ export default function HomeClient({
       ...current,
       inboxTasks: current.inboxTasks.map((task) => task.id === id ? { ...task, scheduledDate } : task),
     }));
+  }
+
+  function updateInboxTaskTitle(id: string, title: string) {
+    setPlanner((current) => ({ ...current, inboxTasks: current.inboxTasks.map((task) => task.id === id ? { ...task, title } : task) }));
   }
 
   function updateNewDailyTaskTitle(groupKey: DailyGroupKey, title: string) {
@@ -2585,7 +2604,7 @@ export default function HomeClient({
           onClick={() => completeInboxTask(task.id)}
           aria-label={`${task.title || "無題のタスク"}を完了`}
         />
-        <div className="taskTitleView">{task.title || " "}</div>
+        <div className="taskTitleView todayEditableTaskTitle" contentEditable suppressContentEditableWarning role="textbox" aria-label="タスク名" title="クリックして編集" onBlur={(event) => updateInboxTaskTitle(task.id, event.currentTarget.textContent?.trim() || task.title)}>{task.title || " "}</div>
         {task.scheduledDate && renderTodaySchedule(task.scheduledDate, task.scheduledTime, (value) => updateInboxTaskSchedule(task.id, value))}
       </article>
     );
@@ -2595,10 +2614,10 @@ export default function HomeClient({
     return <article className="todayRoadmapTaskGroup" key={task.id}>
       <div className="taskItem scheduledInboxTask todayRoadmapTask">
         <button className="checkButton" type="button" onClick={() => completeRoadmapTask(task.id)} aria-label={`${task.title || "無題のタスク"}を完了`} />
-        <div className="taskTitleView"><span>{task.title || "無題のタスク"}</span>{task.parentTitle && <small className="todayRoadmapParentTitle">{task.parentTitle}</small>}</div>
+        <div className="taskTitleView"><span className="todayEditableTaskTitle" contentEditable suppressContentEditableWarning role="textbox" aria-label="タスク名" title="クリックして編集" onBlur={(event) => updateRoadmapTaskTitle(task.id, event.currentTarget.textContent?.trim() || task.title)}>{task.title || "無題のタスク"}</span>{task.parentTitle && <small className="todayRoadmapParentTitle">{task.parentTitle}</small>}</div>
         {renderTodaySchedule(task.scheduledDate, task.scheduledTime, (value) => updateRoadmapTaskSchedule(task.id, value))}
       </div>
-      {task.children && task.children.length > 0 && <div className="todayRoadmapChildren">{task.children.map((child) => <div className="todayRoadmapChild" key={child.id}><button className="checkButton" type="button" onClick={() => completeRoadmapTask(child.id)} aria-label={`${child.title || "無題の子タスク"}を完了`} /><span>{child.title || "無題の子タスク"}</span>{renderTodaySchedule(child.scheduledDate || todayKey, child.scheduledTime, (value) => updateRoadmapTaskSchedule(child.id, value))}</div>)}</div>}
+      {task.children && task.children.length > 0 && <div className="todayRoadmapChildren">{task.children.map((child) => <div className="todayRoadmapChild" key={child.id}><button className="checkButton" type="button" onClick={() => completeRoadmapTask(child.id)} aria-label={`${child.title || "無題の子タスク"}を完了`} /><span className="todayEditableTaskTitle" contentEditable suppressContentEditableWarning role="textbox" aria-label="子タスク名" title="クリックして編集" onBlur={(event) => updateRoadmapTaskTitle(child.id, event.currentTarget.textContent?.trim() || child.title)}>{child.title || "無題の子タスク"}</span>{renderTodaySchedule(child.scheduledDate || todayKey, child.scheduledTime, (value) => updateRoadmapTaskSchedule(child.id, value))}</div>)}</div>}
     </article>;
   }
 
