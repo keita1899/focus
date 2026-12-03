@@ -173,6 +173,13 @@ function JournalTabsPortal({ value, counts, onChange, onAdd }: { value: ReportEn
   return createPortal(<div className="studyDailyReportTabs" role="tablist" aria-label="日報の項目">{([ ["learning", "学習"], ["review", "復習"], ["doubts", "疑問点"], ["mistakes", "問題"] ] as const).map(([type, label]) => <button className={value === type ? "active" : undefined} type="button" role="tab" aria-selected={value === type} key={type} onClick={() => onChange(type)}>{label}<small>{counts[type]}</small></button>)}<button className="studyDailyReportTabAdd" type="button" onClick={onAdd}>＋ 追加</button></div>, target);
 }
 
+function ReportViewDeletePortal({ onDelete }: { onDelete: () => void }) {
+  const [target, setTarget] = useState<Element | null>(null);
+  useEffect(() => { setTarget(document.querySelector(".studyReportViewModal footer")); }, []);
+  if (!target) return null;
+  return createPortal(<button className="studyReportViewDelete" type="button" onClick={onDelete} aria-label="削除" title="削除">×</button>, target);
+}
+
 function ReviewCuePortal({ defaultValue }: { defaultValue: string }) {
   const [target, setTarget] = useState<Element | null>(null);
   useEffect(() => { setTarget(document.querySelector(".studyReportEntryModal")); }, []);
@@ -828,6 +835,17 @@ export default function StudyClient({ initialValue, initialSection = "daily" }: 
   const editingDoubt = reportEntryModal === "doubts" && reportEntryIndex !== null ? reportDoubtItems[reportEntryIndex] : null;
   const editingMistake = reportEntryModal === "mistakes" && reportEntryIndex !== null ? reportMistakeItems[reportEntryIndex] : null;
   const viewingReportItem = (viewingReportEntry?.item || (viewingReportEntry ? viewingReportEntry.type === "learning" ? reportLearnedItems[viewingReportEntry.index] : viewingReportEntry.type === "review" ? reportReviewItems[viewingReportEntry.index] : viewingReportEntry.type === "doubts" ? reportDoubtItems[viewingReportEntry.index] : reportMistakeItems[viewingReportEntry.index] : null)) as ReportViewItem | null;
+  const deleteViewingReportEntry = () => {
+    if (!viewingReportEntry) return;
+    const { type, index, date: entryDate } = viewingReportEntry;
+    if (entryDate && entryDate !== reportDate) {
+      setState((current) => ({ ...current, reports: current.reports.map((report) => report.date !== entryDate ? report : { ...report, learnedItems: type === "learning" ? report.learnedItems.filter((_, itemIndex) => itemIndex !== index) : report.learnedItems, reviewItems: type === "review" ? report.reviewItems.filter((_, itemIndex) => itemIndex !== index) : report.reviewItems, doubtItems: type === "doubts" ? report.doubtItems.filter((_, itemIndex) => itemIndex !== index) : report.doubtItems, mistakeItems: type === "mistakes" ? report.mistakeItems.filter((_, itemIndex) => itemIndex !== index) : report.mistakeItems } ) }));
+    } else if (type === "learning") setReportLearnedItems((current) => current.filter((_, itemIndex) => itemIndex !== index));
+    else if (type === "review") setReportReviewItems((current) => current.filter((_, itemIndex) => itemIndex !== index));
+    else if (type === "doubts") setReportDoubtItems((current) => current.filter((_, itemIndex) => itemIndex !== index));
+    else setReportMistakeItems((current) => current.filter((_, itemIndex) => itemIndex !== index));
+    setViewingReportEntry(null);
+  };
   const editingSubject = editingLearning?.subject || editingReview?.subject || editingDoubt?.subject || editingMistake?.subject || (section === "units" ? selectedUnit?.subject : "") || "";
   const editingUnitId = editingLearning?.unitId || editingReview?.unitId || editingDoubt?.unitId || editingMistake?.unitId || (section === "units" ? selectedUnitId : "");
   const editingMaterial = editingMistake?.material || "";
@@ -892,6 +910,7 @@ export default function StudyClient({ initialValue, initialSection = "daily" }: 
       </div>
     </div>
 
+    {viewingReportEntry && viewingReportItem && <ReportViewDeletePortal onDelete={deleteViewingReportEntry} />}
     {section === "daily" && view === "list" && <JournalTabsPortal value={reportDetailTab} counts={dailyEntryCounts} onChange={setReportDetailTab} onAdd={() => openReportEntry(reportDetailTab)} />}
     {view === "settings" && <><RulesSettingsTabPortal active={studySettingsTab === "rules"} onClick={() => setStudySettingsTab("rules")} /><LectureSettingsTabPortal active={studySettingsTab === "lectures"} onClick={() => setStudySettingsTab("lectures")} /></>}
     {viewingReportEntry && viewingReportItem && <div className="studyAnswerModalBackdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setViewingReportEntry(null); }}><section className="studyReportViewModal" role="dialog" aria-modal="true"><header><div><small>{reportEntryLabels[viewingReportEntry.type]}</small><h2>{viewingReportEntry.type === "learning" ? viewingReportItem.title || "学習内容" : viewingReportEntry.type === "review" ? "復習" : viewingReportItem.question}</h2></div><button type="button" onClick={() => setViewingReportEntry(null)} aria-label="閉じる">×</button></header>{(viewingReportItem.subject || getUnitName(viewingReportItem.unitId)) && <small className="studyJournalEntryMaster">{[viewingReportItem.subject, getUnitName(viewingReportItem.unitId)].filter(Boolean).join(" / ")}</small>}<div className="studyReportViewBody">{viewingReportEntry.type === "learning" && viewingReportItem.text && <p>{viewingReportItem.text}</p>}{viewingReportEntry.type === "review" && <button className="studyReviewReveal" type="button" onClick={() => setViewingReviewContent((current) => !current)}><strong>{viewingReportItem.cue || "復習内容を思い出す"}</strong><span>{viewingReviewContent ? "隠す" : "内容を表示"}</span>{viewingReviewContent && <p>{viewingReportItem.text}</p>}</button>}{viewingReportEntry.type === "doubts" && <>{viewingReportItem.answer && <p>A. {viewingReportItem.answer}</p>}{viewingReportItem.resolved && <span className="studyResolvedLabel">解決済</span>}</>}{viewingReportEntry.type === "mistakes" && <>{viewingReportItem.answer && <p>{viewingReportItem.answer}</p>}{(viewingReportItem.material || viewingReportItem.page || viewingReportItem.reason) && <small>{[viewingReportItem.material, viewingReportItem.page && `${viewingReportItem.page}ページ`, viewingReportItem.reason, viewingReportItem.reasonDetail].filter(Boolean).join(" ・ ")}</small>}</>}</div><footer><button type="button" onClick={() => { const entry = viewingReportEntry; if (entry.date) handleReportDateChange(entry.date); setModalSubject(viewingReportItem.subject || ""); setModalMistakeReason(viewingReportItem.reason || ""); setModalMistakeReasonDetail(viewingReportItem.reasonDetail || ""); setProblemAnswerMode(viewingReportItem.answerMode === "journal" ? "journal" : "text"); setProblemAnswerJournalRows(viewingReportItem.answerJournalRows?.length ? viewingReportItem.answerJournalRows : [emptyJournalRow()]); setViewingReportEntry(null); setReportEntryModal(entry.type); setReportEntryIndex(entry.index); }}>編集</button></footer></section></div>}
