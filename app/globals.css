@@ -215,6 +215,10 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 @media (min-width: 821px) { .studyJournalTasksHeader > span { font-size: 0; } .studyJournalTasksHeader > span::after { content: "‹"; font-size: 1.35rem; } .studyJournalTasks.collapsed .studyJournalTasksHeader > span::after { content: "›"; } }
 .studyJournalTasks > div { display: grid; gap: 4px; }
 .studyJournalTasks > div > div { display: grid; grid-template-columns: 30px minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 10px; min-height: 48px; }
+.studyJournalTasks > div > div:has(.studyJournalLectureSelects) { grid-template-rows: auto auto; padding-block: 7px; }
+.studyJournalTasks > div > div:has(.studyJournalLectureSelects) > button { grid-row: 1; }
+.studyJournalTasks > div > div:has(.studyJournalLectureSelects) > span { grid-column: 2 / 4; grid-row: 1; }
+.studyJournalTasks > div > div:has(.studyJournalLectureSelects) > .studyJournalLectureSelects { grid-column: 2 / 4; grid-row: 2; }
 .studyJournalTasks > div > div > button { display: grid; place-items: center; width: 25px; height: 25px; border: 1px solid #b9c3d0; border-radius: 50%; background: white; color: white; font-weight: 900; }
 .studyJournalTasks > div > div.completed > button { border-color: #3159a7; background: #3159a7; }
 .studyJournalTasks > div > div.completed > span { color: var(--muted); text-decoration: line-through; }
@@ -247,6 +251,19 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyReportTypeTabs { order: -1; display: flex; flex: 1; gap: 4px; border-bottom: 1px solid #d8e1fa; }
 .studyReportTypeTabs button { flex: 1; min-height: 42px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-size: .9rem !important; font-weight: 900; }
 .studyReportTypeTabs button.active { border-bottom-color: #3159a7; color: #3159a7; }
+.studyReportEntryModal:has(.studyReviewCueField) > header { order: 0; }
+.studyReportEntryModal:has(.studyReviewCueField) > .studyReportMasterFields { order: 1; }
+.studyReviewCueField { order: 2; }
+.studyReportEntryModal:has(.studyReviewCueField) > label:not(.studyReviewCueField) { order: 3; }
+.studyReportEntryModal:has(.studyReviewCueField) > .studyReportModalActions { order: 4; }
+.studyReportViewModal { display: grid; gap: 16px; width: min(100%, 620px); border-radius: 14px; background: white; padding: 26px; box-shadow: 0 24px 70px rgba(22,38,72,.28); }
+.studyReportViewModal header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.studyReportViewModal header small { color: #3159a7; font-weight: 900; }
+.studyReportViewModal header button { border: 0; background: transparent; color: var(--danger); font-size: 1.25rem; }
+.studyReportViewBody { display: grid; gap: 8px; border-block: 1px solid #d8e1fa; padding-block: 16px; }
+.studyReportViewBody p { margin: 0; white-space: pre-wrap; line-height: 1.7; }
+.studyReportViewModal footer { display: flex; justify-content: flex-end; }
+.studyReportViewModal footer button { min-height: 38px; border: 0; border-radius: 8px; background: #3159a7; color: white; padding: 0 18px; font-weight: 900; }
 .studyReportEntryModal > label, .studyReportMasterFields label, .studyReportProblemReference label { display: grid; gap: 6px; color: var(--muted); font-size: .82rem; font-weight: 900; }
 .studyReportEntryModal input:not([type="checkbox"]), .studyReportEntryModal textarea, .studyReportEntryModal select { width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 8px; background: white; padding: 9px 10px; color: var(--ink); font: inherit; }
 .studyReportEntryModal textarea { min-height: 64px; overflow-y: hidden; resize: none; line-height: 1.6; }
@@ -499,6 +516,11 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyStandaloneRow:hover > button, .studyStandaloneRow:focus-within > button { opacity: 1; }
 .studyStandaloneRow.resolved { opacity: .7; }
 .studyUnderstandingLabel { justify-self: start; border-radius: 999px; background: #e9efff; color: #3159a7; padding: 3px 8px; font-size: .72rem; font-weight: 900; }
+.studyUnderstandingLabel.level-level-1 { background: #fde8e7; color: #a63731; }
+.studyUnderstandingLabel.level-level-2 { background: #fff0dc; color: #9a5718; }
+.studyUnderstandingLabel.level-level-3 { background: #fff7c9; color: #7a6510; }
+.studyUnderstandingLabel.level-level-4 { background: #e4f1ff; color: #275c9e; }
+.studyUnderstandingLabel.level-level-5 { background: #dff4e8; color: #23734b; }
 .studyUnitsPage { display: grid; grid-template-columns: minmax(190px, 240px) minmax(0, 1fr); align-items: start; gap: 22px; }
 .studyUnitsSidebar { border-radius: 12px; background: white; padding: 18px 12px; }
 .studyUnitsSidebar h2 { margin: 0 8px 12px; font-size: 1.25rem; }
