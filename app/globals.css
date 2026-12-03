@@ -641,6 +641,33 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyUnderstandingLabel.level-level-4 { background: #e4f1ff; color: #275c9e; }
 .studyUnderstandingLabel.level-level-5 { background: #dff4e8; color: #23734b; }
 .studyScheduledReviewModal { display: grid; gap: 18px; width: min(100%, 720px); max-height: min(86vh, 760px); overflow: auto; border-radius: 16px; background: white; padding: 26px; box-shadow: 0 24px 70px rgba(22,38,72,.28); }
+.studyAnswerModalBackdrop:has(> .studyScheduledReviewModal) { display: none; }
+.studyScheduledReviewWizard { display: grid; gap: 20px; width: min(100%, 680px); min-height: 440px; max-height: min(88vh, 760px); overflow: auto; border-radius: 16px; background: white; padding: 28px; box-shadow: 0 24px 70px rgba(22,38,72,.28); }
+.studyScheduledReviewWizard > header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.studyScheduledReviewWizard > header small { color: #3159a7; font-weight: 900; }
+.studyScheduledReviewWizard > header h2 { margin-top: 4px; }
+.studyScheduledReviewWizard > header button { border: 0; background: transparent; color: var(--muted); font-size: 1.3rem; }
+.studyRecallList { display: grid; align-content: start; gap: 9px; }
+.studyRecallList > p { margin: 0 0 5px; color: var(--muted); }
+.studyRecallList > div { display: grid; grid-template-columns: 18px minmax(0, 1fr) 30px; align-items: center; gap: 5px; }
+.studyRecallList > div > span { color: #3159a7; font-size: 1.25rem; font-weight: 900; text-align: center; }
+.studyRecallList input { width: 100%; min-height: 40px; border: 0; border-bottom: 1px solid #c9d4e6; outline: 0; background: transparent; padding: 5px 4px; font: inherit; }
+.studyRecallList input:focus { border-bottom-color: #3159a7; }
+.studyRecallList > div > button { border: 0; background: transparent; color: var(--danger); font-size: 1rem; }
+.studyRecallList > button { justify-self: start; min-height: 34px; border: 0; border-radius: 7px; background: #eef3fd; color: #3159a7; padding: 0 11px; font-weight: 900; }
+.studyScheduledReviewCurrent { display: grid; align-content: start; gap: 14px; }
+.studyScheduledReviewCurrent > small { color: #3159a7; font-weight: 900; }
+.studyScheduledReviewCurrent h3 { margin: 0; font-size: 1.3rem; }
+.studyScheduledReviewReveal { justify-self: start; border: 0; border-radius: 999px; background: #e9efff; color: #3159a7; padding: 7px 12px; font-weight: 900; }
+.studyScheduledReviewCurrent > p { margin: 0; border-radius: 10px; background: #f3f6fc; padding: 16px; white-space: pre-wrap; line-height: 1.7; }
+.studyScheduledReviewComplete { justify-self: end; min-height: 40px; border: 0; border-radius: 8px; background: #3159a7; color: white; padding: 0 16px; font-weight: 900; }
+.studyScheduledReviewCompleted { justify-self: end; border-radius: 999px; background: #e3f3e9; color: #176b55; padding: 6px 11px; font-size: .8rem; }
+.studyScheduledReviewFinished { display: grid; place-items: center; min-height: 220px; color: #3159a7; font-size: 1.2rem; }
+.studyScheduledReviewWizard > footer { align-self: end; display: grid; grid-template-columns: 100px 1fr 100px; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 16px; }
+.studyScheduledReviewWizard > footer span { color: var(--muted); font-size: .82rem; font-weight: 900; text-align: center; }
+.studyScheduledReviewWizard > footer button { min-height: 38px; border: 1px solid #c9d4e6; border-radius: 8px; background: white; color: #3159a7; font-weight: 900; }
+.studyScheduledReviewWizard > footer button:last-child { border-color: #3159a7; background: #3159a7; color: white; }
+.studyScheduledReviewWizard > footer button:disabled { opacity: .35; }
 .studyScheduledReviewModal > header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
 .studyScheduledReviewModal > header small { color: #3159a7; font-weight: 900; }
 .studyScheduledReviewModal > header h2 { margin-top: 3px; }
