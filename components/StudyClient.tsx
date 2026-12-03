@@ -237,6 +237,14 @@ function ScheduledReviewWizard({ slot, recall, entries, getUnitName, onRecallCha
   const [step, setStep] = useState(0);
   const [showContent, setShowContent] = useState(false);
   const [recallItems, setRecallItems] = useState(() => recall.split("\n").filter(Boolean).length ? recall.split("\n") : [""]);
+  useEffect(() => {
+    const focusAddedItem = (event: KeyboardEvent) => {
+      if (event.key !== "Enter" || event.isComposing || !(event.target instanceof HTMLInputElement) || !event.target.closest(".studyRecallList")) return;
+      requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll<HTMLInputElement>(".studyRecallList input").item(document.querySelectorAll(".studyRecallList input").length - 1)?.focus()));
+    };
+    document.addEventListener("keydown", focusAddedItem);
+    return () => document.removeEventListener("keydown", focusAddedItem);
+  }, []);
   const current = step > 0 ? entries[step - 1] : null;
   const updateRecall = (items: string[]) => { setRecallItems(items); onRecallChange(items.join("\n")); };
   const completed = current ? current.schedules.every((schedule) => current.item.completedTimingKeys?.includes(`${date()}:${slot}:${schedule.day}`)) : false;
