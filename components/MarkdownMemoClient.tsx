@@ -514,7 +514,7 @@ function ChecklistTreeItem({
         <input
           type="checkbox"
           checked={item.checked}
-          onChange={() => onToggleChecklist(item)}
+          onChange={() => onToggleChecklist?.(item)}
         />
         <span className="roadmapTaskContent">{item.text}</span>
         {item.children.length > 0 && (
@@ -544,7 +544,7 @@ function MarkdownBlock({
   startLine,
 }: {
   markdown: string;
-  onToggleChecklist: (item: ChecklistItem) => void;
+  onToggleChecklist?: (item: ChecklistItem) => void;
   startLine: number;
 }) {
   if (!markdown.trim()) return null;
@@ -578,7 +578,7 @@ function MarkdownBlock({
       <ChecklistTree
         items={parseChecklistItems(checklistLines)}
         key={key}
-        onToggleChecklist={onToggleChecklist}
+        onToggleChecklist={onToggleChecklist || (() => undefined)}
       />,
     );
     checklistLines = [];
@@ -609,7 +609,7 @@ function MarkdownPreview({
   onToggleChecklist,
 }: {
   markdown: string;
-  onToggleChecklist: (item: ChecklistItem) => void;
+  onToggleChecklist?: (item: ChecklistItem) => void;
 }) {
   const [collapsedSections, setCollapsedSections] = useState<string[]>([]);
   const rootSection = parseMarkdownSections(markdown);
