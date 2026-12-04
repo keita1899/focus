@@ -2667,7 +2667,7 @@ export default function HomeClient({
         <button className="taskTitleView todayRoadmapTaskOpen" type="button" onClick={() => { setRoadmapTaskModalId(task.id); setRoadmapChildFormOpen(false); }}><span>{task.title || "無題のタスク"}</span>{task.parentTitle && <small className="todayRoadmapParentTitle">{task.parentTitle}</small>}</button>
         {renderTodaySchedule(task.scheduledDate, task.scheduledTime, (value) => updateRoadmapTaskSchedule(task.id, value))}
       </div>
-      <div className="todayRoadmapChildren">{task.children?.map((child) => <div className={`todayRoadmapChild${child.done ? " done" : ""}`} key={child.id}><button className="checkButton" type="button" onClick={() => toggleRoadmapTaskDone(child.id)} aria-label={`${child.title || "無題の子タスク"}の完了を切り替え`}>{child.done ? "✓" : ""}</button><button className="todayRoadmapChildTitle" type="button" onClick={() => { setRoadmapTaskModalId(task.id); setRoadmapChildFormOpen(false); }}>{child.title || "無題の子タスク"}</button>{renderTodaySchedule(child.scheduledDate || task.scheduledDate, child.scheduledTime, (value) => updateRoadmapTaskSchedule(child.id, value))}</div>)}<form className="todayRoadmapChildAdd" onSubmit={(event) => { event.preventDefault(); const title = (todayRoadmapChildDrafts[task.id] || "").trim(); if (!title) return; addRoadmapChildTask(task.id, title); setTodayRoadmapChildDrafts((current) => ({ ...current, [task.id]: "" })); }}><input value={todayRoadmapChildDrafts[task.id] || ""} onChange={(event) => setTodayRoadmapChildDrafts((current) => ({ ...current, [task.id]: event.currentTarget.value }))} placeholder="子タスクを追加" aria-label={`${task.title}の子タスク`} /><button type="submit">追加</button></form></div>
+      {task.children && task.children.length > 0 && <div className="todayRoadmapChildren">{task.children.map((child) => <div className={`todayRoadmapChild${child.done ? " done" : ""}`} key={child.id}><button className="checkButton" type="button" onClick={() => toggleRoadmapTaskDone(child.id)} aria-label={`${child.title || "無題の子タスク"}の完了を切り替え`}>{child.done ? "✓" : ""}</button><button className="todayRoadmapChildTitle" type="button" onClick={() => { setRoadmapTaskModalId(task.id); setRoadmapChildFormOpen(false); }}>{child.title || "無題の子タスク"}</button>{renderTodaySchedule(child.scheduledDate || task.scheduledDate, child.scheduledTime, (value) => updateRoadmapTaskSchedule(child.id, value))}</div>)}<form className="todayRoadmapChildAdd" onSubmit={(event) => { event.preventDefault(); const title = (todayRoadmapChildDrafts[task.id] || "").trim(); if (!title) return; addRoadmapChildTask(task.id, title); setTodayRoadmapChildDrafts((current) => ({ ...current, [task.id]: "" })); }}><input value={todayRoadmapChildDrafts[task.id] || ""} onChange={(event) => setTodayRoadmapChildDrafts((current) => ({ ...current, [task.id]: event.currentTarget.value }))} placeholder="子タスクを追加" aria-label={`${task.title}の子タスク`} /><button type="submit">追加</button></form></div>}
     </article>;
   }
 
@@ -2870,21 +2870,21 @@ export default function HomeClient({
                 <WeeklyGoalField key={todayWeekKey} value={planner.goalsByPeriod.week[todayWeekKey] || ""} onChange={updateTodayWeeklyGoal} />
               </section>
               <div className={`todayTaskLayout${hasTodaySideTasks ? "" : " isSingleColumn"}`} aria-label="今日のタスク">
-                <section className="todayTaskSection todayTaskTodaySection" aria-label="今日やること">
+                {todayRoadmapTasks.length > 0 && <section className="todayTaskSection todayTaskTodaySection" aria-label="今日やること">
                   <div className="sectionHeader"><h3>今日やること</h3></div>
                   <div className="todayCategorizedTasks">
                     {([ ["mustDo", "やるべきこと"], ["chores", "その他のタスク"] ] as const).map(([kind, label]) => {
                       const tasks = todayRoadmapTasks.filter((task) => task.kind === kind);
+                      if (!tasks.length) return null;
                       return <section className="todayTaskCategory" key={kind} aria-label={label}>
                         <h4>{label}</h4>
                         <div className="taskList">
                           {tasks.map(renderTodayRoadmapTask)}
-                          {!tasks.length && <p className="emptyText">タスクはありません。</p>}
                         </div>
                       </section>;
                     })}
                   </div>
-                </section>
+                </section>}
 
                 {hasTodaySideTasks && <aside className="todayTaskColumn" aria-label="期限切れと繰り返しタスク">
                   {hasOverdueTasks && (
