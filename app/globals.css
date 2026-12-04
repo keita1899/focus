@@ -337,10 +337,12 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyReportViewModal header small { color: #3159a7; font-weight: 900; }
 .studyReportViewModal header button { border: 0; background: transparent; color: var(--danger); font-size: 1.25rem; }
 .studyReportViewModal header .studyReportViewEdit { order: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; color: #3159a7; font-size: 1.05rem; }
-.studyReportViewModal header > button:not(.studyReportViewEdit) { order: 2; }
-.studyReportViewNavigation { order: 0; display: flex; gap: 3px; margin-right: 2px; }
-.studyReportViewModal header .studyReportViewNavigation button { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid #cfdaed; border-radius: 7px; background: #f7f9fd; color: #3159a7; font-size: 1.2rem; }
-.studyReportViewModal header .studyReportViewNavigation button:disabled { opacity: .3; cursor: default; }
+.studyReportViewModal header .studyReportViewDelete { order: 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; color: var(--danger); }
+.studyReportViewModal header .studyReportViewDelete svg { width: 18px; height: 18px; }
+.studyReportViewModal header > button:not(.studyReportViewEdit, .studyReportViewDelete) { order: 3; }
+.studyReportViewNavigation { display: flex; justify-self: center; gap: 6px; margin-top: 4px; }
+.studyReportViewModal > .studyReportViewNavigation button { display: grid; place-items: center; width: 38px; height: 34px; border: 1px solid #cfdaed; border-radius: 8px; background: #f7f9fd; color: #3159a7; font-size: 1.2rem; }
+.studyReportViewModal > .studyReportViewNavigation button:disabled { opacity: .3; cursor: default; }
 .studyReportViewBody { display: grid; gap: 8px; padding-block: 4px; }
 .studyReportViewBody p { margin: 0; white-space: pre-wrap; line-height: 1.7; }
 .studyReviewReveal { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; border: 0; background: transparent; color: inherit; padding: 0; text-align: left; }
@@ -683,6 +685,19 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyReflectionDoubts li { display: grid; grid-template-columns: 110px 1fr; gap: 12px; border-top: 1px solid var(--line); padding: 10px 0; }
 .studyReflectionDoubts time { color: var(--muted); font-size: .78rem; }
 .studyReflectionDoubts .studyStandaloneRow::before { content: "疑問点"; }
+.studyReflectionDoubts .studyStandaloneRow { cursor: pointer; }
+.studyLectureNavLink { order: 1; }
+.studyReflectionNavLink { order: 2; }
+.studyLecturesPage .studyUnitsContent > header { align-items: center; }
+.studyLectureCompleted, .studyLecturePending { border-radius: 999px; padding: 5px 10px; font-size: .75rem; font-weight: 900; }
+.studyLectureCompleted { background: #dff2e9; color: #27664e; }
+.studyLecturePending { background: #edf0f5; color: #667085; }
+.studyLectureDetailHeading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.studyLectureDetailHeading h3 { font-size: 1rem; }
+.studyLectureDetailHeading span { color: var(--muted); font-size: .8rem; font-weight: 800; }
+.studyLecturesPage .studyUnitSubject li button { display: flex; justify-content: space-between; gap: 8px; }
+.studyLecturesPage .studyUnitSubject li button span { color: #2f7a5e; }
+.studyLectureLearningField { display: grid; gap: 7px; order: 2; color: #33415c; font-weight: 900; }
 .studyReflectionFields { display: grid; gap: 12px; }
 .studyReflectionFields label { display: grid; gap: 7px; color: #33415c; font-weight: 900; }
 .studyReflectionFields textarea, .studyReflectionFields input { min-height: 44px; border: 1px solid #ccd7eb; border-radius: 10px; background: white; padding: 12px; font: inherit; line-height: 1.65; }
