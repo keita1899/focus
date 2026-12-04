@@ -697,6 +697,13 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyLectureDetailHeading span { color: var(--muted); font-size: .8rem; font-weight: 800; }
 .studyLecturesPage .studyUnitSubject li button { display: flex; justify-content: space-between; gap: 8px; }
 .studyLecturesPage .studyUnitSubject li button span { color: #2f7a5e; }
+.studyLecturesPage .studyUnitSubject > button > span { display: flex; align-items: center; justify-content: space-between; flex: 1; gap: 8px; }
+.studyLecturesPage .studyUnitSubject > button small { color: #8090ad; font-size: .7rem; }
+.studyLectureHeaderStatus { display: flex; align-items: center; gap: 10px; }
+.studyLectureHeaderStatus > strong { color: #3159a7; font-size: .82rem; }
+.studyLectureNote { display: grid; gap: 0; }
+.studyLectureNote .studyJournalMarkdownTabs { justify-self: end; }
+.studyLectureNote .studyUnitSummary, .studyLectureNote .studyUnitSummaryPreview { min-height: 260px; }
 .studyLectureLearningField { display: grid; gap: 7px; order: 2; color: #33415c; font-weight: 900; }
 .studyReflectionFields { display: grid; gap: 12px; }
 .studyReflectionFields label { display: grid; gap: 7px; color: #33415c; font-weight: 900; }
