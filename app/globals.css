@@ -135,9 +135,12 @@ body > .topbar + .shell {
 
 .studyModeHeader { display: grid; grid-template-columns: auto auto minmax(0, 1fr); width: 100%; align-items: center; gap: 14px; }
 .studyModeNav { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
-.studyModeNav .studyReflectionNavLink { order: 1; }
-.studyModeNav .studySettingsButton { order: 2; }
-.studyModeNav .studyNormalLink { order: 3; }
+.studyModeNav .homeNavLink { order: 0; }
+.studyModeNav .studyLectureNavLink { order: 1; }
+.studyModeNav > .navLink:not(.homeNavLink, .studyLectureNavLink, .studyReflectionNavLink, .studyNormalLink) { order: 2; }
+.studyModeNav .studyReflectionNavLink { order: 3; }
+.studyModeNav .studySettingsButton { order: 4; }
+.studyModeNav .studyNormalLink { order: 5; }
 .studyHeaderDateControls { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .studyHeaderDateControls > button { border: 0; background: transparent; color: var(--ink); padding: 0 3px; font-size: 1.8rem; line-height: 1; cursor: pointer; }
 .studyHeaderDateControls > strong { color: var(--ink); font-size: 1.4rem; letter-spacing: -.03em; white-space: nowrap; }
@@ -713,7 +716,13 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyLectureReports > header h3 { font-size: 1rem; }
 .studyLectureReports > header span { color: var(--muted); font-size: .8rem; font-weight: 800; }
 .studyLegacyLearningTitle { display: none !important; }
-.studyLectureLearningField { display: grid; gap: 7px; order: 2; color: #33415c; font-weight: 900; }
+.studyLegacyLearningUnit { display: none !important; }
+.studyReportEntryModal:has(.studyLectureLearningField) > header { order: 0; }
+.studyReportEntryModal:has(.studyLectureLearningField) > .studyReportMasterFields { order: 1; grid-template-columns: 1fr; }
+.studyLectureLearningField, .studyLectureUnitField, .studyLectureContentField { display: grid; gap: 7px; color: #33415c; font-weight: 900; }
+.studyLectureLearningField { order: 2; }
+.studyLectureUnitField { order: 3; }
+.studyLectureContentField { order: 4; }
 .studyReflectionFields { display: grid; gap: 12px; }
 .studyReflectionFields label { display: grid; gap: 7px; color: #33415c; font-weight: 900; }
 .studyReflectionFields textarea, .studyReflectionFields input { min-height: 44px; border: 1px solid #ccd7eb; border-radius: 10px; background: white; padding: 12px; font: inherit; line-height: 1.65; }
