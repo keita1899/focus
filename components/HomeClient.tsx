@@ -323,8 +323,8 @@ function getRoadmapScheduledTasks(value: unknown): RoadmapScheduledTask[] {
         children: parentTitle ? undefined : task.children?.flatMap((child) => {
           if (!child || typeof child !== "object") return [];
           const item = child as { id?: unknown; title?: unknown; done?: unknown; scheduledDate?: unknown; scheduledTime?: unknown };
-          return typeof item.id === "string" && typeof item.title === "string" && !item.done
-            ? [{ id: item.id, title: item.title, done: false, scheduledDate: typeof item.scheduledDate === "string" ? item.scheduledDate : scheduledDate, scheduledTime: typeof item.scheduledTime === "string" ? item.scheduledTime : undefined }]
+          return typeof item.id === "string" && typeof item.title === "string"
+            ? [{ id: item.id, title: item.title, done: Boolean(item.done), scheduledDate: typeof item.scheduledDate === "string" ? item.scheduledDate : scheduledDate, scheduledTime: typeof item.scheduledTime === "string" ? item.scheduledTime : undefined }]
             : [];
         }),
       });
@@ -996,13 +996,29 @@ export default function HomeClient({
   const [roadmapTaskModalId, setRoadmapTaskModalId] = useState<string | null>(null);
   const [roadmapChildDraft, setRoadmapChildDraft] = useState("");
   const [roadmapChildFormOpen, setRoadmapChildFormOpen] = useState(false);
+  const [todayRoadmapChildDrafts, setTodayRoadmapChildDrafts] = useState<Record<string, string>>({});
   const completeRoadmapTask = (id: string) => setAnnualRoadmapValue((current: unknown) => {
     const next = JSON.parse(JSON.stringify(current)) as { years?: Record<string, { months?: Record<string, Record<string, unknown>> }> };
     Object.values(next.years || {}).forEach((year) => Object.values(year.months || {}).forEach((month) => {
-      const removeCompleted = (tasks: unknown): unknown[] => Array.isArray(tasks) ? tasks.filter((task) => !task || typeof task !== "object" || (task as { id?: string }).id !== id).map((task) => task && typeof task === "object" ? { ...task, children: removeCompleted((task as { children?: unknown[] }).children) } : task) : [];
+      const removeCompleted = (tasks: unknown, root = true): unknown[] => Array.isArray(tasks) ? tasks.filter((task) => !root || !task || typeof task !== "object" || (task as { id?: string }).id !== id).map((task) => { if (!task || typeof task !== "object") return task; const currentTask = task as { id?: string; done?: boolean; children?: unknown[] }; return { ...currentTask, ...(root || currentTask.id !== id ? {} : { done: !currentTask.done }), children: removeCompleted(currentTask.children, false) }; }) : [];
       month.mustDo = removeCompleted(month.mustDo);
       month.chores = removeCompleted(month.chores);
       month.other = removeCompleted(month.other);
+    }));
+    void fetch("/api/annual-roadmap", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next), keepalive: true });
+    return next;
+  });
+  const toggleRoadmapTaskDone = (id: string) => setAnnualRoadmapValue((current: unknown) => {
+    const next = JSON.parse(JSON.stringify(current)) as { years?: Record<string, { months?: Record<string, Record<string, unknown>> }> };
+    Object.values(next.years || {}).forEach((year) => Object.values(year.months || {}).forEach((month) => {
+      const toggleTasks = (tasks: unknown): unknown[] => Array.isArray(tasks) ? tasks.map((task) => {
+        if (!task || typeof task !== "object") return task;
+        const currentTask = task as { id?: string; done?: boolean; children?: unknown[] };
+        return { ...currentTask, ...(currentTask.id === id ? { done: !currentTask.done } : {}), children: toggleTasks(currentTask.children) };
+      }) : [];
+      month.mustDo = toggleTasks(month.mustDo);
+      month.chores = toggleTasks(month.chores);
+      month.other = toggleTasks(month.other);
     }));
     void fetch("/api/annual-roadmap", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next), keepalive: true });
     return next;
@@ -2651,7 +2667,7 @@ export default function HomeClient({
         <button className="taskTitleView todayRoadmapTaskOpen" type="button" onClick={() => { setRoadmapTaskModalId(task.id); setRoadmapChildFormOpen(false); }}><span>{task.title || "無題のタスク"}</span>{task.parentTitle && <small className="todayRoadmapParentTitle">{task.parentTitle}</small>}</button>
         {renderTodaySchedule(task.scheduledDate, task.scheduledTime, (value) => updateRoadmapTaskSchedule(task.id, value))}
       </div>
-      {task.children && task.children.length > 0 && <div className="todayRoadmapChildren">{task.children.map((child) => <div className="todayRoadmapChild" key={child.id}><button className="checkButton" type="button" onClick={() => completeRoadmapTask(child.id)} aria-label={`${child.title || "無題の子タスク"}を完了`} /><button className="todayRoadmapChildTitle" type="button" onClick={() => { setRoadmapTaskModalId(task.id); setRoadmapChildFormOpen(false); }}>{child.title || "無題の子タスク"}</button>{renderTodaySchedule(child.scheduledDate || task.scheduledDate, child.scheduledTime, (value) => updateRoadmapTaskSchedule(child.id, value))}</div>)}</div>}
+      <div className="todayRoadmapChildren">{task.children?.map((child) => <div className={`todayRoadmapChild${child.done ? " done" : ""}`} key={child.id}><button className="checkButton" type="button" onClick={() => toggleRoadmapTaskDone(child.id)} aria-label={`${child.title || "無題の子タスク"}の完了を切り替え`}>{child.done ? "✓" : ""}</button><button className="todayRoadmapChildTitle" type="button" onClick={() => { setRoadmapTaskModalId(task.id); setRoadmapChildFormOpen(false); }}>{child.title || "無題の子タスク"}</button>{renderTodaySchedule(child.scheduledDate || task.scheduledDate, child.scheduledTime, (value) => updateRoadmapTaskSchedule(child.id, value))}</div>)}<form className="todayRoadmapChildAdd" onSubmit={(event) => { event.preventDefault(); const title = (todayRoadmapChildDrafts[task.id] || "").trim(); if (!title) return; addRoadmapChildTask(task.id, title); setTodayRoadmapChildDrafts((current) => ({ ...current, [task.id]: "" })); }}><input value={todayRoadmapChildDrafts[task.id] || ""} onChange={(event) => setTodayRoadmapChildDrafts((current) => ({ ...current, [task.id]: event.currentTarget.value }))} placeholder="子タスクを追加" aria-label={`${task.title}の子タスク`} /><button type="submit">追加</button></form></div>
     </article>;
   }
 

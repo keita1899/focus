@@ -309,9 +309,13 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .annualRoadmapTaskDate { color: var(--muted); font-size: .78rem; white-space: nowrap; }
 .annualRoadmapChildCount { color: var(--muted); font-size: .72rem; white-space: nowrap; }
 .todayRoadmapTaskOpen { display: flex; flex-direction: column; align-items: flex-start; }
-.todayRoadmapTaskOpen.taskTitleView { justify-self: stretch; justify-content: flex-start; width: 100%; text-align: left !important; }
+.todayRoadmapTaskOpen.taskTitleView { align-self: stretch; justify-self: stretch; justify-content: center; width: 100%; text-align: left !important; }
 .todayRoadmapTaskOpen.taskTitleView > span { display: block; width: 100%; text-align: left; }
 .todayRoadmapChildTitle { min-width: 0; border: 0; background: transparent; color: inherit; padding: 0; text-align: left; font: inherit; cursor: pointer; }
+.todayRoadmapChild.done .todayRoadmapChildTitle { text-decoration: line-through; opacity: .62; }
+.todayRoadmapChildAdd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; margin-top: 5px; }
+.todayRoadmapChildAdd input { min-width: 0; min-height: 34px; border: 1px solid var(--line); border-radius: 7px; background: white; padding: 6px 9px; font: inherit; }
+.todayRoadmapChildAdd button { min-height: 34px; border: 0; border-radius: 7px; background: var(--accent-strong); color: white; padding: 0 11px; font-size: .76rem; font-weight: 800; }
 .normalTaskModalChildren .annualRoadmapAddForm { grid-template-columns: minmax(0, 1fr) auto; padding: 0; }
 .normalTaskModalChildren .annualRoadmapAddForm input[type="date"], .normalTaskModalChildren .annualRoadmapAddForm input[type="time"] { display: none; }
 @media (max-width: 620px) { .normalTaskModalGrid { grid-template-columns: 1fr; } .normalTaskModalSchedule { border-top: 1px solid var(--line); border-left: 0; padding-top: 14px; padding-left: 0; } .normalTaskModalChildren { padding-left: 0; } .normalTaskModalChild { grid-template-columns: auto minmax(0, 1fr) auto; } .normalTaskModalChild input[type="date"] { grid-column: 2 / -1; } }
