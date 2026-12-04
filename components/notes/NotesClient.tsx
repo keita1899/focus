@@ -5,6 +5,7 @@ import {
   ReactElement,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -307,6 +308,10 @@ export default function NotesClient({ initialValue }: NotesClientProps) {
   const [viewMode, setViewMode] = useState<NotesViewMode>("split");
   const [isFolderColumnOpen, setIsFolderColumnOpen] = useState(true);
   const [isListColumnOpen, setIsListColumnOpen] = useState(true);
+  const titleInputRef = useRef<HTMLInputElement | null>(null);
+  const bodyTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const pendingTitleFocusId = useRef<string | null>(null);
+  const pendingBodyFocus = useRef(false);
 
   const noteCounts = useMemo(() => {
     const counts = new Map<string, number>();
@@ -352,6 +357,18 @@ export default function NotesClient({ initialValue }: NotesClientProps) {
       null,
     [activeNoteId, visibleNotes],
   );
+
+  useEffect(() => {
+    if (pendingTitleFocusId.current !== activeNote?.id) return;
+    pendingTitleFocusId.current = null;
+    requestAnimationFrame(() => titleInputRef.current?.focus());
+  }, [activeNote?.id]);
+
+  useEffect(() => {
+    if (!pendingBodyFocus.current || viewMode === "preview") return;
+    pendingBodyFocus.current = false;
+    requestAnimationFrame(() => bodyTextareaRef.current?.focus());
+  }, [viewMode, activeNote?.id]);
 
   useEffect(() => {
     try {
@@ -760,6 +777,7 @@ export default function NotesClient({ initialValue }: NotesClientProps) {
         ? defaultFolderId
         : activeFolderId;
     const note = createNote("", folderId);
+    pendingTitleFocusId.current = note.id;
     setNotes((current) => [note, ...current]);
     setActiveNoteId(note.id);
   }
@@ -1010,8 +1028,19 @@ export default function NotesClient({ initialValue }: NotesClientProps) {
             <>
               <div className="notesEditorHeader">
                 <input
+                  ref={titleInputRef}
                   aria-label="メモタイトル"
                   value={activeNote.title}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                    event.preventDefault();
+                    pendingBodyFocus.current = true;
+                    if (viewMode === "preview") setViewMode("editor");
+                    else requestAnimationFrame(() => {
+                      pendingBodyFocus.current = false;
+                      bodyTextareaRef.current?.focus();
+                    });
+                  }}
                   onChange={(event) =>
                     updateNoteTitle(activeNote.id, event.currentTarget.value)
                   }
@@ -1038,7 +1067,10 @@ export default function NotesClient({ initialValue }: NotesClientProps) {
                 {viewMode !== "preview" && (
                   <textarea
                     aria-label="メモ本文"
-                    ref={(node) => resizeMemoTextarea(node)}
+                    ref={(node) => {
+                      bodyTextareaRef.current = node;
+                      resizeMemoTextarea(node);
+                    }}
                     value={activeNote.markdown}
                     onKeyDown={handleMarkdownKeyDown}
                     onChange={(event) => {
