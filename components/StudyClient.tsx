@@ -65,6 +65,10 @@ const resizeTextarea = (target: HTMLTextAreaElement, minHeight = 0) => {
   target.style.height = "auto";
   target.style.height = `${Math.max(minHeight, target.scrollHeight)}px`;
 };
+const markReviewContent = (element: HTMLElement, hasContent: boolean) => {
+  element.classList.toggle("reviewHasContent", hasContent);
+  element.classList.toggle("reviewMissingContent", !hasContent);
+};
 const emptyJournalRow = (): JournalRow => ({ id: `journal-${Date.now()}-${Math.random()}`, debitAccount: "", debitAmount: "", creditAccount: "", creditAmount: "" });
 const formatJournal = (rows: JournalRow[]) => rows.filter((row) => row.debitAccount.trim() || row.creditAccount.trim()).map((row) => `借方: ${row.debitAccount || "－"}${row.debitAmount ? ` ${Number(row.debitAmount).toLocaleString()}円` : ""} / 貸方: ${row.creditAccount || "－"}${row.creditAmount ? ` ${Number(row.creditAmount).toLocaleString()}円` : ""}`).join("\n");
 
@@ -324,6 +328,10 @@ function UnitDetailPortal({ tab, unit, summary, items, levels, onSummaryChange, 
     const firstTab = document.querySelector(".studyUnitTabs button");
     if (firstTab?.firstChild) firstTab.firstChild.textContent = "要点";
   }, [tab, unit.id]);
+  useEffect(() => {
+    if (tab !== "review" || !target) return;
+    target.querySelectorAll<HTMLElement>(".studyJournalEntries article").forEach((element, index) => markReviewContent(element, Boolean(items[index]?.text?.trim())));
+  }, [items, tab, target]);
   if (!target) return null;
   if (tab === "overview") return createPortal(<section className="studyUnitEnhanced studyUnitSummaryEditor"><div className="studyJournalMarkdownTabs" role="tablist" aria-label="要点の表示切り替え">{reportViewModeOptions.filter(({ mode }) => mode !== "split").map(({ mode, label, icon }) => <button className={summaryMode === mode ? "active" : undefined} type="button" role="tab" aria-selected={summaryMode === mode} aria-label={label} title={label} key={mode} onClick={() => setSummaryMode(mode as "editor" | "preview")}>{icon}</button>)}</div>{summaryMode === "editor" ? <textarea className="studyUnitSummary" aria-label={`${unit.name}の要点`} value={summary} placeholder="この単元の要点を入力" onChange={(event) => onSummaryChange(event.currentTarget.value)} onInput={(event) => resizeTextarea(event.currentTarget, 220)} ref={(node) => { if (node) resizeTextarea(node, 220); }} /> : <article className="studyUnitSummaryPreview"><MarkdownPreview markdown={summary} /></article>}</section>, target);
   const type = tab as ReportEntryTab;
@@ -1105,6 +1113,13 @@ export default function StudyClient({ initialValue, initialSection = "daily" }: 
       entry.hidden = entry.querySelector(".studyJournalEntryType")?.textContent !== reportEntryLabels[reportDetailTab];
     });
   }, [reportDetailTab, dailyEntries.length]);
+  useEffect(() => {
+    document.querySelectorAll<HTMLElement>(".studyDailyReportSimple .studyJournalEntries article").forEach((element, index) => {
+      const entry = dailyEntries[index];
+      if (entry?.type === "review") markReviewContent(element, Boolean(entry.item.text.trim()));
+    });
+    document.querySelectorAll<HTMLElement>(".study-section-review .studyStandaloneRow").forEach((element, index) => markReviewContent(element, Boolean(allReviewItems[index]?.text?.trim())));
+  }, [allReviewItems, dailyEntries, reportDetailTab, section]);
   useEffect(() => {
     document.querySelectorAll<HTMLElement>(".study-section-doubts .studyStandaloneRow, .studyUnitDetail.doubts .studyStandaloneRow, .studyDailyReportSimple .studyJournalEntries article").forEach((entry) => {
       const isDoubt = entry.matches(".study-section-doubts .studyStandaloneRow, .studyUnitDetail.doubts .studyStandaloneRow") || entry.querySelector(".studyJournalEntryType")?.textContent === "疑問点";

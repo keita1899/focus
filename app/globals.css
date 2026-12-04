@@ -275,6 +275,10 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalEntries article:has(> small:not(.studyJournalEntryType, .studyJournalEntryMaster)) > p { grid-row: 4; }
 .studyResolvedLabel { justify-self: start; border-radius: 999px; background: #e3f3e9; color: #176b55; padding: 3px 8px; font-size: .72rem; font-weight: 900; }
 .studyUnresolvedLabel { justify-self: start; border-radius: 999px; background: #fff0dc; color: #9a5718; padding: 3px 8px; font-size: .72rem; font-weight: 900; }
+.reviewHasContent::after, .reviewMissingContent::after { display: inline-flex; grid-column: 1 / -1; justify-self: start; border-radius: 999px; margin-top: 3px; padding: 3px 8px; font-size: .7rem; font-weight: 900; }
+.reviewHasContent::after { content: "内容あり"; background: #e3f3e9; color: #176b55; }
+.reviewMissingContent::after { content: "内容未入力"; border: 1px solid #e9c9a2; background: #fff8ed; color: #9a5718; }
+.reviewMissingContent > strong { color: #7c6751; }
 .studyJournalEntries article:has(.studyResolvedLabel) .studyResolvedLabel { position: absolute; top: 15px; left: 68px; }
 .studyReportEntryModal { display: grid; gap: 16px; width: min(100%, 720px); border-radius: 14px; background: white; padding: 26px; box-shadow: 0 24px 70px rgba(22,38,72,.28); }
 .normalTaskModalBackdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: rgba(24, 35, 32, .38); padding: 20px; }
