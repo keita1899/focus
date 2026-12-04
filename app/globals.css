@@ -277,6 +277,28 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyUnresolvedLabel { justify-self: start; border-radius: 999px; background: #fff0dc; color: #9a5718; padding: 3px 8px; font-size: .72rem; font-weight: 900; }
 .studyJournalEntries article:has(.studyResolvedLabel) .studyResolvedLabel { position: absolute; top: 15px; left: 68px; }
 .studyReportEntryModal { display: grid; gap: 16px; width: min(100%, 720px); border-radius: 14px; background: white; padding: 26px; box-shadow: 0 24px 70px rgba(22,38,72,.28); }
+.normalTaskModalBackdrop { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: rgba(24, 35, 32, .38); padding: 20px; }
+.normalTaskModal { display: grid; gap: 16px; width: min(100%, 620px); max-height: calc(100vh - 40px); overflow: auto; border-radius: 14px; background: #fff; padding: 24px; box-shadow: 0 24px 70px rgba(22, 38, 35, .25); }
+.normalTaskModal header, .normalTaskModal footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.normalTaskModal header > button { border: 0; background: transparent; color: var(--muted); font-size: 1.35rem; }
+.normalTaskModal label { display: grid; gap: 6px; color: var(--muted); font-size: .82rem; font-weight: 800; }
+.normalTaskModal input:not([type="checkbox"]) { width: 100%; min-height: 42px; border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 8px 10px; color: var(--ink); font: inherit; }
+.normalTaskModalRow { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.normalTaskModalComplete { display: flex !important; align-items: center; gap: 8px !important; color: var(--ink) !important; }
+.normalTaskModalChildren { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 16px; }
+.normalTaskModalChildren h3 { margin: 0 0 4px; font-size: .92rem; }
+.normalTaskModalChild { display: grid; grid-template-columns: auto minmax(0, 1fr) 145px auto; align-items: center; gap: 8px; }
+.normalTaskModalChild > button { border: 0; background: transparent; color: var(--danger); font-size: 1.2rem; }
+.normalTaskModalChildAdd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 4px; }
+.normalTaskModalChildAdd button, .normalTaskModal footer button { min-height: 38px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; padding: 7px 16px; font-weight: 800; }
+.normalTaskModal footer { justify-content: flex-end; }
+.normalTaskModal footer .normalTaskModalDelete { margin-right: auto; background: #fff0ee; color: var(--danger); }
+.annualRoadmapTaskOpen, .todayRoadmapTaskOpen { min-width: 0; border: 0; background: transparent; color: inherit; padding: 0; text-align: left; font: inherit; cursor: pointer; }
+.annualRoadmapTaskOpen { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.annualRoadmapTaskDate { color: var(--muted); font-size: .78rem; white-space: nowrap; }
+.annualRoadmapChildCount { color: var(--muted); font-size: .72rem; white-space: nowrap; }
+.todayRoadmapTaskOpen { display: flex; flex-direction: column; align-items: flex-start; }
+@media (max-width: 620px) { .normalTaskModalRow { grid-template-columns: 1fr; } .normalTaskModalChild { grid-template-columns: auto minmax(0, 1fr) auto; } .normalTaskModalChild input[type="date"] { grid-column: 2 / -1; } }
 .studyReportEntryModal header { display: flex; align-items: center; justify-content: space-between; }
 .studyReportEntryModal header:has(.studyReportTypeTabs) > h2 { display: none; }
 .studyReportEntryModal header button { border: 0; background: transparent; color: var(--danger); font-size: 1.25rem; }

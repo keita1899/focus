@@ -993,6 +993,8 @@ export default function HomeClient({
   initialAnnualRoadmapValue,
 }: HomeClientProps) {
   const [annualRoadmapValue, setAnnualRoadmapValue] = useState<unknown>(initialAnnualRoadmapValue);
+  const [roadmapTaskModalId, setRoadmapTaskModalId] = useState<string | null>(null);
+  const [roadmapChildDraft, setRoadmapChildDraft] = useState("");
   const completeRoadmapTask = (id: string) => setAnnualRoadmapValue((current: unknown) => {
     const next = JSON.parse(JSON.stringify(current)) as { years?: Record<string, { months?: Record<string, Record<string, unknown>> }> };
     Object.values(next.years || {}).forEach((year) => Object.values(year.months || {}).forEach((month) => {
@@ -1030,6 +1032,21 @@ export default function HomeClient({
       month.mustDo = updateTasks(month.mustDo);
       month.chores = updateTasks(month.chores);
       month.other = updateTasks(month.other);
+    }));
+    void fetch("/api/annual-roadmap", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next), keepalive: true });
+    return next;
+  });
+  const addRoadmapChildTask = (parentId: string, title: string) => setAnnualRoadmapValue((current: unknown) => {
+    const next = JSON.parse(JSON.stringify(current)) as { years?: Record<string, { months?: Record<string, Record<string, unknown>> }> };
+    Object.values(next.years || {}).forEach((year) => Object.values(year.months || {}).forEach((month) => {
+      const addChild = (tasks: unknown): unknown[] => Array.isArray(tasks) ? tasks.map((task) => {
+        if (!task || typeof task !== "object") return task;
+        const currentTask = task as { id?: string; children?: unknown[] };
+        return { ...currentTask, children: currentTask.id === parentId ? [...(currentTask.children || []), { id: `roadmap-task-${Date.now()}-${Math.random().toString(16).slice(2)}`, title, scheduledDate: todayKey, children: [] }] : addChild(currentTask.children) };
+      }) : [];
+      month.mustDo = addChild(month.mustDo);
+      month.chores = addChild(month.chores);
+      month.other = addChild(month.other);
     }));
     void fetch("/api/annual-roadmap", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next), keepalive: true });
     return next;
@@ -1171,6 +1188,7 @@ export default function HomeClient({
   const isRoadmapTaskOverdue = (task: RoadmapScheduledTask) => task.scheduledDate < todayKey || (task.scheduledDate === todayKey && Boolean(task.scheduledTime) && task.scheduledTime! < currentTimeValue);
   const overdueRoadmapTasks = roadmapScheduledTasks.filter(isRoadmapTaskOverdue);
   const todayRoadmapTasks = roadmapScheduledTasks.filter((task) => task.scheduledDate === todayKey && !isRoadmapTaskOverdue(task));
+  const roadmapModalTask = roadmapTaskModalId ? roadmapScheduledTasks.find((task) => task.id === roadmapTaskModalId) : undefined;
   const hasOverdueTasks = overdueWeeklyTasks.length + overdueMonthlyTasks.length + overdueInboxTasks.length + overdueRoadmapTasks.length > 0;
   const todayWeeklyTasks = planner.weeklyTasks.filter((task) => task.weekday === currentWeekday);
   const todayMonthlyTasks = planner.monthlyTasks.filter((task) => task.dayOfMonth === currentDayOfMonth);
@@ -2614,10 +2632,9 @@ export default function HomeClient({
     return <article className="todayRoadmapTaskGroup" key={task.id}>
       <div className="taskItem scheduledInboxTask todayRoadmapTask">
         <button className="checkButton" type="button" onClick={() => completeRoadmapTask(task.id)} aria-label={`${task.title || "無題のタスク"}を完了`} />
-        <div className="taskTitleView"><span className="todayEditableTaskTitle" contentEditable suppressContentEditableWarning role="textbox" aria-label="タスク名" title="クリックして編集" onBlur={(event) => updateRoadmapTaskTitle(task.id, event.currentTarget.textContent?.trim() || task.title)}>{task.title || "無題のタスク"}</span>{task.parentTitle && <small className="todayRoadmapParentTitle">{task.parentTitle}</small>}</div>
+        <button className="taskTitleView todayRoadmapTaskOpen" type="button" onClick={() => setRoadmapTaskModalId(task.id)}><span>{task.title || "無題のタスク"}</span>{task.parentTitle && <small className="todayRoadmapParentTitle">{task.parentTitle}</small>}</button>
         {renderTodaySchedule(task.scheduledDate, task.scheduledTime, (value) => updateRoadmapTaskSchedule(task.id, value))}
       </div>
-      {task.children && task.children.length > 0 && <div className="todayRoadmapChildren">{task.children.map((child) => <div className="todayRoadmapChild" key={child.id}><button className="checkButton" type="button" onClick={() => completeRoadmapTask(child.id)} aria-label={`${child.title || "無題の子タスク"}を完了`} /><span className="todayEditableTaskTitle" contentEditable suppressContentEditableWarning role="textbox" aria-label="子タスク名" title="クリックして編集" onBlur={(event) => updateRoadmapTaskTitle(child.id, event.currentTarget.textContent?.trim() || child.title)}>{child.title || "無題の子タスク"}</span>{renderTodaySchedule(child.scheduledDate || todayKey, child.scheduledTime, (value) => updateRoadmapTaskSchedule(child.id, value))}</div>)}</div>}
     </article>;
   }
 
@@ -3004,6 +3021,7 @@ export default function HomeClient({
         </div>
       )}
       {visionOpen && <div className="visionModalBackdrop"><div className="visionModal" role="dialog" aria-modal="true" aria-label="今日のビジョン"><VisionPanel vision={planner.vision} editing={false} onEdit={() => { setVisionOpen(false); setSelectedHomeTab("vision"); setVisionEditing(true); }} onChange={() => undefined} onConfirm={() => { setPlanner((current) => ({ ...current, vision: { ...current.vision, lastConfirmedDate: formatDateKey(new Date()) } })); setVisionOpen(false); }} /></div></div>}
+      {roadmapTaskModalId && roadmapModalTask && <div className="normalTaskModalBackdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setRoadmapTaskModalId(null); }}><section className="normalTaskModal" role="dialog" aria-modal="true" aria-label="タスクを編集"><header><strong>{roadmapModalTask.kind === "mustDo" ? "やるべきこと" : "その他のタスク"}</strong><button type="button" onClick={() => setRoadmapTaskModalId(null)} aria-label="閉じる">×</button></header><label><span>タスク名</span><input autoFocus value={roadmapModalTask.title} onChange={(event) => updateRoadmapTaskTitle(roadmapModalTask.id, event.currentTarget.value)} /></label><label><span>日付</span><input type="date" value={roadmapModalTask.scheduledDate} onChange={(event) => updateRoadmapTaskSchedule(roadmapModalTask.id, event.currentTarget.value)} /></label><label className="normalTaskModalComplete"><input type="checkbox" checked={false} onChange={() => { completeRoadmapTask(roadmapModalTask.id); setRoadmapTaskModalId(null); }} /><span>完了</span></label>{roadmapModalTask.children && roadmapModalTask.children.length > 0 && <section className="normalTaskModalChildren"><h3>子タスク</h3>{roadmapModalTask.children.map((child) => <div className="normalTaskModalChild" key={child.id}><input type="checkbox" checked={false} onChange={() => completeRoadmapTask(child.id)} aria-label={`${child.title}を完了`} /><input value={child.title} onChange={(event) => updateRoadmapTaskTitle(child.id, event.currentTarget.value)} /><input type="date" value={child.scheduledDate || roadmapModalTask.scheduledDate} onChange={(event) => updateRoadmapTaskSchedule(child.id, event.currentTarget.value)} /></div>)}<form className="normalTaskModalChildAdd" onSubmit={(event) => { event.preventDefault(); const title = roadmapChildDraft.trim(); if (!title) return; addRoadmapChildTask(roadmapModalTask.id, title); setRoadmapChildDraft(""); }}><input value={roadmapChildDraft} onChange={(event) => setRoadmapChildDraft(event.currentTarget.value)} placeholder="子タスク" aria-label="子タスク" /><button type="submit">追加</button></form></section>}<footer><button type="button" onClick={() => setRoadmapTaskModalId(null)}>閉じる</button></footer></section></div>}
     </main>
   );
 }
