@@ -2651,6 +2651,7 @@ export default function HomeClient({
         <button className="taskTitleView todayRoadmapTaskOpen" type="button" onClick={() => { setRoadmapTaskModalId(task.id); setRoadmapChildFormOpen(false); }}><span>{task.title || "無題のタスク"}</span>{task.parentTitle && <small className="todayRoadmapParentTitle">{task.parentTitle}</small>}</button>
         {renderTodaySchedule(task.scheduledDate, task.scheduledTime, (value) => updateRoadmapTaskSchedule(task.id, value))}
       </div>
+      {task.children && task.children.length > 0 && <div className="todayRoadmapChildren">{task.children.map((child) => <div className="todayRoadmapChild" key={child.id}><button className="checkButton" type="button" onClick={() => completeRoadmapTask(child.id)} aria-label={`${child.title || "無題の子タスク"}を完了`} /><button className="todayRoadmapChildTitle" type="button" onClick={() => { setRoadmapTaskModalId(task.id); setRoadmapChildFormOpen(false); }}>{child.title || "無題の子タスク"}</button>{renderTodaySchedule(child.scheduledDate || task.scheduledDate, child.scheduledTime, (value) => updateRoadmapTaskSchedule(child.id, value))}</div>)}</div>}
     </article>;
   }
 

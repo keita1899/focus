@@ -294,6 +294,8 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .normalTaskModalSchedule { display: grid; align-content: start; gap: 12px; border-left: 1px solid var(--line); padding-left: 20px; }
 .normalTaskModalChildren { display: grid; gap: 10px; padding-left: 38px; }
 .normalTaskModalChildList { display: grid; gap: 4px; border-left: 1px solid var(--line); padding-left: 12px; }
+.normalTaskModalChildren > .normalTaskModalChildList { order: 1; }
+.normalTaskModalChildren > .annualRoadmapAddTask, .normalTaskModalChildren > .annualRoadmapAddForm, .normalTaskModalChildren > .normalTaskModalChildAdd { order: 2; }
 .normalTaskModalChildren h3 { margin: 0 0 4px; font-size: .92rem; }
 .normalTaskModalChild { display: grid; grid-template-columns: auto minmax(0, 1fr) 145px auto; align-items: center; gap: 8px; }
 .normalTaskModalChild > button { border: 0; background: transparent; color: var(--danger); font-size: 1.2rem; }
@@ -307,7 +309,9 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .annualRoadmapTaskDate { color: var(--muted); font-size: .78rem; white-space: nowrap; }
 .annualRoadmapChildCount { color: var(--muted); font-size: .72rem; white-space: nowrap; }
 .todayRoadmapTaskOpen { display: flex; flex-direction: column; align-items: flex-start; }
-.todayRoadmapTaskOpen.taskTitleView { justify-content: flex-start; width: 100%; text-align: left; }
+.todayRoadmapTaskOpen.taskTitleView { justify-self: stretch; justify-content: flex-start; width: 100%; text-align: left !important; }
+.todayRoadmapTaskOpen.taskTitleView > span { display: block; width: 100%; text-align: left; }
+.todayRoadmapChildTitle { min-width: 0; border: 0; background: transparent; color: inherit; padding: 0; text-align: left; font: inherit; cursor: pointer; }
 .normalTaskModalChildren .annualRoadmapAddForm { grid-template-columns: minmax(0, 1fr) auto; padding: 0; }
 .normalTaskModalChildren .annualRoadmapAddForm input[type="date"], .normalTaskModalChildren .annualRoadmapAddForm input[type="time"] { display: none; }
 @media (max-width: 620px) { .normalTaskModalGrid { grid-template-columns: 1fr; } .normalTaskModalSchedule { border-top: 1px solid var(--line); border-left: 0; padding-top: 14px; padding-left: 0; } .normalTaskModalChildren { padding-left: 0; } .normalTaskModalChild { grid-template-columns: auto minmax(0, 1fr) auto; } .normalTaskModalChild input[type="date"] { grid-column: 2 / -1; } }
