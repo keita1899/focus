@@ -289,7 +289,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .normalTaskModalTitle > input { border: 0 !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; padding-inline: 2px !important; font-size: 1.05rem !important; font-weight: 800; }
 .normalTaskModalTitle > input:focus { outline: 0; border-bottom-color: var(--accent) !important; }
 .normalTaskModalComplete { display: grid !important; place-items: center; color: var(--ink) !important; }
-.normalTaskModalComplete input, .normalTaskModalChild > input[type="checkbox"] { appearance: none; width: 23px; height: 23px; margin: 0; border: 2px solid #9eb4a8; border-radius: 50%; background: white; cursor: pointer; }
+.normalTaskModalComplete input, .normalTaskModalChild > input[type="checkbox"] { appearance: none; flex: 0 0 23px; width: 23px !important; min-width: 23px; max-width: 23px; height: 23px !important; min-height: 23px; max-height: 23px; aspect-ratio: 1; margin: 0; border: 2px solid #9eb4a8; border-radius: 50% !important; background: white; padding: 0; cursor: pointer; }
 .normalTaskModalComplete input:checked, .normalTaskModalChild > input[type="checkbox"]:checked { border-color: var(--accent); background: var(--accent); box-shadow: inset 0 0 0 5px white; }
 .normalTaskModalSchedule { display: grid; align-content: start; gap: 12px; border-left: 1px solid var(--line); padding-left: 20px; }
 .normalTaskModalChildren { display: grid; gap: 10px; padding-left: 38px; }
@@ -302,7 +302,8 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .normalTaskModal footer { justify-content: flex-end; }
 .normalTaskModal footer .normalTaskModalDelete { margin-right: auto; background: #fff0ee; color: var(--danger); }
 .annualRoadmapTaskOpen, .todayRoadmapTaskOpen { min-width: 0; border: 0; background: transparent; color: inherit; padding: 0; text-align: left; font: inherit; cursor: pointer; }
-.annualRoadmapTaskOpen { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.annualRoadmapTask .annualRoadmapTaskOpen { visibility: visible; overflow: hidden; width: 100%; height: auto; border-radius: 0; color: var(--ink); font-size: .9rem; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.annualRoadmapTask .annualRoadmapTaskOpen:hover { background: transparent; color: var(--accent-strong); }
 .annualRoadmapTaskDate { color: var(--muted); font-size: .78rem; white-space: nowrap; }
 .annualRoadmapChildCount { color: var(--muted); font-size: .72rem; white-space: nowrap; }
 .todayRoadmapTaskOpen { display: flex; flex-direction: column; align-items: flex-start; }
