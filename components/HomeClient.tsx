@@ -42,7 +42,7 @@ type PriorityTask = {
 
 type DailyGroupKey = string;
 
-type DailyPattern = "work" | "holiday";
+type DailyPattern = string;
 
 type DailyTask = {
   id: string;
@@ -109,6 +109,7 @@ type PlannerState = {
   todayThemeTaskGroups: TodayThemeTaskGroup[];
   inboxTasks: PriorityTask[];
   dailyTaskGroups: DailyTaskGroup[];
+  dailyScheduleNames: Record<DailyPattern, string>;
   dailyPatternByWeekday: Record<number, DailyPattern>;
   weeklyTasks: WeeklyTask[];
   monthlyTasks: MonthlyTask[];
@@ -231,6 +232,7 @@ const initialState: PlannerState = {
   })),
   inboxTasks: [],
   dailyTaskGroups: createDefaultDailyTaskGroups(),
+  dailyScheduleNames: { work: "仕事", holiday: "休日" },
   dailyPatternByWeekday: defaultDailyPatternByWeekday,
   weeklyTasks: [],
   monthlyTasks: [],
@@ -406,7 +408,7 @@ function normalizeDailyTask(task: Partial<DailyTask>, index: number): DailyTask 
     weekday: typeof task.weekday === "number" && task.weekday >= 0 && task.weekday <= 6
       ? task.weekday
       : new Date().getDay(),
-    pattern: task.pattern === "work" || task.pattern === "holiday"
+    pattern: typeof task.pattern === "string" && task.pattern
       ? task.pattern
       : ((typeof task.weekday === "number" ? task.weekday : new Date().getDay()) === 0 || (typeof task.weekday === "number" ? task.weekday : new Date().getDay()) === 6 ? "holiday" : "work"),
     completedDates: Array.isArray(task.completedDates)
@@ -431,8 +433,8 @@ function normalizeDailyTaskGroups(
     value.dailyTaskGroups.forEach((group, groupIndex) => {
       const item = group as Partial<DailyTaskGroup>;
       if (!item.key) return;
-      const pattern = item.pattern === "holiday" ? "holiday" : "work";
-      const isLegacyGroup = item.pattern !== "work" && item.pattern !== "holiday";
+      const pattern = typeof item.pattern === "string" && item.pattern ? item.pattern : "work";
+      const isLegacyGroup = typeof item.pattern !== "string" || !item.pattern;
       const key = isLegacyGroup ? getDailyGroupPatternKey(pattern, item.key) : item.key;
       const fallback = fallbackGroups[key] || {
         key,
@@ -757,6 +759,7 @@ function normalizePlanner(value: StoredPlannerState): PlannerState {
     achievementTasks?: AchievementTask[];
     dailyTasks?: DailyTask[];
     dailyTaskGroups?: DailyTaskGroup[];
+    dailyScheduleNames?: Record<string, string>;
     dailyPatternByWeekday?: Partial<Record<number, DailyPattern>>;
     weeklyTasks?: WeeklyTask[];
     monthlyTasks?: MonthlyTask[];
@@ -836,6 +839,10 @@ function normalizePlanner(value: StoredPlannerState): PlannerState {
   const currentYearKey = currentPeriodInfo.keys.year;
   if (!annualGoalsByPeriod[currentYearKey]) annualGoalsByPeriod[currentYearKey] = [""];
 
+  const normalizedDailyGroups = normalizeDailyTaskGroups(legacyValue);
+  const dailyScheduleNames = { ...initialState.dailyScheduleNames, ...(legacyValue.dailyScheduleNames && typeof legacyValue.dailyScheduleNames === "object" ? legacyValue.dailyScheduleNames : {}) };
+  const availableDailyPatterns = new Set([...Object.keys(dailyScheduleNames), ...normalizedDailyGroups.map((group) => group.pattern)]);
+
   return {
     goals: {
       ...initialState.goals,
@@ -875,15 +882,14 @@ function normalizePlanner(value: StoredPlannerState): PlannerState {
         scheduledTime: isValidTimeValue(task.scheduledTime) ? task.scheduledTime : undefined,
         projectName: task.projectName || undefined,
       })),
-    dailyTaskGroups: normalizeDailyTaskGroups(legacyValue),
+    dailyTaskGroups: normalizedDailyGroups,
+    dailyScheduleNames,
     dailyPatternByWeekday: weekdayOrder.reduce<Record<number, DailyPattern>>(
       (patterns, weekday) => ({
         ...patterns,
-        [weekday]: legacyValue.dailyPatternByWeekday?.[weekday] === "holiday"
-          ? "holiday"
-          : legacyValue.dailyPatternByWeekday?.[weekday] === "work"
-            ? "work"
-            : defaultDailyPatternByWeekday[weekday],
+        [weekday]: availableDailyPatterns.has(String(legacyValue.dailyPatternByWeekday?.[weekday]))
+          ? String(legacyValue.dailyPatternByWeekday?.[weekday])
+          : defaultDailyPatternByWeekday[weekday],
       }),
       {} as Record<number, DailyPattern>,
     ),
@@ -1132,6 +1138,8 @@ export default function HomeClient({
     () => new Date().getDay(),
   );
   const [selectedDailyPattern, setSelectedDailyPattern] = useState<DailyPattern>("work");
+  const [newDailyScheduleName, setNewDailyScheduleName] = useState("");
+  const [copyDailyScheduleFrom, setCopyDailyScheduleFrom] = useState<DailyPattern>("work");
   const [newMonthlyTaskTitle, setNewMonthlyTaskTitle] = useState("");
   const [scheduledInboxDrafts, setScheduledInboxDrafts] = useState<Record<ScheduledInboxBucket, { title: string; date: string; time: string }>>({
     today: { title: "", date: "", time: "" },
@@ -1278,11 +1286,11 @@ export default function HomeClient({
   useEffect(() => {
     try {
       const storedPattern = window.localStorage.getItem(dailyPatternStorageKey);
-      if (storedPattern === "work" || storedPattern === "holiday") setSelectedDailyPattern(storedPattern);
+      if (storedPattern && planner.dailyScheduleNames[storedPattern]) setSelectedDailyPattern(storedPattern);
     } catch {
       return;
     }
-  }, []);
+  }, [planner.dailyScheduleNames]);
 
   useEffect(() => {
     try {
@@ -1941,6 +1949,20 @@ export default function HomeClient({
     updateNewDailyTaskTitle(formGroup.key, "");
   }
 
+  function addDailySchedule() {
+    const name = newDailyScheduleName.trim();
+    if (!name || Object.keys(planner.dailyScheduleNames).length >= 7) return;
+    const pattern = `schedule-${Date.now()}`;
+    const sourceGroups = planner.dailyTaskGroups.filter((group) => group.pattern === copyDailyScheduleFrom);
+    const copiedGroups = sourceGroups.map((group) => {
+      const key = getDailyGroupPatternKey(pattern, group.key.split("-").slice(1).join("-") || createId("daily-group"));
+      return { ...group, key, pattern, tasks: group.tasks.map((task) => ({ ...task, id: createId("daily-task"), pattern, completedDates: [] })) };
+    });
+    setPlanner((current) => ({ ...current, dailyScheduleNames: { ...current.dailyScheduleNames, [pattern]: name }, dailyTaskGroups: [...current.dailyTaskGroups, ...copiedGroups], todayThemeTaskGroups: [...current.todayThemeTaskGroups, ...copiedGroups.map((group) => ({ key: group.key, tasks: [] }))] }));
+    setSelectedDailyPattern(pattern);
+    setNewDailyScheduleName("");
+  }
+
   function addWeeklyTask() {
     const title = newWeeklyTaskTitle.trim();
     if (!title) return;
@@ -2217,7 +2239,7 @@ export default function HomeClient({
 
   function renderDailyPatternWeekdayToggles() {
     return (
-      <div className="weekdayToggleRow" aria-label={`${selectedDailyPattern === "work" ? "仕事" : "休日"}を適用する曜日`}>
+      <div className="weekdayToggleRow" aria-label={`${planner.dailyScheduleNames[selectedDailyPattern] || "スケジュール"}を適用する曜日`}>
         {weekdayOrder.map((weekday) => {
           const isActive = planner.dailyPatternByWeekday[weekday] === selectedDailyPattern;
           return (
@@ -2225,17 +2247,9 @@ export default function HomeClient({
               key={weekday}
               className={isActive ? "weekdayToggle active" : "weekdayToggle"}
               type="button"
-              onClick={() =>
-                setPlanner((current) => ({
-                  ...current,
-                  dailyPatternByWeekday: {
-                    ...current.dailyPatternByWeekday,
-                    [weekday]: current.dailyPatternByWeekday[weekday] === "work" ? "holiday" : "work",
-                  },
-                }))
-              }
+              onClick={() => setDailyPatternForWeekday(weekday)}
               aria-pressed={isActive}
-              aria-label={`${getWeekdayLabel(weekday)}を${isActive ? "休日" : "仕事"}に切り替える`}
+              aria-label={`${getWeekdayLabel(weekday)}に${planner.dailyScheduleNames[selectedDailyPattern] || "スケジュール"}を適用`}
             >
               {weekdayLabels[weekday]}
             </button>
@@ -2919,10 +2933,10 @@ export default function HomeClient({
                   <div className="sectionHeader dailyPatternHeader">
                     <h3>毎日のスケジュール</h3>
                     <div className="dailyPatternTabs" role="tablist" aria-label="毎日タスクのパターン">
-                      <button className={selectedDailyPattern === "work" ? "active" : undefined} type="button" role="tab" aria-selected={selectedDailyPattern === "work"} onClick={() => setSelectedDailyPattern("work")}>仕事</button>
-                      <button className={selectedDailyPattern === "holiday" ? "active" : undefined} type="button" role="tab" aria-selected={selectedDailyPattern === "holiday"} onClick={() => setSelectedDailyPattern("holiday")}>休日</button>
+                      {Object.entries(planner.dailyScheduleNames).map(([pattern, name]) => <button className={selectedDailyPattern === pattern ? "active" : undefined} type="button" role="tab" aria-selected={selectedDailyPattern === pattern} key={pattern} onClick={() => setSelectedDailyPattern(pattern)}>{name}</button>)}
                     </div>
                   </div>
+                  {Object.keys(planner.dailyScheduleNames).length < 7 && <form className="dailyScheduleCreateForm" onSubmit={(event) => { event.preventDefault(); addDailySchedule(); }}><input value={newDailyScheduleName} onChange={(event) => setNewDailyScheduleName(event.currentTarget.value)} placeholder="新しいスケジュール名" aria-label="新しいスケジュール名" /><label>コピー元<select value={copyDailyScheduleFrom} onChange={(event) => setCopyDailyScheduleFrom(event.currentTarget.value)}>{Object.entries(planner.dailyScheduleNames).map(([pattern, name]) => <option value={pattern} key={pattern}>{name}</option>)}</select></label><button type="submit">スケジュールを作成</button></form>}
                   {renderDailyPatternWeekdayToggles()}
                   <form className="taskForm dailyTaskForm flatDailyTaskForm" onSubmit={(event) => { event.preventDefault(); addFlatDailyTask(); }}>
                     <input className="dailyTaskTimeInput" aria-label="毎日のスケジュール時刻" type="time" value={newDailyTaskTimes[dailyTaskGroupsByTime.find((group) => group.pattern === selectedDailyPattern)?.key || ""] || "09:00"} onChange={(event) => { const key = dailyTaskGroupsByTime.find((group) => group.pattern === selectedDailyPattern)?.key; const time = event.currentTarget.value; if (key) setNewDailyTaskTimes((current) => ({ ...current, [key]: time })); }} />

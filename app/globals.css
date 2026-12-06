@@ -139,11 +139,14 @@ body > .topbar + .shell {
 .studyModeNav .studyLectureNavLink { order: 1; }
 .studyModeNav > .navLink:not(.homeNavLink, .studyLectureNavLink, .studyReflectionNavLink, .studyNormalLink) { order: 2; }
 .studyModeNav .studyReflectionNavLink { order: 3; }
-.studyModeNav .studyScheduledReviewButton { order: 4; }
-.studyModeNav .studySettingsButton { order: 5; }
-.studyModeNav .studyNormalLink { order: 6; }
+.studyModeNav .studySettingsButton { order: 4; }
+.studyModeNav .studyNormalLink { order: 5; }
 .studyScheduledReviewButton { position: relative; min-height: 36px; border: 1px solid #3159a7; border-radius: 8px; background: #3159a7; color: white; padding: 0 13px; font-weight: 900; }
 .studyScheduledReviewButton > span { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; min-width: 20px; height: 20px; border: 2px solid white; border-radius: 999px; background: #d83939; color: white; padding: 0 4px; font-size: .68rem; line-height: 1; }
+.studyJournalSideActions { display: grid; justify-items: end; gap: 8px; }
+.studyAttentionBar { display: flex; align-items: center; gap: 8px; overflow-x: auto; border: 1px solid #f0c67c; border-radius: 10px; background: #fff8e8; padding: 9px 12px; }
+.studyAttentionBar button, .studyAttentionBar a { flex: 0 0 auto; border: 0; border-radius: 999px; background: #fff; color: #8a5700; padding: 6px 10px; font-size: .78rem; font-weight: 900; text-decoration: none; }
+.studyAttentionBar b { color: #d83939; }
 .studyHeaderDateControls { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .studyHeaderDateControls > button { border: 0; background: transparent; color: var(--ink); padding: 0 3px; font-size: 1.8rem; line-height: 1; cursor: pointer; }
 .studyHeaderDateControls > strong { color: var(--ink); font-size: 1.4rem; letter-spacing: -.03em; white-space: nowrap; }
@@ -407,6 +410,9 @@ body:has(.studyShell) .topbar { color: var(--ink); }
   .topbar.mobileNavOpen .topbarLinks { position: absolute; z-index: 3; top: 64px; left: 0; right: 0; display: grid; justify-items: stretch; width: 100%; border: 1px solid var(--line); border-radius: 12px; background: white; padding: 10px; box-shadow: 0 16px 40px rgba(22,38,72,.18); }
   .topbar.mobileNavOpen .topbarNav { display: grid; width: 100%; }
   .topbar.mobileNavOpen .topbarNav .navLink, .topbar.mobileNavOpen .studyNavLink, .topbar.mobileNavOpen .topbarLinks > *, .topbar.mobileNavOpen .studyModeNav > * { justify-content: flex-start; width: 100%; }
+  .topbar.mobileNavOpen .topbarNav, .topbar.mobileNavOpen .studyModeNav { gap: 0; }
+  .topbar.mobileNavOpen .topbarNav .navLink, .topbar.mobileNavOpen .studyModeNav > .navLink, .topbar.mobileNavOpen .studyModeNav > button, .topbar.mobileNavOpen .studyNavLink, .topbar.mobileNavOpen .accountMenu > button { min-height: 46px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); padding: 0 12px; text-align: left; }
+  .topbar.mobileNavOpen .topbarNav .navLink.active, .topbar.mobileNavOpen .studyModeNav > .active { background: #eef3fd; color: #3159a7; }
   .topbar.mobileNavOpen .studyModeNav { position: absolute; z-index: 3; top: 64px; left: 0; right: 0; display: grid; width: 100%; border: 1px solid var(--line); border-radius: 12px; background: white; padding: 10px; box-shadow: 0 16px 40px rgba(22,38,72,.18); }
   .topbar.mobileNavOpen .accountMenu, .topbar.mobileNavOpen .accountMenu > button { width: 100%; }
   .studyModeHeader { padding-right: 48px; }
@@ -415,6 +421,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
   .studyReflectionChallenges > div { grid-template-columns: 1fr 1fr 24px; gap: 6px; }
 }
 @media (max-width: 620px) { .studyJournalDateHeader { align-items: start; } .studyJournalDateSummary > div { display: grid; gap: 2px; } .studyJournalHeaderActions > button, .studyJournalCalendar { width: 40px; height: 40px; } .studyJournalGoals { grid-template-columns: 1fr; } .studyJournalTasks > div > div { grid-template-columns: 28px minmax(0, 1fr); } .studyJournalTasks > div > div > .studyInlineEditText, .studyJournalTasks > div > div > .studyInlineEditInput { grid-column: 2; } }
+@media (max-width: 620px) { .dailyScheduleCreateForm { grid-template-columns: 1fr; } .dailyScheduleCreateForm button { min-height: 38px; } .studyScheduledReviewDates > section { grid-template-columns: 1fr; } .studyScheduledReviewDates section > div { justify-content: flex-start; } }
 .studyDailyHeading { display: flex; align-items: end; justify-content: space-between; gap: 18px; }
 .studyDailyHeading label { display: grid; gap: 5px; color: var(--muted); font-size: .78rem; font-weight: 900; }
 .studyDailyHeading input { min-height: 38px; border: 1px solid var(--line); border-radius: 7px; background: white; padding: 0 9px; color: var(--ink); font: inherit; font-weight: 800; }
@@ -745,6 +752,11 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyLectureMarkdownBody .roadmapMarkdown p, .studyLectureMarkdownBody .roadmapMarkdown ul, .studyLectureMarkdownBody .roadmapMarkdown ol { margin: 0; }
 .studyLectureMarkdownView { font-size: .96rem; }
 .studyReflectionFields { display: grid; gap: 12px; }
+.studyReflectionCollection { border: 1px solid #d8e1fa; border-radius: 12px; background: white; padding: 0 16px; }
+.studyReflectionCollection summary { display: flex; align-items: center; gap: 7px; padding: 14px 0; color: #3159a7; font-weight: 900; cursor: pointer; }
+.studyReflectionCollection summary span { border-radius: 999px; background: #e9efff; padding: 2px 7px; font-size: .72rem; }
+.studyReflectionCollection[open] summary { border-bottom: 1px solid var(--line); }
+.studyReflectionCollection > .studyStandaloneList, .studyReflectionCollection > .emptyText { margin-block: 8px 14px; }
 .studyReflectionFields label { display: grid; gap: 7px; color: #33415c; font-weight: 900; }
 .studyReflectionFields textarea, .studyReflectionFields input { min-height: 44px; border: 1px solid #ccd7eb; border-radius: 10px; background: white; padding: 12px; font: inherit; line-height: 1.65; }
 .studyReflectionFields textarea { min-height: 100px; resize: none; }
@@ -1890,6 +1902,10 @@ h2 {
 }
 
 .taskSubTabList .tabButton { min-width: 104px; min-height: 34px; font-size: .84rem; }
+.dailyScheduleCreateForm { display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, .6fr) auto; gap: 8px; border-radius: 9px; background: #f4f7f5; padding: 10px; }
+.dailyScheduleCreateForm label { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 7px; color: var(--muted); font-size: .75rem; font-weight: 800; }
+.dailyScheduleCreateForm input, .dailyScheduleCreateForm select { min-width: 0; min-height: 38px; border: 1px solid var(--line); border-radius: 7px; background: white; padding: 0 9px; font: inherit; }
+.dailyScheduleCreateForm button { border: 0; border-radius: 7px; background: var(--accent); color: white; padding: 0 13px; font-weight: 900; }
 
 .listsPage { display: grid; gap: 18px; }
 .listsTabList { justify-content: center; }
