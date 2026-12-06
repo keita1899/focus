@@ -886,7 +886,7 @@ export default function NotesClient({ initialValue }: NotesClientProps) {
                           updateFolderName(folder.id, event.target.value)
                         }
                         onKeyDown={(event) => {
-                          if (event.key === "Enter" || event.key === "Escape") {
+                          if ((event.key === "Enter" && !event.nativeEvent.isComposing) || event.key === "Escape") {
                             event.currentTarget.blur();
                           }
                         }}

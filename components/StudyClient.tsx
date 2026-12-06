@@ -292,8 +292,22 @@ function ReviewTimingPortal({ item, registeredDate, schedules }: { item: ReportR
 }
 
 type ScheduledReviewEntry = { item: ReportReview; itemIndex: number; reportDate: string; schedules: ReviewSchedule[] };
+type ScheduledReviewSession = { date: string; slot: "morning" | "evening"; count: number };
 
-function ScheduledReviewWizard({ slot, recall, entries, getUnitName, onRecallChange, onComplete, onUncomplete, onClose }: { slot: "morning" | "evening"; recall: string; entries: ScheduledReviewEntry[]; getUnitName: (unitId?: string) => string; onRecallChange: (value: string) => void; onComplete: (entry: ScheduledReviewEntry, keys: string[]) => void; onUncomplete: (entry: ScheduledReviewEntry, keys: string[]) => void; onClose: () => void }) {
+function ScheduledReviewButtonPortal({ count, onClick }: { count: number; onClick: () => void }) {
+  const [target, setTarget] = useState<Element | null>(null);
+  useEffect(() => { setTarget(document.querySelector(".studyModeNav")); }, []);
+  if (!target) return null;
+  return createPortal(<button className="studyScheduledReviewButton" type="button" onClick={onClick}>復習する{count > 0 && <span aria-label={`${count}件の復習`}>{count > 99 ? "99+" : count}</span>}</button>, target);
+}
+
+function ScheduledReviewPicker({ sessions, onSelect, onClose }: { sessions: ScheduledReviewSession[]; onSelect: (session: ScheduledReviewSession) => void; onClose: () => void }) {
+  const dates = Array.from(new Set(sessions.map((session) => session.date)));
+  return <div className="studyAnswerModalBackdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><section className="studyScheduledReviewPicker" role="dialog" aria-modal="true" aria-labelledby="scheduled-review-picker-title"><header><div><small>REVIEW</small><h2 id="scheduled-review-picker-title">復習する日付を選択</h2></div><button type="button" onClick={onClose} aria-label="閉じる">×</button></header>{dates.length ? <div className="studyScheduledReviewDates">{dates.map((dueDate) => <section key={dueDate}><time>{displayDate(dueDate)}</time><div>{sessions.filter((session) => session.date === dueDate).map((session) => <button type="button" key={`${session.date}-${session.slot}`} onClick={() => onSelect(session)}><span>{session.slot === "morning" ? "朝" : "夜"}</span><strong>{session.count}件</strong></button>)}</div></section>)}</div> : <p className="emptyText">現在、復習はありません。</p>}</section></div>;
+}
+
+function ScheduledReviewWizard({ sessionDate, slot, recall, entries: initialEntries, getUnitName, onRecallChange, onComplete, onUncomplete, onClose }: { sessionDate: string; slot: "morning" | "evening"; recall: string; entries: ScheduledReviewEntry[]; getUnitName: (unitId?: string) => string; onRecallChange: (value: string) => void; onComplete: (entry: ScheduledReviewEntry, keys: string[]) => void; onUncomplete: (entry: ScheduledReviewEntry, keys: string[]) => void; onClose: () => void }) {
+  const [entries] = useState(initialEntries);
   const [step, setStep] = useState(0);
   const [showContent, setShowContent] = useState(false);
   const [recallItems, setRecallItems] = useState(() => recall.split("\n").filter(Boolean).length ? recall.split("\n") : [""]);
@@ -328,22 +342,22 @@ function ScheduledReviewWizard({ slot, recall, entries, getUnitName, onRecallCha
       if (button.textContent?.includes("次へ") && step > 0 && step <= entries.length) {
         event.preventDefault(); event.stopPropagation();
         const entry = entries[step - 1];
-        onComplete(entry, entry.schedules.map((schedule) => `${date()}:${slot}:${schedule.day}`));
+        onComplete(entry, entry.schedules.map((schedule) => `${sessionDate}:${slot}:${schedule.day}`));
         setShowContent(false); setStep((value) => value + 1);
       } else if (button.textContent?.includes("前へ") && step > 1) {
         event.preventDefault(); event.stopPropagation();
         const entry = entries[Math.min(step - 2, entries.length - 1)];
-        onUncomplete(entry, entry.schedules.map((schedule) => `${date()}:${slot}:${schedule.day}`));
+        onUncomplete(entry, entry.schedules.map((schedule) => `${sessionDate}:${slot}:${schedule.day}`));
         setShowContent(false); setStep((value) => value - 1);
       }
     };
     document.addEventListener("click", moveReview, true);
     return () => document.removeEventListener("click", moveReview, true);
-  }, [entries, onComplete, onUncomplete, slot, step]);
+  }, [entries, onComplete, onUncomplete, sessionDate, slot, step]);
   const current = step > 0 ? entries[step - 1] : null;
   const updateRecall = (items: string[]) => { setRecallItems(items); onRecallChange(items.join("\n")); };
-  const completed = current ? current.schedules.every((schedule) => current.item.completedTimingKeys?.includes(`${date()}:${slot}:${schedule.day}`)) : false;
-  const completeCurrent = () => { if (!current) return; const keys = current.schedules.map((schedule) => `${date()}:${slot}:${schedule.day}`); onComplete(current, keys); setShowContent(false); if (step < entries.length) setStep((value) => value + 1); };
+  const completed = current ? current.schedules.every((schedule) => current.item.completedTimingKeys?.includes(`${sessionDate}:${slot}:${schedule.day}`)) : false;
+  const completeCurrent = () => { if (!current) return; const keys = current.schedules.map((schedule) => `${sessionDate}:${slot}:${schedule.day}`); onComplete(current, keys); setShowContent(false); if (step < entries.length) setStep((value) => value + 1); };
   return <div className="studyAnswerModalBackdrop" role="presentation"><section className="studyScheduledReviewWizard" role="dialog" aria-modal="true" aria-labelledby="scheduled-review-wizard-title"><header><div><small>{slot === "morning" ? "朝の復習" : "夜の復習"}</small><h2 id="scheduled-review-wizard-title">{step === 0 ? (slot === "morning" ? "昨日、何を学びましたか？" : "今日、何を学びましたか？") : "復習する"}</h2></div><button type="button" onClick={onClose} aria-label="閉じる">×</button></header>{step === 0 ? <div className="studyRecallList"><p>見ずに思い出したことを箇条書きにしてください。</p>{recallItems.map((value, index) => <div key={index}><span aria-hidden="true">・</span><input value={value} autoFocus={index === 0} aria-label={`思い出したこと ${index + 1}`} onChange={(event) => updateRecall(recallItems.map((item, itemIndex) => itemIndex === index ? event.currentTarget.value : item))} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); updateRecall([...recallItems, ""]); } }} />{recallItems.length > 1 && <button type="button" aria-label={`${index + 1}行目を削除`} onClick={() => updateRecall(recallItems.filter((_, itemIndex) => itemIndex !== index))}>×</button>}</div>)}<button type="button" onClick={() => updateRecall([...recallItems, ""])}>＋ 項目を追加</button></div> : current ? <article className="studyScheduledReviewCurrent"><small>{[current.item.subject, getUnitName(current.item.unitId)].filter(Boolean).join(" / ")}</small><h3>{current.item.cue || "復習内容を思い出す"}</h3><button className="studyScheduledReviewReveal" type="button" onClick={() => setShowContent((value) => !value)}>{showContent ? "答えを隠す ↑" : "答えを見る ↓"}</button>{showContent && <p>{current.item.text || "内容は登録されていません。"}</p>}{completed ? <strong className="studyScheduledReviewCompleted">完了済み</strong> : <button className="studyScheduledReviewComplete" type="button" onClick={completeCurrent}>この復習を完了</button>}</article> : <div className="studyScheduledReviewFinished"><strong>今回の復習が完了しました</strong></div>}<footer><button type="button" disabled={step === 0} onClick={() => { setShowContent(false); setStep((value) => Math.max(0, value - 1)); }}>‹ 前へ</button><span>{step === 0 ? `準備 ・ 全${entries.length}件` : step <= entries.length ? `${step} / ${entries.length}` : `完了 ・ 全${entries.length}件`}</span>{step === 0 ? <button type="button" disabled={!recallItems.some((item) => item.trim())} onClick={() => setStep(entries.length ? 1 : entries.length + 1)}>次へ ›</button> : step <= entries.length ? <button type="button" onClick={() => { setShowContent(false); setStep((value) => value + 1); }}>次へ ›</button> : <button type="button" onClick={onClose}>閉じる</button>}</footer></section></div>;
 }
 
@@ -569,6 +583,8 @@ export default function StudyClient({ initialValue, initialSection = "daily" }: 
   const [viewingReportEntry, setViewingReportEntry] = useState<{ type: ReportEntryTab; index: number; date?: string; item?: ReportViewItem } | null>(null);
   const [viewingReviewContent, setViewingReviewContent] = useState(false);
   const [reviewSessionSlot, setReviewSessionSlot] = useState<"morning" | "evening" | null>(null);
+  const [reviewSessionDate, setReviewSessionDate] = useState("");
+  const [reviewPickerOpen, setReviewPickerOpen] = useState(false);
   const [reviewClock, setReviewClock] = useState(() => new Date());
   const [reflectionType, setReflectionType] = useState<"week" | "month">("week");
   useEffect(() => { if (new URLSearchParams(window.location.search).get("type") === "month") setReflectionType("month"); }, []);
@@ -652,9 +668,28 @@ export default function StudyClient({ initialValue, initialSection = "daily" }: 
   const allDoubtItems = sortStandalone(state.reports.flatMap((report) => report.doubtItems.map((item, itemIndex) => ({ ...item, date: report.date, itemIndex })).filter((item) => (item.question || item.answer) && standaloneMatches(item) && (standaloneResolvedFilter === "all" || (standaloneResolvedFilter === "resolved" ? item.resolved : !item.resolved)))));
   const allProblemItems = sortStandalone(state.reports.flatMap((report) => report.mistakeItems.map((item, itemIndex) => ({ ...item, date: report.date, itemIndex })).filter((item) => (item.question || item.answer) && standaloneMatches(item) && (standaloneUnderstandingFilter === "all" || item.understandingLevelId === standaloneUnderstandingFilter) && (standaloneMaterialFilter === "all" || item.material === standaloneMaterialFilter))));
   const currentTime = reviewClock.toTimeString().slice(0, 5);
-  const scheduledReviewSlot: "morning" | "evening" | null = currentTime >= state.reviewEveningTime ? "evening" : currentTime >= state.reviewMorningTime ? "morning" : null;
-  const dueReviewItems = reviewSessionSlot ? state.reports.flatMap((report) => report.reviewItems.map((item, itemIndex) => ({ item, itemIndex, reportDate: report.date, schedules: state.reviewSchedules.filter((schedule) => schedule[reviewSessionSlot] && addDateKey(report.date, schedule.day) === date()) })).filter((entry) => entry.schedules.length > 0 && (entry.item.cue || entry.item.text))) : [];
-  const reviewSessionKey = reviewSessionSlot ? `${date()}:${reviewSessionSlot}` : "";
+  const todayDate = date();
+  const scheduledReviewSessions = Array.from(state.reports.reduce<Map<string, ScheduledReviewSession>>((sessions, report) => {
+    report.reviewItems.forEach((item) => {
+      if (!item.cue && !item.text) return;
+      state.reviewSchedules.forEach((schedule) => {
+        (["morning", "evening"] as const).forEach((slot) => {
+          if (!schedule[slot]) return;
+          const dueDate = addDateKey(report.date, schedule.day);
+          const available = dueDate < todayDate || dueDate === todayDate && currentTime >= (slot === "morning" ? state.reviewMorningTime : state.reviewEveningTime);
+          const timingKey = `${dueDate}:${slot}:${schedule.day}`;
+          if (!available || item.completedTimingKeys?.includes(timingKey)) return;
+          const sessionKey = `${dueDate}:${slot}`;
+          const current = sessions.get(sessionKey);
+          sessions.set(sessionKey, { date: dueDate, slot, count: (current?.count || 0) + 1 });
+        });
+      });
+    });
+    return sessions;
+  }, new Map()).values()).sort((left, right) => `${left.date}:${left.slot}`.localeCompare(`${right.date}:${right.slot}`));
+  const pendingReviewCount = scheduledReviewSessions.reduce((total, session) => total + session.count, 0);
+  const dueReviewItems = reviewSessionSlot && reviewSessionDate ? state.reports.flatMap((report) => report.reviewItems.map((item, itemIndex) => ({ item, itemIndex, reportDate: report.date, schedules: state.reviewSchedules.filter((schedule) => schedule[reviewSessionSlot] && addDateKey(report.date, schedule.day) === reviewSessionDate && !item.completedTimingKeys?.includes(`${reviewSessionDate}:${reviewSessionSlot}:${schedule.day}`)) })).filter((entry) => entry.schedules.length > 0 && (entry.item.cue || entry.item.text))) : [];
+  const reviewSessionKey = reviewSessionSlot && reviewSessionDate ? `${reviewSessionDate}:${reviewSessionSlot}` : "";
   const reviewSessionRecall = reviewSessionKey ? state.reviewRecalls[reviewSessionKey] || "" : "";
   const completeScheduledReview = (entry: ScheduledReviewEntry, keys: string[]) => {
     if (entry.reportDate === reportDate) setReportReviewItems((current) => current.map((item, index) => index === entry.itemIndex ? { ...item, completedTimingKeys: Array.from(new Set([...(item.completedTimingKeys || []), ...keys])) } : item));
@@ -667,14 +702,6 @@ export default function StudyClient({ initialValue, initialSection = "daily" }: 
 
   useEffect(() => { if (!mounted.current) { mounted.current = true; return; } void save(state); }, [state]);
   useEffect(() => { const timer = window.setInterval(() => setReviewClock(new Date()), 30_000); return () => window.clearInterval(timer); }, []);
-  useEffect(() => {
-    if (!scheduledReviewSlot) return;
-    const sessionKey = `study-review-opened:${date()}:${scheduledReviewSlot}`;
-    if (window.sessionStorage.getItem(sessionKey)) return;
-    const hasDue = state.reports.some((report) => report.reviewItems.some((item) => (item.cue || item.text) && state.reviewSchedules.some((schedule) => schedule[scheduledReviewSlot] && addDateKey(report.date, schedule.day) === date() && !item.completedTimingKeys?.includes(`${date()}:${scheduledReviewSlot}:${schedule.day}`))));
-    window.sessionStorage.setItem(sessionKey, "true");
-    if (hasDue) setReviewSessionSlot(scheduledReviewSlot);
-  }, [scheduledReviewSlot, state.reports, state.reviewSchedules]);
   useEffect(() => {
     if (!state.units.some((unit) => unit.id === selectedUnitId)) setSelectedUnitId(state.units[0]?.id || "");
   }, [selectedUnitId, state.units]);
@@ -1220,7 +1247,9 @@ export default function StudyClient({ initialValue, initialSection = "daily" }: 
 
     <StudyReflectionNavPortal active={section === "reflection"} />
     <StudyLectureNavPortal active={section === "lectures"} />
-    {reviewSessionSlot && <ScheduledReviewWizard slot={reviewSessionSlot} recall={reviewSessionRecall} entries={dueReviewItems} getUnitName={getUnitName} onRecallChange={(value) => setState((current) => ({ ...current, reviewRecalls: { ...current.reviewRecalls, [reviewSessionKey]: value } }))} onComplete={completeScheduledReview} onUncomplete={uncompleteScheduledReview} onClose={() => setReviewSessionSlot(null)} />}
+    <ScheduledReviewButtonPortal count={pendingReviewCount} onClick={() => setReviewPickerOpen(true)} />
+    {reviewPickerOpen && <ScheduledReviewPicker sessions={scheduledReviewSessions} onClose={() => setReviewPickerOpen(false)} onSelect={(session) => { setReviewSessionDate(session.date); setReviewSessionSlot(session.slot); setReviewPickerOpen(false); }} />}
+    {reviewSessionSlot && reviewSessionDate && <ScheduledReviewWizard sessionDate={reviewSessionDate} slot={reviewSessionSlot} recall={reviewSessionRecall} entries={dueReviewItems} getUnitName={getUnitName} onRecallChange={(value) => setState((current) => ({ ...current, reviewRecalls: { ...current.reviewRecalls, [reviewSessionKey]: value } }))} onComplete={completeScheduledReview} onUncomplete={uncompleteScheduledReview} onClose={() => { setReviewSessionSlot(null); setReviewSessionDate(""); }} />}
     {section === "units" && selectedUnit && <UnitDetailPortal tab={unitDetailTab} unit={selectedUnit} summary={selectedUnit.summary} items={(unitDetailTab === "learning" ? unitLearningItems : unitDetailTab === "review" ? unitReviewItems : unitDetailTab === "doubts" ? unitDoubtItems : unitDetailTab === "mistakes" ? unitProblemItems : []) as UnitReportListItem[]} levels={state.understandingLevels} onSummaryChange={(summary) => setState((current) => ({ ...current, units: current.units.map((unit) => unit.id === selectedUnit.id ? { ...unit, summary } : unit) }))} onAdd={openReportEntry} onOpen={(type, item) => { setViewingReviewContent(false); setViewingReportEntry({ type, index: item.itemIndex, date: item.date, item }); }} />}
     {section === "daily" && <><ReflectionReminderPortal weekly={isWeekEnd} monthly={isMonthEnd} />{!journalTasksCollapsed && <ReflectionTaskPortal weekly={isWeekEnd} monthly={isMonthEnd} />}</>}
     {viewingReportEntry && viewingReportItem && <ReportViewEditPortal onEdit={() => { const entry = viewingReportEntry; if (entry.date) handleReportDateChange(entry.date); setModalSubject(viewingReportItem.subject || ""); setModalMistakeReason(viewingReportItem.reason || ""); setModalMistakeReasonDetail(viewingReportItem.reasonDetail || ""); setProblemAnswerMode(viewingReportItem.answerMode === "journal" ? "journal" : "text"); setProblemAnswerJournalRows(viewingReportItem.answerJournalRows?.length ? viewingReportItem.answerJournalRows : [emptyJournalRow()]); setViewingReportEntry(null); setReportEntryModal(entry.type); setReportEntryIndex(entry.index); }} />}

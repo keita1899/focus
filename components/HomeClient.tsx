@@ -356,13 +356,13 @@ function getTodayLabel() {
 
 function GoalTextField({ ariaLabel, className, placeholder, value, onChange }: { ariaLabel: string; className: string; placeholder: string; value: string; onChange: (value: string) => void }) {
   const [isEditing, setIsEditing] = useState(false);
-  if (isEditing) return <input className={className} aria-label={ariaLabel} placeholder={placeholder} autoFocus value={value} onChange={(event) => onChange(event.currentTarget.value)} onBlur={() => setIsEditing(false)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />;
+  if (isEditing) return <input className={className} aria-label={ariaLabel} placeholder={placeholder} autoFocus value={value} onChange={(event) => onChange(event.currentTarget.value)} onBlur={() => setIsEditing(false)} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur(); }} />;
   return <div className={`${className} goalTextDisplay${value ? "" : " isEmpty"}`} role="button" tabIndex={0} aria-label={`${ariaLabel}を編集`} onClick={() => setIsEditing(true)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") setIsEditing(true); }}>{value || placeholder}</div>;
 }
 
 function WeeklyGoalField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const [isEditing, setIsEditing] = useState(false);
-  if (isEditing) return <input className="todayWeeklyGoalInput" aria-label="週間目標" autoFocus value={value} onChange={(event) => onChange(event.currentTarget.value)} onBlur={() => setIsEditing(false)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />;
+  if (isEditing) return <input className="todayWeeklyGoalInput" aria-label="週間目標" autoFocus value={value} onChange={(event) => onChange(event.currentTarget.value)} onBlur={() => setIsEditing(false)} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur(); }} />;
   return <div className="todayWeeklyGoalText" role="textbox" aria-label="週間目標。ダブルクリックで編集" aria-readonly="true" tabIndex={0} onDoubleClick={() => setIsEditing(true)} onKeyDown={(event) => { if (event.key === "Enter") setIsEditing(true); }}>{value || " "}</div>;
 }
 
