@@ -731,6 +731,14 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyLectureContentPreview { min-height: 96px; border: 1px solid #ccd7eb; border-radius: 8px; background: #f8faff; padding: 12px 14px; color: var(--ink); font-weight: 400; line-height: 1.7; }
 .studyLectureContentPreview > :first-child { margin-top: 0; }
 .studyLectureContentPreview > :last-child { margin-bottom: 0; }
+.studyLectureMarkdownBody { min-width: 0; width: 100%; color: var(--ink); font-weight: 400; line-height: 1.65; }
+.studyLectureMarkdownBody .roadmapMarkdown { gap: 7px; }
+.studyLectureMarkdownBody .roadmapMarkdownSection, .studyLectureMarkdownBody .roadmapSectionBody { gap: 7px; }
+.studyLectureMarkdownBody .roadmapMarkdown h1 { font-size: 1.15rem; line-height: 1.4; }
+.studyLectureMarkdownBody .roadmapMarkdown h2 { margin-top: 2px; font-size: 1.05rem; }
+.studyLectureMarkdownBody .roadmapMarkdown h3 { font-size: .96rem; }
+.studyLectureMarkdownBody .roadmapMarkdown p, .studyLectureMarkdownBody .roadmapMarkdown ul, .studyLectureMarkdownBody .roadmapMarkdown ol { margin: 0; }
+.studyLectureMarkdownView { font-size: .96rem; }
 .studyReflectionFields { display: grid; gap: 12px; }
 .studyReflectionFields label { display: grid; gap: 7px; color: #33415c; font-weight: 900; }
 .studyReflectionFields textarea, .studyReflectionFields input { min-height: 44px; border: 1px solid #ccd7eb; border-radius: 10px; background: white; padding: 12px; font: inherit; line-height: 1.65; }
