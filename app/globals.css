@@ -254,6 +254,10 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDailyReportTabs button small { margin-left: 5px; color: inherit; }
 .studyDailyReportTabs button.active { border-bottom-color: #3159a7; color: #3159a7; }
 .studyDailyReportTabs .studyDailyReportTabAdd { margin-left: auto; border: 0; border-radius: 8px; background: #3159a7; color: white; padding-inline: 14px; }
+.studyDailyLectureTabs { display: grid; width: 100%; gap: 9px; }
+.studyDailyLectureTabs .studyDailyReportTabs { overflow-x: auto; }
+.studyDailyLectureActions { display: flex; justify-content: flex-end; gap: 7px; }
+.studyDailyLectureActions button { min-height: 32px; border: 1px solid #b9c8df; border-radius: 8px; background: #f8faff; color: #3159a7; padding: 0 11px; font-weight: 900; }
 .studyDailyReportSimple .studyJournalEntries > .studyJournalAddEntry, .studyDailyReportSimple .studyJournalEntries > .studyJournalEmptyAdd { display: none; }
 .monthlyGoal, .weeklyGoal { position: relative; }
 .studyReflectionReminder { position: absolute; top: 0; right: 0; border-radius: 7px; background: #fff0ce; color: #8a5a00; padding: 5px 10px; font-size: .72rem; font-weight: 900; text-decoration: none; }
@@ -733,9 +737,13 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyLegacyLearningTitle { display: none !important; }
 .studyLegacyLearningUnit { display: none !important; }
 .studyReportEntryModal:has(.studyLectureLearningField) > header { order: 0; }
-.studyReportEntryModal:has(.studyLectureLearningField) > .studyReportMasterFields { order: 1; grid-template-columns: 1fr; }
+.studyReportEntryModal:has(.studyLectureLearningField) > .studyReportMasterFields { order: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.studyReportMasterFields:has(.studyLectureLearningField) > label:first-child { order: 1; }
+.studyReportMasterFields:has(.studyLectureLearningField) > .studyLectureLearningField { order: 2; }
+.studyReportMasterFields:has(.studyLectureLearningField) > label:nth-child(2) { order: 3; }
 .studyLectureLearningField, .studyLectureUnitField, .studyLectureContentField { display: grid; gap: 7px; color: #33415c; font-weight: 900; }
 .studyLectureLearningField { order: 2; }
+@media (max-width: 640px) { .studyReportEntryModal:has(.studyLectureLearningField) > .studyReportMasterFields { grid-template-columns: 1fr; } }
 .studyLectureUnitField { order: 3; }
 .studyLectureContentField { order: 4; }
 .studyLectureMarkdownTabs { order: -1; margin-bottom: -2px; }
