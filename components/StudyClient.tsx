@@ -753,6 +753,10 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   }, []);
   useEffect(() => {
     if (!reportEntryModal) return;
+    const resizeModalTextareas = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.querySelectorAll<HTMLTextAreaElement>(".studyReportEntryModal textarea").forEach((textarea) => resizeTextarea(textarea, 64));
+    }));
+    resizeModalTextareas();
     if (reportEntryModal === "learning") { document.querySelector<HTMLInputElement>('.studyReportEntryModal input[name="title"]')?.closest("label")?.remove(); const content = document.querySelector<HTMLTextAreaElement>('.studyReportEntryModal textarea[name="text"]'); content?.setAttribute("required", ""); content?.focus(); }
     if (reportEntryModal === "review") document.querySelector<HTMLTextAreaElement>('.studyReportEntryModal textarea[name="text"]')?.removeAttribute("required");
     if (reportEntryIndex !== null) return;
@@ -768,8 +772,9 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
       });
       const resolved = form.querySelector<HTMLInputElement>('input[name="resolved"]');
       if (resolved) resolved.checked = draft.resolved;
+      resizeModalTextareas();
     });
-  }, [reportEntryIndex, reportEntryModal]);
+  }, [reportEntryIndex, reportEntryModal, reportLearnedItems, reportReviewItems, reportDoubtItems, reportMistakeItems]);
   useEffect(() => {
     const openSettings = () => { setSection("review"); setView("settings"); };
     window.addEventListener("open-study-settings", openSettings);
