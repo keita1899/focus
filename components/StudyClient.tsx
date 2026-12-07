@@ -1144,6 +1144,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   const reportEntryLabels: Record<ReportEntryTab, string> = { learning: "講義", review: "復習", doubts: "疑問点", mistakes: "問題" };
   const openReportEntry = (tab: ReportEntryTab, index: number | null = null, lectureContext = "") => {
     const draft = reportModalDrafts.current[`${tab}:${index ?? "new"}`];
+    if (tab === "review" && index === null && draft) delete draft.values.text;
     const entry = index === null ? null : tab === "learning" ? reportLearnedItems[index] : tab === "review" ? reportReviewItems[index] : tab === "doubts" ? reportDoubtItems[index] : reportMistakeItems[index];
     const retained = tab === "learning" && index === null ? retainedLectureSelection.current : { subject: "", lectureId: "" };
     const contextualLectureId = lectureContext || (section === "daily" ? selectedDailyLectureId : section === "lectures" ? selectedLectureId : "");
