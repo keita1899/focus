@@ -187,6 +187,35 @@ function ReportViewEditPortal({ onEdit }: { onEdit: () => void }) {
   return createPortal(<button className="studyReportViewEdit" type="button" onClick={onEdit} aria-label="編集" title="編集">✎</button>, target);
 }
 
+function ReportViewCopyPortal({ text }: { text: string }) {
+  const [target, setTarget] = useState<Element | null>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { setTarget(document.querySelector(".studyReportViewModal > header")); }, []);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 1600);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  if (!target) return null;
+  const copy = async () => {
+    if (!text) return;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const textarea = document.createElement("textarea");
+      textarea.value = text;
+      textarea.style.position = "fixed";
+      textarea.style.opacity = "0";
+      document.body.append(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      textarea.remove();
+    }
+    setCopied(true);
+  };
+  return createPortal(<button className={`studyReportViewCopy${copied ? " copied" : ""}`} type="button" onClick={copy} disabled={!text} aria-label={copied ? "コピーしました" : "内容をコピー"} title={copied ? "コピーしました" : "内容をコピー"}>{copied ? "✓" : <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M16 8V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>}</button>, target);
+}
+
 function StudyReflectionNavPortal({ active }: { active: boolean }) {
   const [target, setTarget] = useState<Element | null>(null);
   useEffect(() => { setTarget(document.querySelector(".studyModeNav")); }, []);
@@ -1179,6 +1208,14 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     setModalLectureId(entry.lectureId || "");
   }, [reportEntryModal, reportEntryIndex, editingLearning, editingReview, editingDoubt, editingMistake]);
   const viewingReportItem = (viewingReportEntry?.item || (viewingReportEntry ? viewingReportEntry.type === "learning" ? reportLearnedItems[viewingReportEntry.index] : viewingReportEntry.type === "review" ? reportReviewItems[viewingReportEntry.index] : viewingReportEntry.type === "doubts" ? reportDoubtItems[viewingReportEntry.index] : reportMistakeItems[viewingReportEntry.index] : null)) as ReportViewItem | null;
+  const viewingReportCopyText = viewingReportEntry && viewingReportItem ? viewingReportEntry.type === "learning"
+    ? viewingReportItem.text || ""
+    : viewingReportEntry.type === "review"
+      ? [["問い", viewingReportItem.cue], ["復習内容", viewingReportItem.text]].filter(([, value]) => value).map(([label, value]) => `${label}\n${value}`).join("\n\n")
+      : viewingReportEntry.type === "doubts"
+        ? [["疑問点", viewingReportItem.question], ["答え", viewingReportItem.answer]].filter(([, value]) => value).map(([label, value]) => `${label}\n${value}`).join("\n\n")
+        : [["問題", viewingReportItem.question], ["答え", viewingReportItem.answer]].filter(([, value]) => value).map(([label, value]) => `${label}\n${value}`).join("\n\n")
+    : "";
   const viewingDate = viewingReportEntry?.date || reportDate;
   const viewingPeers = viewingReportEntry ? state.reports.filter((report) => report.date === viewingDate).flatMap((report) => {
     const items = viewingReportEntry.type === "learning" ? report.learnedItems : viewingReportEntry.type === "review" ? report.reviewItems : viewingReportEntry.type === "doubts" ? report.doubtItems : report.mistakeItems;
@@ -1306,6 +1343,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     {reviewSessionSlot && reviewSessionDate && <ScheduledReviewWizard sessionDate={reviewSessionDate} slot={reviewSessionSlot} recall={reviewSessionRecall} entries={dueReviewItems} getUnitName={getUnitName} onRecallChange={(value) => setState((current) => ({ ...current, reviewRecalls: { ...current.reviewRecalls, [reviewSessionKey]: value } }))} onComplete={completeScheduledReview} onUncomplete={uncompleteScheduledReview} onClose={() => { setReviewSessionSlot(null); setReviewSessionDate(""); }} />}
     {section === "units" && selectedUnit && <UnitDetailPortal tab={unitDetailTab} unit={selectedUnit} summary={selectedUnit.summary} items={(unitDetailTab === "learning" ? unitLearningItems : unitDetailTab === "review" ? unitReviewItems : unitDetailTab === "doubts" ? unitDoubtItems : unitDetailTab === "mistakes" ? unitProblemItems : []) as UnitReportListItem[]} levels={state.understandingLevels} onSummaryChange={(summary) => setState((current) => ({ ...current, units: current.units.map((unit) => unit.id === selectedUnit.id ? { ...unit, summary } : unit) }))} onAdd={openReportEntry} onOpen={(type, item) => { setViewingReviewContent(false); setViewingReportEntry({ type, index: item.itemIndex, date: item.date, item }); }} />}
     {section === "daily" && <><ReflectionReminderPortal weekly={isWeekEnd} monthly={isMonthEnd} reportDate={reportDate} />{!journalTasksCollapsed && <ReflectionTaskPortal weekly={isWeekEnd} monthly={isMonthEnd} reportDate={reportDate} />}</>}
+    {viewingReportEntry && viewingReportItem && <ReportViewCopyPortal text={viewingReportCopyText} />}
     {viewingReportEntry && viewingReportItem && <ReportViewEditPortal onEdit={() => { const entry = viewingReportEntry; if (entry.date) handleReportDateChange(entry.date); setModalSubject(viewingReportItem.subject || ""); setModalMistakeReason(viewingReportItem.reason || ""); setModalMistakeReasonDetail(viewingReportItem.reasonDetail || ""); setProblemAnswerMode(viewingReportItem.answerMode === "journal" ? "journal" : "text"); setProblemAnswerJournalRows(viewingReportItem.answerJournalRows?.length ? viewingReportItem.answerJournalRows : [emptyJournalRow()]); setViewingReportEntry(null); setReportEntryModal(entry.type); setReportEntryIndex(entry.index); }} />}
     {viewingReportEntry && viewingReportItem && <ReportViewDeletePortal onDelete={deleteViewingReport} />}
     {viewingReportEntry && viewingReportItem && <ReportViewNavigationPortal canPrevious={viewingPeerIndex > 0} canNext={viewingPeerIndex >= 0 && viewingPeerIndex < viewingPeers.length - 1} onPrevious={() => moveViewingReport(-1)} onNext={() => moveViewingReport(1)} />}

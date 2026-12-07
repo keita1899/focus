@@ -356,10 +356,14 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyReportViewModal header > div { margin-right: auto; }
 .studyReportViewModal header small { color: #3159a7; font-weight: 900; }
 .studyReportViewModal header button { border: 0; background: transparent; color: var(--danger); font-size: 1.25rem; }
-.studyReportViewModal header .studyReportViewEdit { order: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; color: #3159a7; font-size: 1.05rem; }
-.studyReportViewModal header .studyReportViewDelete { order: 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; color: var(--danger); }
+.studyReportViewModal header .studyReportViewCopy { order: 1; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; color: #52627c; font-size: 1rem; }
+.studyReportViewModal header .studyReportViewCopy svg { width: 18px; height: 18px; }
+.studyReportViewModal header .studyReportViewCopy.copied { background: #e3f3e9; color: #176b55; }
+.studyReportViewModal header .studyReportViewCopy:disabled { opacity: .35; }
+.studyReportViewModal header .studyReportViewEdit { order: 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; color: #3159a7; font-size: 1.05rem; }
+.studyReportViewModal header .studyReportViewDelete { order: 3; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; color: var(--danger); }
 .studyReportViewModal header .studyReportViewDelete svg { width: 18px; height: 18px; }
-.studyReportViewModal header > button:not(.studyReportViewEdit, .studyReportViewDelete) { order: 3; }
+.studyReportViewModal header > button:not(.studyReportViewCopy, .studyReportViewEdit, .studyReportViewDelete) { order: 4; }
 .studyReportViewNavigation { display: flex; justify-self: center; gap: 6px; margin-top: 4px; }
 .studyReportViewModal > .studyReportViewNavigation button { display: grid; place-items: center; width: 38px; height: 34px; border: 1px solid #cfdaed; border-radius: 8px; background: #f7f9fd; color: #3159a7; font-size: 1.2rem; }
 .studyReportViewModal > .studyReportViewNavigation button:disabled { opacity: .3; cursor: default; }
