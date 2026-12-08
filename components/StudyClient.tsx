@@ -62,8 +62,32 @@ const now = () => new Date().toISOString();
 const displayDate = (value: string) => new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "short", day: "numeric" }).format(new Date(value));
 const displayDateTime = (value: string) => new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
 const resizeTextarea = (target: HTMLTextAreaElement, minHeight = 0) => {
+  const active = document.activeElement === target;
+  const selectionStart = target.selectionStart;
+  const selectionEnd = target.selectionEnd;
+  const previousHeight = target.offsetHeight;
+  let scrollParent: HTMLElement | null = null;
+  if (active) {
+    let parent = target.parentElement;
+    while (parent) {
+      const overflowY = window.getComputedStyle(parent).overflowY;
+      if ((overflowY === "auto" || overflowY === "scroll") && parent.scrollHeight > parent.clientHeight) { scrollParent = parent; break; }
+      parent = parent.parentElement;
+    }
+  }
+  const previousScrollTop = scrollParent?.scrollTop || 0;
+  const previousWindowScroll = { x: window.scrollX, y: window.scrollY };
   target.style.height = "auto";
   target.style.height = `${Math.max(minHeight, target.scrollHeight)}px`;
+  if (!active) return;
+  const heightChange = target.offsetHeight - previousHeight;
+  const restoreScroll = () => {
+    if (scrollParent) scrollParent.scrollTop = previousScrollTop + heightChange;
+    else window.scrollTo(previousWindowScroll.x, previousWindowScroll.y + heightChange);
+  };
+  target.setSelectionRange(selectionStart, selectionEnd);
+  restoreScroll();
+  requestAnimationFrame(restoreScroll);
 };
 const markReviewContent = (element: HTMLElement, hasContent: boolean) => {
   element.classList.toggle("reviewHasContent", hasContent);
