@@ -1182,6 +1182,9 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   const reportEntryLabels: Record<ReportEntryTab, string> = { learning: "講義", review: "復習", doubts: "疑問点", mistakes: "問題" };
   const openReportEntry = (tab: ReportEntryTab, index: number | null = null, lectureContext = "") => {
     const draft = reportModalDrafts.current[`${tab}:${index ?? "new"}`];
+    if (tab === "learning" && index === null && draft) {
+      draft.values = { subject: draft.values.subject || "", lectureId: draft.values.lectureId || "" };
+    }
     if (tab === "review" && index === null && draft) delete draft.values.text;
     const entry = index === null ? null : tab === "learning" ? reportLearnedItems[index] : tab === "review" ? reportReviewItems[index] : tab === "doubts" ? reportDoubtItems[index] : reportMistakeItems[index];
     const retained = tab === "learning" && index === null ? retainedLectureSelection.current : { subject: "", lectureId: "" };
@@ -1189,7 +1192,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     const contextualLecture = state.lectures.find((lecture) => lecture.id === contextualLectureId);
     const entryLectureId = entry && "lectureId" in entry ? entry.lectureId || "" : "";
     setModalSubject(entry ? entry.subject || "" : draft?.values.subject || contextualLecture?.subject || retained.subject || (section === "units" ? selectedUnit?.subject || "" : ""));
-    setModalUnitId(entry ? entry.unitId || "" : draft?.values.unitId || (section === "units" ? selectedUnitId : ""));
+    setModalUnitId(entry ? entry.unitId || "" : tab === "learning" ? "" : draft?.values.unitId || (section === "units" ? selectedUnitId : ""));
     setModalLectureId(entry ? entryLectureId : draft?.values.lectureId || contextualLectureId || retained.lectureId);
     const mistake = tab === "mistakes" && index !== null ? reportMistakeItems[index] : null;
     setModalMistakeReason(mistake ? mistake.reason || "" : draft?.values.reason || "");
