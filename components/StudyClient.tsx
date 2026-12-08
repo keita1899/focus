@@ -413,8 +413,8 @@ function UnitDetailPortal({ tab, unit, summary, items, levels, onSummaryChange, 
   const [summaryMode, setSummaryMode] = useState<"editor" | "preview">("editor");
   useEffect(() => {
     setTarget(document.querySelector(".studyUnitDetail"));
-    const firstTab = document.querySelector(".studyUnitTabs button");
-    if (firstTab?.firstChild) firstTab.firstChild.textContent = "要点";
+    const lectureTab = document.querySelectorAll(".studyUnitTabs button").item(1);
+    if (lectureTab?.firstChild) lectureTab.firstChild.textContent = "講義";
   }, [tab, unit.id]);
   useEffect(() => {
     if (tab !== "review" || !target) return;
@@ -663,10 +663,12 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   const [studySettingsTab, setStudySettingsTab] = useState<StudySettingsTab>("frequency");
   const [selectedUnitId, setSelectedUnitId] = useState(() => state.units[0]?.id || "");
   const [expandedUnitSubjects, setExpandedUnitSubjects] = useState<string[]>(() => state.units[0]?.subject ? [state.units[0].subject] : []);
-  const [unitDetailTab, setUnitDetailTab] = useState<UnitDetailTab>("overview");
+  const [unitDetailTab, setUnitDetailTab] = useState<UnitDetailTab>("learning");
   const [selectedLectureId, setSelectedLectureId] = useState(() => state.lectures[0]?.id || "");
   const [expandedLectureSubjects, setExpandedLectureSubjects] = useState<string[]>(() => state.lectures[0]?.subject ? [state.lectures[0].subject] : []);
   const [lectureNoteMode, setLectureNoteMode] = useState<"editor" | "preview">("editor");
+  useEffect(() => { setUnitDetailTab("learning"); }, [selectedUnitId]);
+  useEffect(() => { if (unitDetailTab === "overview") setUnitDetailTab("learning"); }, [unitDetailTab]);
   useEffect(() => {
     if (modalLectureId && !state.lectures.some((lecture) => lecture.id === modalLectureId && lecture.subject === modalSubject)) setModalLectureId("");
     if (modalUnitId && !state.units.some((unit) => unit.id === modalUnitId && unit.subject === modalSubject)) setModalUnitId("");

@@ -731,10 +731,10 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyLecturesPage .studyUnitSubject > button small { color: #8090ad; font-size: .7rem; }
 .studyLectureHeaderStatus { display: flex; align-items: center; gap: 10px; }
 .studyLectureHeaderStatus > strong { color: #3159a7; font-size: .82rem; }
-.studyLectureNote { display: grid; gap: 0; }
+.studyLectureNote { display: none; }
 .studyLectureNote .studyJournalMarkdownTabs { justify-self: end; }
 .studyLectureNote .studyUnitSummary, .studyLectureNote .studyUnitSummaryPreview { min-height: 260px; }
-.studyLectureReports { display: grid; gap: 10px; margin-top: 24px; }
+.studyLectureReports { display: grid; gap: 10px; margin-top: 0; }
 .studyLectureReports > header { display: flex; align-items: center; justify-content: space-between; }
 .studyLectureReports > header h3 { font-size: 1rem; }
 .studyLectureReports > header span { color: var(--muted); font-size: .8rem; font-weight: 800; }
@@ -864,6 +864,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyUnitsContent > header small { color: var(--muted); font-weight: 800; }
 .studyUnitTabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid #cad7f3; }
 .studyUnitTabs button { min-height: 42px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); padding: 0 15px; font-weight: 900; white-space: nowrap; }
+.study-section-units .studyUnitTabs button:first-child { display: none; }
 .studyUnitTabs button.active { border-bottom-color: #3159a7; color: #3159a7; }
 .studyUnitDetail { min-width: 0; }
 .studyUnitDetail:has(.studyUnitEnhanced) > :not(.studyUnitEnhanced) { display: none; }
