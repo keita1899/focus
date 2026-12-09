@@ -2055,6 +2055,7 @@ h2 {
 .visionForm label, .visionForm fieldset { display: grid; gap: 6px; margin: 0; border: 0; padding: 0; color: var(--muted); font-size: .82rem; font-weight: 900; }
 .visionForm textarea, .visionForm input { min-height: 42px; border: 1px solid var(--line); border-radius: 8px; background: white; padding: 9px; color: var(--ink); resize: vertical; }
 .visionForm textarea { min-height: 72px; }
+.visionForm .visionAutoResizeTextarea { overflow-y: hidden; resize: none; }
 .visionForm fieldset label { grid-template-columns: 24px minmax(0, 1fr); align-items: start; }
 .visionForm fieldset label span { padding-top: 10px; text-align: center; }
 .visionExamRow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }

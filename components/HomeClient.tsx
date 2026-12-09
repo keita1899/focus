@@ -182,6 +182,11 @@ const dailyPatterns: DailyPattern[] = ["work", "holiday"];
 const defaultShortExamDate = "2027-12-12";
 const defaultEssayExamDate = "2028-08-18";
 
+function resizeVisionTextarea(textarea: HTMLTextAreaElement) {
+  textarea.style.height = "auto";
+  textarea.style.height = `${textarea.scrollHeight}px`;
+}
+
 function savePlanner(value: string) {
   return fetch("/api/planner", {
     method: "PUT",
@@ -245,11 +250,11 @@ function VisionPanel({ vision, editing, onEdit, onChange, onConfirm }: { vision:
   const examDate = (value: string) => new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "long", day: "numeric", weekday: "short" }).format(new Date(`${value}T00:00:00`));
   const daysUntil = (value: string) => { const today = new Date(); today.setHours(0, 0, 0, 0); const remaining = Math.ceil((new Date(`${value}T00:00:00`).getTime() - today.getTime()) / 86_400_000); return remaining >= 0 ? `あと${remaining.toLocaleString()}日` : `${Math.abs(remaining).toLocaleString()}日前`; };
   if (editing) return <section className="visionPanel"><header><h2>ビジョン</h2><button type="button" onClick={onEdit}>表示に戻る</button></header><div className="visionForm">
-    <label>目標<textarea value={vision.goal} onChange={(event) => onChange({ ...vision, goal: event.currentTarget.value })} /></label>
+    <label>目標<textarea className="visionAutoResizeTextarea" rows={1} value={vision.goal} ref={(textarea) => { if (textarea) resizeVisionTextarea(textarea); }} onInput={(event) => resizeVisionTextarea(event.currentTarget)} onChange={(event) => onChange({ ...vision, goal: event.currentTarget.value })} /></label>
     <div className="visionExamRow"><label>短答式試験<input type="date" value={vision.shortExamMonth} onChange={(event) => onChange({ ...vision, shortExamMonth: event.currentTarget.value })} /></label><label>論文式試験<input type="date" value={vision.essayExamMonth} onChange={(event) => onChange({ ...vision, essayExamMonth: event.currentTarget.value })} /></label></div>
     <fieldset><legend>会計士を目指す理由</legend>{vision.reasons.map((reason, index) => <label key={index}><span>{circledNumbers[index]}</span><textarea value={reason} onChange={(event) => onChange({ ...vision, reasons: vision.reasons.map((item, itemIndex) => itemIndex === index ? event.currentTarget.value : item) })} /></label>)}</fieldset>
     <fieldset><legend>5つのルール</legend>{vision.rules.map((rule, index) => <label key={index}><span>{circledNumbers[index]}</span><textarea value={rule} onChange={(event) => onChange({ ...vision, rules: vision.rules.map((item, itemIndex) => itemIndex === index ? event.currentTarget.value : item) })} /></label>)}</fieldset>
-    <label>実現したい未来<textarea value={vision.future} onChange={(event) => onChange({ ...vision, future: event.currentTarget.value })} /></label>
+    <label>実現したい未来<textarea className="visionAutoResizeTextarea" rows={1} value={vision.future} ref={(textarea) => { if (textarea) resizeVisionTextarea(textarea); }} onInput={(event) => resizeVisionTextarea(event.currentTarget)} onChange={(event) => onChange({ ...vision, future: event.currentTarget.value })} /></label>
     <label className="visionTimeField">毎日表示する時間<input type="time" value={vision.showAfterTime} onChange={(event) => onChange({ ...vision, showAfterTime: event.currentTarget.value })} /></label>
   </div></section>;
   const text = (value: string) => value.trim() || "未設定";
