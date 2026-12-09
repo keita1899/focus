@@ -1231,7 +1231,10 @@ export default function HomeClient({
   const todayRoadmapTasks = roadmapScheduledTasks.filter((task) => task.scheduledDate === todayKey && !isRoadmapTaskOverdue(task));
   const roadmapModalTask = roadmapTaskModalId ? roadmapScheduledTasks.find((task) => task.id === roadmapTaskModalId) : undefined;
   const hasOverdueTasks = overdueWeeklyTasks.length + overdueMonthlyTasks.length + overdueInboxTasks.length + overdueRoadmapTasks.length > 0;
-  const todayWeeklyTasks = planner.weeklyTasks.filter((task) => task.weekday === currentWeekday);
+  const todayWeeklySlotKey = getWeeklySlotKey(currentWeekKey, currentWeekday);
+  const todayWeeklyTasks = planner.weeklyTasks.filter(
+    (task) => task.weekday === currentWeekday && !task.completedWeeks.includes(todayWeeklySlotKey),
+  );
   const todayMonthlyTasks = planner.monthlyTasks.filter((task) => task.dayOfMonth === currentDayOfMonth);
   const hasTodaySideTasks = hasOverdueTasks || todayWeeklyTasks.length > 0 || todayMonthlyTasks.length > 0;
   const homeTabs: Array<{ key: HomeTab; label: string }> = [
