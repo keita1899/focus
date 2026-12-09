@@ -2064,7 +2064,7 @@ h2 {
 .visionDisplay h3 { justify-self: start; border-left: 4px solid var(--accent); border-radius: 0 6px 6px 0; background: #edf5f0; color: var(--accent-strong); padding: 5px 9px; font-size: .9rem; }
 .visionDisplay p, .visionDisplay li { white-space: pre-wrap; line-height: 1.7; }
 .visionGoal { border-radius: 12px; background: #e8f3ec; padding: 12px 20px; text-align: center; }
-.visionGoal h3 { justify-self: start; border-left: 0; border-bottom: 3px solid var(--accent-strong); border-radius: 6px 6px 0 0; background: #d8ebe0; padding: 4px 8px 5px; }
+.visionGoal h3 { justify-self: start; border-left: 0; border-bottom: 3px solid var(--accent-strong); border-radius: 6px 6px 0 0; background: #d8ebe0; margin-block: 0; padding: 0 8px; }
 .visionGoal p { margin: 0; color: var(--accent-strong); font-size: clamp(1.3rem, 3vw, 1.8rem); font-weight: 900; line-height: 1.55; }
 .visionExamDisplay { width: min(100%, 440px); margin: 0 auto; }
 .visionExamDisplay > section { gap: 3px !important; }
@@ -2083,7 +2083,7 @@ h2 {
 .visionNumberedList li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 5px; }
 .visionNumberedList li > span { color: var(--accent-strong); font-weight: 900; }
 .visionFuture { border: 2px solid #8094bd; border-radius: 12px; background: #f5f7fb; padding: 18px; }
-.visionFuture h3 { border-left-color: #3159a7; background: #e7ecf7; color: #3159a7; }
+.visionFuture h3 { border-left-color: #3159a7; background: #e7ecf7; color: #3159a7; margin-block: 0; padding: 0 9px; }
 .visionFuture p { color: #243b68; font-size: 1.08rem; font-weight: 800; }
 .visionConfirmButton { justify-self: end; }
 .visionModalBackdrop { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; overflow-y: auto; padding: 24px; background: rgba(18, 42, 31, .58); }
