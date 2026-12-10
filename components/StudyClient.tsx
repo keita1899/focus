@@ -254,6 +254,38 @@ function JournalLectureTabs({ lectures, selectedLectureId, onSelectLecture, onCo
   </div>;
 }
 
+function JournalUnitPicker({ units, onAdd, onClose }: {
+  units: StudyUnit[];
+  onAdd: (unitId: string) => void;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+
+  return <dialog className="studyJournalUnitPicker" ref={dialogRef} aria-labelledby="study-journal-unit-picker-title"
+    onCancel={(event) => { event.preventDefault(); onClose(); }}
+    onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <form className="studyReportEntryModal" onSubmit={(event) => {
+      event.preventDefault();
+      onAdd(String(new FormData(event.currentTarget).get("unitId") || ""));
+    }}>
+      <header><h2 id="study-journal-unit-picker-title">単元を追加</h2></header>
+      <label>単元<select name="unitId" defaultValue="" required autoFocus>
+        <option value="">単元を選択</option>
+        {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
+      </select></label>
+      <div className="studyReportModalActions">
+        <button type="button" onClick={onClose}>キャンセル</button>
+        <button type="submit">追加</button>
+      </div>
+    </form>
+  </dialog>;
+}
+
 function JournalUnitNote({ item, unitName, onSave, onDelete }: {
   item: ReportLearned;
   unitName: string;
@@ -263,7 +295,7 @@ function JournalUnitNote({ item, unitName, onSave, onDelete }: {
   const [draft, setDraft] = useState<string | null>(null);
   return <article>
     <button type="button" aria-label="単元を削除" onClick={onDelete}>×</button>
-    <strong>{unitName || item.title || "単元"}</strong>
+    <strong className="studyJournalUnitTitle">{unitName || item.title || "単元"}</strong>
     {draft === null ? <div className="studyJournalUnitText studyLectureMarkdownBody" role="button" tabIndex={0} aria-label="単元の内容を編集"
       onDoubleClick={() => setDraft(item.text)}
       onKeyDown={(event) => {
@@ -316,7 +348,9 @@ function JournalReviewForm({ initial, levels, onSave, onCancel }: {
     </div>
     <div className="studyJournalReviewFormActions">
       {onCancel && <button type="button" onClick={onCancel}>キャンセル</button>}
-      <button className="studyJournalReviewSubmit" type="submit" disabled={!hasContent} aria-label={initial ? "復習を保存" : "復習を追加"}>{initial ? "保存" : "＋"}</button>
+      <button className={`studyJournalReviewSubmit${initial ? "" : " studyJournalReviewAdd"}`} type="submit" disabled={!hasContent} aria-label={initial ? "復習を保存" : "復習を追加"}>
+        {initial ? "保存" : <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" /></svg>}
+      </button>
     </div>
   </form>;
 }
@@ -338,7 +372,9 @@ function JournalReviewItem({ item, levels, onSave, onDelete }: {
       {item.text.trim() && <small>内容あり</small>}
       {level && <span className={`studyUnderstandingLabel level-${level.id}`}>{level.name}</span>}
       <div className="studyJournalReviewItemActions">
-        <button type="button" onClick={() => setEditing(true)} aria-label="復習を編集">編集</button>
+        <button className="studyJournalReviewEdit" type="button" onClick={() => setEditing(true)} aria-label="復習を編集">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 20 4.5-1 11-11a2.1 2.1 0 0 0-3-3l-11 11L4 20Zm10.5-13 3 3" /></svg>
+        </button>
         <button className="studyJournalReviewDelete" type="button" aria-label="復習を削除" onClick={onDelete}>×</button>
       </div>
     </div>}
@@ -807,7 +843,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   const [relatedLectureId, setRelatedLectureId] = useState("");
   const [relatedUnitId, setRelatedUnitId] = useState("");
   const [journalUnitSelection, setJournalUnitSelection] = useState<{ lectureKey: string; unitId: string } | null>(null);
-  const [openJournalUnitForm, setOpenJournalUnitForm] = useState<string | null>(null);
+  const [journalUnitPickerKey, setJournalUnitPickerKey] = useState<string | null>(null);
   const [viewingReportEntry, setViewingReportEntry] = useState<{ type: ReportEntryTab; index: number; date?: string; item?: ReportViewItem } | null>(null);
   const [viewingReviewContent, setViewingReviewContent] = useState(false);
   const [reviewSessionSlot, setReviewSessionSlot] = useState<"morning" | "evening" | null>(null);
@@ -1582,20 +1618,16 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   const journalLecture = state.lectures.find((lecture) => lecture.id === selectedDailyLecture?.id);
   const journalUnits = state.units.filter((unit) => unit.subject === journalLecture?.subject);
   const journalLectureKey = `${reportDate}:${selectedDailyLectureId}`;
-  const addJournalUnitNote = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!journalLecture) return;
-    const fields = new FormData(event.currentTarget);
-    const unitId = String(fields.get("unitId") || "");
-    if (!availableJournalUnits.some((unit) => unit.id === unitId)) return;
+  const addJournalUnitNote = (unitId: string) => {
+    if (!journalLecture || !availableJournalUnits.some((unit) => unit.id === unitId)) return;
     const item: ReportLearned = {
       kind: "unit", lectureId: journalLecture.id, subject: journalLecture.subject, unitId,
-      text: String(fields.get("text") || "").trim(), createdAt: new Date().toISOString(),
+      text: "", createdAt: new Date().toISOString(),
     };
     setReportLearnedItems((current) => [...current, item]);
     setJournalUnitSelection({ lectureKey: journalLectureKey, unitId });
     setReportDetailTab("learning");
-    setOpenJournalUnitForm(null);
+    setJournalUnitPickerKey(null);
   };
   const addJournalReview = (fields: ReviewFields) => {
     if (!journalLecture || !selectedJournalUnitId) return;
@@ -1693,19 +1725,9 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
                       onClick={() => setJournalUnitSelection({ lectureKey: journalLectureKey, unitId })}
                     >{unitId ? getUnitName(unitId) || "単元" : "単元未設定"}</button>)}
                   </div>
-                  {journalLecture && availableJournalUnits.length > 0 && <button className="studyJournalCreateEntry" type="button" onClick={() => setOpenJournalUnitForm(openJournalUnitForm === journalLectureKey ? null : journalLectureKey)}>＋ 単元を追加</button>}
+                  {journalLecture && availableJournalUnits.length > 0 && <button className="studyJournalCreateEntry" type="button" onClick={() => setJournalUnitPickerKey(journalLectureKey)}>＋ 単元を追加</button>}
                 </div>}
-                {openJournalUnitForm === journalLectureKey && journalLecture && <form className="studyJournalUnitForm" onSubmit={addJournalUnitNote}>
-                  <label>単元<select name="unitId" defaultValue="" required autoFocus>
-                    <option value="">単元を選択</option>
-                    {availableJournalUnits.map((unit) => <option key={unit.id} value={unit.id}>{unit.name}</option>)}
-                  </select></label>
-                  <textarea name="text" aria-label="単元の内容" placeholder="内容" rows={5} />
-                  <div>
-                    <button type="button" onClick={() => setOpenJournalUnitForm(null)}>キャンセル</button>
-                    <button type="submit">保存</button>
-                  </div>
-                </form>}
+                {journalUnitPickerKey === journalLectureKey && <JournalUnitPicker units={availableJournalUnits} onAdd={addJournalUnitNote} onClose={() => setJournalUnitPickerKey(null)} />}
                 {showJournalUnitContent && <>
                   <div className="studyJournalEntryToolbar">
                     <div className="studyDailyReportTabs" role="tablist" aria-label="講義の記録" onKeyDown={navigateJournalTabs}>
