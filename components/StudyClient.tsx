@@ -20,7 +20,7 @@ type StudyLecture = { id: string; name: string; subject: string; order: number; 
 type UnderstandingLevel = { id: string; level: number; name: string; description: string };
 type ReportDoubt = { subject?: string; unitId?: string; lectureId?: string; createdAt?: string; question: string; answer: string; resolved: boolean };
 type ReportLearned = { subject: string; unitId?: string; lectureId?: string; createdAt?: string; title?: string; text: string; kind?: "unit"; completed?: boolean; completedTimingKeys?: string[] };
-type ReportReview = { subject: string; unitId?: string; lectureId?: string; createdAt?: string; understandingLevelId?: string; cue?: string; text: string; completedTimingKeys?: string[] };
+type ReportReview = { subject: string; unitReview?: true; unitId?: string; lectureId?: string; createdAt?: string; understandingLevelId?: string; cue?: string; text: string; completedTimingKeys?: string[] };
 type ReportMistake = { subject?: string; unitId?: string; lectureId?: string; createdAt?: string; material?: string; page?: string; reason?: string; reasonDetail?: string; understandingLevelId?: string; answerMode?: "text" | "journal"; answerJournalRows?: JournalRow[]; question: string; answer: string };
 type ReportViewItem = Partial<ReportDoubt & ReportLearned & ReportReview & ReportMistake> & { subject?: string; unitId?: string; lectureId?: string };
 type StudyJournalTask = { id: string; title: string; completedDates: string[]; contentByDate: Record<string, string> };
@@ -383,10 +383,11 @@ const defaultJournalUnderstanding = (levels: UnderstandingLevel[]) =>
 
 type ReviewFields = Pick<ReportReview, "cue" | "text" | "understandingLevelId">;
 
-function JournalReviewForm({ initial, levels, onSave, onCancel }: {
+function JournalReviewForm({ initial, levels, units, onSave, onCancel }: {
   initial?: ReviewFields;
   levels: UnderstandingLevel[];
-  onSave: (item: ReviewFields) => void;
+  units?: StudyUnit[];
+  onSave: (item: ReviewFields, unit?: StudyUnit) => void;
   onCancel: () => void;
 }) {
   const defaultLevelId = defaultJournalUnderstanding(levels)?.id;
@@ -395,13 +396,26 @@ function JournalReviewForm({ initial, levels, onSave, onCancel }: {
     text: initial?.text || "",
     understandingLevelId: levels.find((level) => level.id === initial?.understandingLevelId)?.id || defaultLevelId,
   });
+  const [unitId, setUnitId] = useState("");
+  const [unitQuery, setUnitQuery] = useState("");
+  const selectedUnit = units?.find((unit) => unit.id === unitId);
+  const query = unitQuery.trim().toLocaleLowerCase();
+  const matchingUnits = units?.filter((unit) => unit.id === unitId || `${unit.subject} ${unit.name}`.toLocaleLowerCase().includes(query));
   const hasContent = Boolean(draft.cue?.trim() || draft.text.trim());
-  const formRef = useCloseEmptyJournalForm(!hasContent && draft.understandingLevelId === defaultLevelId, onCancel);
+  const canSave = hasContent && (!units || Boolean(selectedUnit));
+  const formRef = useCloseEmptyJournalForm(!hasContent && draft.understandingLevelId === defaultLevelId && !unitId, onCancel);
   return <form className="studyJournalCardForm" ref={formRef} onSubmit={(event) => {
     event.preventDefault();
-    if (!hasContent) return;
-    onSave({ ...draft, cue: draft.cue?.trim(), text: draft.text.trim() });
+    if (!canSave) return;
+    onSave({ ...draft, cue: draft.cue?.trim(), text: draft.text.trim() }, selectedUnit);
   }}>
+    {matchingUnits && <div className="studyJournalReviewUnitSelect">
+      <input type="search" aria-label="単元を検索" placeholder="単元を検索" value={unitQuery} onChange={(event) => setUnitQuery(event.currentTarget.value)} />
+      <select aria-label="単元" value={unitId} required onChange={(event) => setUnitId(event.currentTarget.value)}>
+        <option value="">{matchingUnits.length ? "単元を選択" : "該当する単元なし"}</option>
+        {matchingUnits.map((unit) => <option key={unit.id} value={unit.id}>{unit.subject} / {unit.name}</option>)}
+      </select>
+    </div>}
     <div className="studyJournalReviewRow">
       <textarea className="studyJournalCardQuestion" autoFocus aria-label="問い" placeholder="問い" rows={2} value={draft.cue || ""} onChange={(event) => setDraft({ ...draft, cue: event.currentTarget.value })} />
       <textarea className="studyJournalCardContent" aria-label="内容" placeholder="内容（任意）" rows={2} value={draft.text} onChange={(event) => setDraft({ ...draft, text: event.currentTarget.value })} />
@@ -409,7 +423,7 @@ function JournalReviewForm({ initial, levels, onSave, onCancel }: {
         {levels.map((level) => <option key={level.id} value={level.id}>{level.name}</option>)}
       </select>
     </div>
-    <JournalCardFormActions canSave={hasContent} onCancel={onCancel} />
+    <JournalCardFormActions canSave={canSave} onCancel={onCancel} />
   </form>;
 }
 
@@ -427,9 +441,10 @@ function journalCardEditingHandlers(onEdit: () => void) {
   };
 }
 
-function JournalReviewItem({ item, levels, onSave, onDelete }: {
+function JournalReviewItem({ item, levels, unitName, onSave, onDelete }: {
   item: ReportReview;
   levels: UnderstandingLevel[];
+  unitName?: string;
   onSave: (fields: ReviewFields) => void;
   onDelete: () => void;
 }) {
@@ -437,6 +452,7 @@ function JournalReviewItem({ item, levels, onSave, onDelete }: {
   const [showContent, setShowContent] = useState(false);
   const level = levels.find((value) => value.id === item.understandingLevelId) || defaultJournalUnderstanding(levels);
   return <li className="studyJournalCard">
+    {unitName && <small className="studyJournalReviewUnitName">{unitName}</small>}
     {editing ? <JournalReviewForm initial={item} levels={levels} onCancel={() => setEditing(false)} onSave={(fields) => {
       onSave(fields);
       setEditing(false);
@@ -691,9 +707,9 @@ function ScheduledReviewPicker({ sessions, onSelect, onClose }: { sessions: Sche
   </div>;
 }
 
-function ScheduledReviewWizard({ sessionDate, slot, recall, lectures, entries: initialEntries, getUnitName, getLectureName, onRecallChange, onComplete, onUncomplete, onClose }: { sessionDate: string; slot: "morning" | "evening"; recall: string; lectures: ReportLearned[]; entries: ScheduledReviewEntry[]; getUnitName: (unitId?: string) => string; getLectureName: (lectureId?: string) => string; onRecallChange: (value: string) => void; onComplete: (entry: ScheduledReviewEntry, keys: string[]) => void; onUncomplete: (entry: ScheduledReviewEntry, keys: string[]) => void; onClose: () => void }) {
+function ScheduledReviewWizard({ sessionDate, slot, recall, lectures, entries: initialEntries, getUnitName, getLectureName, getUnitNotes, onRecallChange, onComplete, onUncomplete, onClose }: { sessionDate: string; slot: "morning" | "evening"; recall: string; lectures: ReportLearned[]; entries: ScheduledReviewEntry[]; getUnitName: (unitId?: string) => string; getLectureName: (lectureId?: string) => string; getUnitNotes: (unitId: string) => Array<{ date: string; text: string }>; onRecallChange: (value: string) => void; onComplete: (entry: ScheduledReviewEntry, keys: string[]) => void; onUncomplete: (entry: ScheduledReviewEntry, keys: string[]) => void; onClose: () => void }) {
   const [entries] = useState(initialEntries);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(() => initialEntries.length > 0 && initialEntries.every((entry) => entry.item.unitReview) ? 2 : 0);
   const [showContent, setShowContent] = useState(false);
   const [recallItems, setRecallItems] = useState(() => recall.split("\n").filter(Boolean).length ? recall.split("\n") : [""]);
   const [focusRecallIndex, setFocusRecallIndex] = useState<number | null>(null);
@@ -740,11 +756,21 @@ function ScheduledReviewWizard({ sessionDate, slot, recall, lectures, entries: i
     return () => document.removeEventListener("click", moveReview, true);
   }, [entries, onComplete, onUncomplete, sessionDate, slot, step]);
   const current = step >= 2 ? entries[step - 2] : null;
+  const unitNotes = showContent && current?.item.unitReview && current.item.unitId ? getUnitNotes(current.item.unitId) : [];
   const updateRecall = (items: string[]) => { setRecallItems(items); onRecallChange(items.join("\n")); };
   const completed = current ? current.schedules.every((schedule) => current.item.completedTimingKeys?.includes(`${sessionDate}:${slot}:${schedule.day}`)) : false;
   const completeCurrent = () => { if (!current) return; const keys = current.schedules.map((schedule) => `${sessionDate}:${slot}:${schedule.day}`); onComplete(current, keys); setShowContent(false); if (step <= entries.length) setStep((value) => value + 1); };
   const finished = step > entries.length + 1;
-  return <div className="studyAnswerModalBackdrop" role="presentation"><section className="studyScheduledReviewWizard" role="dialog" aria-modal="true" aria-labelledby="scheduled-review-wizard-title"><header><div><small>{slot === "morning" ? "朝の復習" : "夜の復習"}</small><h2 id="scheduled-review-wizard-title">{step === 0 ? (slot === "morning" ? "昨日、何を学びましたか？" : "今日、何を学びましたか？") : step === 1 ? "講義を振り返る" : "復習する"}</h2></div><button type="button" onClick={onClose} aria-label="閉じる">×</button></header>{step === 0 ? <div className="studyRecallList"><p>見ずに思い出したことを箇条書きにしてください。</p>{recallItems.map((value, index) => <div key={index}><span aria-hidden="true">・</span><input value={value} autoFocus={index === 0} aria-label={`思い出したこと ${index + 1}`} onChange={(event) => updateRecall(recallItems.map((item, itemIndex) => itemIndex === index ? event.currentTarget.value : item))} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); updateRecall([...recallItems, ""]); } }} />{recallItems.length > 1 && <button type="button" aria-label={`${index + 1}行目を削除`} onClick={() => updateRecall(recallItems.filter((_, itemIndex) => itemIndex !== index))}>×</button>}</div>)}<button type="button" onClick={() => updateRecall([...recallItems, ""])}>＋ 項目を追加</button></div> : step === 1 ? <div className="studyScheduledReviewLectures">{lectures.length ? lectures.map((lecture, index) => <article key={`${lecture.createdAt || index}-${lecture.lectureId || index}`}><small>{[lecture.subject, getLectureName(lecture.lectureId), getUnitName(lecture.unitId)].filter(Boolean).join(" / ")}</small><div className="studyLectureMarkdownBody"><MarkdownPreview markdown={lecture.text} /></div></article>) : <p className="emptyText">対象日の講義はありません。</p>}</div> : current ? <article className="studyScheduledReviewCurrent"><small>{[current.item.subject, getUnitName(current.item.unitId)].filter(Boolean).join(" / ")}</small><h3>{current.item.cue || "復習内容を思い出す"}</h3><button className="studyScheduledReviewReveal" type="button" onClick={() => setShowContent((value) => !value)}>{showContent ? "答えを隠す ↑" : "答えを見る ↓"}</button>{showContent && <p>{current.item.text || "内容は登録されていません。"}</p>}{completed ? <strong className="studyScheduledReviewCompleted">完了済み</strong> : <button className="studyScheduledReviewComplete" type="button" onClick={completeCurrent}>この復習を完了</button>}</article> : <div className="studyScheduledReviewFinished"><strong>今回の復習が完了しました</strong></div>}<footer><button type="button" disabled={step === 0} onClick={() => { setShowContent(false); setStep((value) => Math.max(0, value - 1)); }}>‹ 前へ</button><span>{step === 0 ? "思い出す ・ 復習1回分" : step === 1 ? `講義 ・ ${lectures.length}件` : !finished ? `${step - 1} / ${entries.length}` : "復習1回分を完了"}</span>{finished ? <button type="button" onClick={onClose}>閉じる</button> : <button type="button" disabled={step === 0 && !recallItems.some((item) => item.trim())} onClick={() => { setShowContent(false); setStep((value) => value + 1); }}>次へ ›</button>}</footer></section></div>;
+  return <div className="studyAnswerModalBackdrop" role="presentation"><section className="studyScheduledReviewWizard" role="dialog" aria-modal="true" aria-labelledby="scheduled-review-wizard-title"><header><div><small>{slot === "morning" ? "朝の復習" : "夜の復習"}</small><h2 id="scheduled-review-wizard-title">{step === 0 ? (slot === "morning" ? "昨日、何を学びましたか？" : "今日、何を学びましたか？") : step === 1 ? "講義を振り返る" : "復習する"}</h2></div><button type="button" onClick={onClose} aria-label="閉じる">×</button></header>{step === 0 ? <div className="studyRecallList"><p>見ずに思い出したことを箇条書きにしてください。</p>{recallItems.map((value, index) => <div key={index}><span aria-hidden="true">・</span><input value={value} autoFocus={index === 0} aria-label={`思い出したこと ${index + 1}`} onChange={(event) => updateRecall(recallItems.map((item, itemIndex) => itemIndex === index ? event.currentTarget.value : item))} onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); updateRecall([...recallItems, ""]); } }} />{recallItems.length > 1 && <button type="button" aria-label={`${index + 1}行目を削除`} onClick={() => updateRecall(recallItems.filter((_, itemIndex) => itemIndex !== index))}>×</button>}</div>)}<button type="button" onClick={() => updateRecall([...recallItems, ""])}>＋ 項目を追加</button></div> : step === 1 ? <div className="studyScheduledReviewLectures">{lectures.length ? lectures.map((lecture, index) => <article key={`${lecture.createdAt || index}-${lecture.lectureId || index}`}><small>{[lecture.subject, getLectureName(lecture.lectureId), getUnitName(lecture.unitId)].filter(Boolean).join(" / ")}</small><div className="studyLectureMarkdownBody"><MarkdownPreview markdown={lecture.text} /></div></article>) : <p className="emptyText">対象日の講義はありません。</p>}</div> : current ? <article className="studyScheduledReviewCurrent"><small>{[current.item.subject, getUnitName(current.item.unitId)].filter(Boolean).join(" / ")}</small><h3>{current.item.cue || "復習内容を思い出す"}</h3><button className="studyScheduledReviewReveal" type="button" onClick={() => setShowContent((value) => !value)}>{showContent ? "答えを隠す ↑" : "答えを見る ↓"}</button>{showContent && <>
+      {current.item.text && <p>{current.item.text}</p>}
+      {unitNotes.length > 0 && <details className="studyScheduledReviewUnitNotes">
+        <summary>単元メモ</summary>
+        {unitNotes.map((note, index) => <article key={`${note.date}-${index}`} className="studyLectureMarkdownBody">
+          <time dateTime={note.date}>{displayDate(note.date)}</time><MarkdownPreview markdown={note.text} />
+        </article>)}
+      </details>}
+      {!current.item.text && !unitNotes.length && <p>内容は登録されていません。</p>}
+    </>}{completed ? <strong className="studyScheduledReviewCompleted">完了済み</strong> : <button className="studyScheduledReviewComplete" type="button" onClick={completeCurrent}>この復習を完了</button>}</article> : <div className="studyScheduledReviewFinished"><strong>今回の復習が完了しました</strong></div>}<footer><button type="button" disabled={step === 0} onClick={() => { setShowContent(false); setStep((value) => Math.max(0, value - 1)); }}>‹ 前へ</button><span>{step === 0 ? "思い出す ・ 復習1回分" : step === 1 ? `講義 ・ ${lectures.length}件` : !finished ? `${step - 1} / ${entries.length}` : "復習1回分を完了"}</span>{finished ? <button type="button" onClick={onClose}>閉じる</button> : <button type="button" disabled={step === 0 && !recallItems.some((item) => item.trim())} onClick={() => { setShowContent(false); setStep((value) => value + 1); }}>次へ ›</button>}</footer></section></div>;
 }
 
 type UnitReportListItem = ReportViewItem & { date: string; itemIndex: number };
@@ -900,7 +926,7 @@ function normalize(value: unknown): State {
       learnedItems: Array.isArray(item.learnedItems) ? item.learnedItems.map((value) => value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", unitId: typeof value.unitId === "string" ? value.unitId : "", lectureId: typeof value.lectureId === "string" ? value.lectureId : "", createdAt: typeof value.createdAt === "string" ? value.createdAt : "", title: typeof value.title === "string" ? value.title : "", text: typeof value.text === "string" ? value.text : "", kind: value.kind === "unit" ? "unit" as const : undefined, completed: typeof value.completed === "boolean" ? value.completed : undefined, completedTimingKeys: reviewTimingKeys(value.completedTimingKeys) } : { subject: "", unitId: "", lectureId: "", title: "", text: "" }) : [{ subject: "", unitId: "", lectureId: "", title: "", text: typeof item.learned === "string" ? item.learned : "" }],
       minutes: legacyMinutes,
       hours: Math.round(typeof item.hours === "number" && Number.isFinite(item.hours) ? Math.max(0, item.hours) : legacyMinutes / 60),
-      reviewItems: Array.isArray(item.reviewItems) ? item.reviewItems.map((value) => typeof value === "string" ? { subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: value } : value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", unitId: typeof value.unitId === "string" ? value.unitId : "", lectureId: typeof value.lectureId === "string" ? value.lectureId : "", createdAt: typeof value.createdAt === "string" ? value.createdAt : "", understandingLevelId: typeof value.understandingLevelId === "string" ? value.understandingLevelId : "", cue: typeof value.cue === "string" ? value.cue : "", text: typeof value.text === "string" ? value.text : "", completedTimingKeys: reviewTimingKeys(value.completedTimingKeys) } : { subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: "" }) : [{ subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: "" }],
+      reviewItems: Array.isArray(item.reviewItems) ? item.reviewItems.map((value) => typeof value === "string" ? { subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: value } : value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", unitId: typeof value.unitId === "string" ? value.unitId : "", lectureId: typeof value.lectureId === "string" ? value.lectureId : "", createdAt: typeof value.createdAt === "string" ? value.createdAt : "", understandingLevelId: typeof value.understandingLevelId === "string" ? value.understandingLevelId : "", cue: typeof value.cue === "string" ? value.cue : "", text: typeof value.text === "string" ? value.text : "", completedTimingKeys: reviewTimingKeys(value.completedTimingKeys), unitReview: value.unitReview === true ? true as const : undefined } : { subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: "" }) : [{ subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: "" }],
       doubtItems: Array.isArray(item.doubtItems) ? item.doubtItems.map((value) => typeof value === "string" ? { subject: "", unitId: "", lectureId: "", question: value, answer: "", resolved: false } : value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", unitId: typeof value.unitId === "string" ? value.unitId : "", lectureId: typeof value.lectureId === "string" ? value.lectureId : "", createdAt: typeof value.createdAt === "string" ? value.createdAt : "", question: typeof value.question === "string" ? value.question : "", answer: typeof value.answer === "string" ? value.answer : "", resolved: Boolean(value.resolved) } : { subject: "", unitId: "", lectureId: "", question: "", answer: "", resolved: false }) : [{ subject: "", unitId: "", lectureId: "", question: "", answer: "", resolved: false }],
       mistakeItems: Array.isArray(item.mistakeItems) ? item.mistakeItems.map((value) => typeof value === "string" ? { subject: "", unitId: "", lectureId: "", material: "", page: "", reason: "", understandingLevelId: "", answerMode: "text" as const, answerJournalRows: [], question: value, answer: "" } : value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", unitId: typeof value.unitId === "string" ? value.unitId : "", lectureId: typeof value.lectureId === "string" ? value.lectureId : "", createdAt: typeof value.createdAt === "string" ? value.createdAt : "", material: typeof value.material === "string" ? value.material : "", page: typeof value.page === "string" ? value.page : "", reason: typeof value.reason === "string" ? value.reason : "", understandingLevelId: typeof value.understandingLevelId === "string" ? value.understandingLevelId : "", answerMode: value.answerMode === "journal" ? "journal" as const : "text" as const, answerJournalRows: Array.isArray(value.answerJournalRows) ? value.answerJournalRows : [], question: typeof value.question === "string" ? value.question : "", answer: typeof value.answer === "string" ? value.answer : "" } : { subject: "", unitId: "", lectureId: "", material: "", page: "", reason: "", understandingLevelId: "", answerMode: "text" as const, answerJournalRows: [], question: "", answer: "" }) : [{ subject: "", unitId: "", lectureId: "", material: "", page: "", reason: "", understandingLevelId: "", answerMode: "text" as const, answerJournalRows: [], question: "", answer: "" }],
       memo: typeof item.memo === "string" ? item.memo : "",
@@ -1129,6 +1155,9 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     const schedules = entry.schedules.filter((schedule) => schedule[reviewSessionSlot] && addDateKey(entry.reportDate, schedule.day) === reviewSessionDate && !entry.item.completedTimingKeys?.includes(`${reviewSessionDate}:${reviewSessionSlot}:${schedule.day}`));
     return schedules.length ? [{ ...entry, schedules }] : [];
   }) : [];
+  const getReviewUnitNotes = (unitId: string) => state.reports.flatMap((report) =>
+    report.learnedItems.filter((item) => item.unitId === unitId && item.text.trim()).map((item) => ({ date: report.date, text: item.text })),
+  ).sort((left, right) => right.date.localeCompare(left.date));
   const reviewSessionLectureDate = reviewSessionDate ? addDateKey(reviewSessionDate, reviewSessionSlot === "morning" ? -1 : 0) : "";
   const reviewSessionLectures = state.reports.find((report) => report.date === reviewSessionLectureDate)?.learnedItems.filter((item) => item.text.trim()) || [];
   const reviewSessionKey = reviewSessionSlot && reviewSessionDate ? `${reviewSessionDate}:${reviewSessionSlot}` : "";
@@ -1375,7 +1404,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
       const text = String(form.get("text") || "").trim();
       const cue = String(form.get("cue") || "").trim();
       if (!cue && !text) return;
-      const entry = { subject, unitId, lectureId, createdAt, understandingLevelId: String(form.get("understandingLevelId") || ""), cue, text, completedTimingKeys: editingReview?.completedTimingKeys || [] };
+      const entry: ReportReview = { subject, unitId, lectureId: editingReview?.unitReview ? undefined : lectureId, unitReview: editingReview?.unitReview, createdAt, understandingLevelId: String(form.get("understandingLevelId") || ""), cue, text, completedTimingKeys: editingReview?.completedTimingKeys || [] };
       setReportReviewItems((current) => reportEntryIndex === null ? [...current.filter((item) => item.subject || item.cue || item.text), entry] : current.map((item, index) => index === reportEntryIndex ? entry : item));
     } else if (reportEntryModal === "doubts") {
       const question = String(form.get("question") || "").trim();
@@ -1750,9 +1779,14 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     const lecture = state.lectures.find((value) => value.id === item.lectureId);
     dailyLectureTabs.push({ id: item.lectureId, label: lecture ? `${lecture.subject} ${lecture.name}` : "講義", completed: false, hasLecture: false });
   }
-  const hasUnlinkedDailyEntries = [...reportLearnedItems, ...reportReviewItems, ...reportDoubtItems, ...reportMistakeItems].some((item) => !item.lectureId && ("text" in item && Boolean(item.text) || "cue" in item && Boolean(item.cue) || "question" in item && Boolean(item.question || item.answer)));
+  const unitReviewTabId = "unit-reviews";
+  const dailyUnitReviewItems = reportReviewItems.flatMap((item, index) => item.unitReview ? [{ item, index }] : []);
+  const isUnitReviewTab = selectedDailyLectureId === unitReviewTabId;
+  const hasUnlinkedDailyEntries = [...reportLearnedItems, ...reportReviewItems.filter((item) => !item.unitReview), ...reportDoubtItems, ...reportMistakeItems].some((item) => !item.lectureId && ("text" in item && Boolean(item.text) || "cue" in item && Boolean(item.cue) || "question" in item && Boolean(item.question || item.answer)));
   if (hasUnlinkedDailyEntries) dailyLectureTabs.push({ id: "unlinked", label: "未紐付け", completed: false, hasLecture: false });
   const hasDailyLecture = dailyLectureTabs.some((tab) => tab.hasLecture);
+  const canAddUnitReview = reportDate === todayDate;
+  if (canAddUnitReview || dailyUnitReviewItems.length) dailyLectureTabs.push({ id: unitReviewTabId, label: "単元の復習", completed: false, hasLecture: false });
   const selectedDailyLectureIndex = dailyLectureTabs.findIndex((tab) => tab.id === selectedDailyLectureId);
   const selectedDailyLecture = dailyLectureTabs.find((tab) => tab.id === selectedDailyLectureId && tab.hasLecture);
   const journalLecture = state.lectures.find((lecture) => lecture.id === selectedDailyLecture?.id);
@@ -1775,6 +1809,19 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     setReportReviewItems((current) => [...current, item]);
   };
 
+  const addUnitReview = (fields: ReviewFields, unit?: StudyUnit) => {
+    if (!unit || reportDate !== date()) return;
+    const item: ReportReview = { ...fields, unitReview: true, unitId: unit.id, subject: unit.subject, createdAt: now() };
+    setReportReviewItems((current) => [...current, item]);
+  };
+  const renderJournalReview = (item: ReportReview, index: number, unitName?: string) => <JournalReviewItem
+    key={`${item.createdAt || "review"}-${index}`}
+    item={item}
+    levels={state.understandingLevels}
+    unitName={unitName}
+    onSave={(fields) => setReportReviewItems((current) => current.map((review, itemIndex) => itemIndex === index ? { ...review, ...fields } : review))}
+    onDelete={() => setReportReviewItems((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+  />;
   const addJournalDoubt = (fields: DoubtFields) => {
     if (!journalLecture || !selectedJournalUnitId) return;
     const item: ReportDoubt = { ...fields, lectureId: journalLecture.id, subject: journalLecture.subject, unitId: selectedJournalUnitId, createdAt: new Date().toISOString() };
@@ -1790,7 +1837,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   }, [dailyLectureTabs.map((tab) => tab.id).join("|"), selectedDailyLectureId]);
   const lectureEntries = [
     ...reportLearnedItems.flatMap((item, index) => item.lectureId && item.kind !== "unit" ? [] : [{ type: "learning" as const, item, index, createdAt: item.createdAt || `0-learning-${index}` }]),
-    ...reportReviewItems.map((item, index) => ({ type: "review" as const, item, index, createdAt: item.createdAt || `0-review-${index}` })),
+    ...reportReviewItems.flatMap((item, index) => item.unitReview ? [] : [{ type: "review" as const, item, index, createdAt: item.createdAt || `0-review-${index}` }]),
     ...reportDoubtItems.map((item, index) => ({ type: "doubts" as const, item, index, createdAt: item.createdAt || `0-doubts-${index}` })),
     ...reportMistakeItems.map((item, index) => ({ type: "mistakes" as const, item, index, createdAt: item.createdAt || `0-mistakes-${index}` })),
   ].filter((entry) => (selectedDailyLectureId === "unlinked" ? !entry.item.lectureId : entry.item.lectureId === selectedDailyLectureId) && (entry.type === "learning" ? Boolean(entry.item.subject || entry.item.title || entry.item.text) : entry.type === "review" ? Boolean(entry.item.createdAt || entry.item.subject || entry.item.cue || entry.item.text) : entry.type === "doubts" ? Boolean(entry.item.question || entry.item.answer) : Boolean(entry.item.question || entry.item.answer)));
@@ -1883,80 +1930,83 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
           <section className="studyDaily studyJournal">
             <header className="studyJournalDateHeader"><section className="studyJournalGoals"><label className="monthlyGoal"><span><b aria-hidden="true">⚑</b>{reportDateValue.getMonth() + 1}月の目標</span><InlineEditableText value={state.monthlyGoals[monthKey] || ""} placeholder="目標を設定" ariaLabel="月間目標" onChange={(value) => setState((current) => ({ ...current, monthlyGoals: { ...current.monthlyGoals, [monthKey]: value } }))} />{isMonthEnd && <a className="studyReflectionReminder" href={`/study?page=reflection&type=month&date=${reportDate}`}>振り返り</a>}</label><label className="weeklyGoal"><span>今週の目標 <small>{weekLabel}</small></span><InlineEditableText value={state.weeklyGoals[weekKey] || ""} placeholder="目標を設定" ariaLabel="週間目標" onChange={(value) => setState((current) => ({ ...current, weeklyGoals: { ...current.weeklyGoals, [weekKey]: value } }))} /></label></section></header>
             {reportDateControls}
-            {dailyLectureTabs.length > 0 && <section className={`studyCard studyDailyReportForm studyDailyReportSimple${hasDailyLecture ? " hasLecture" : ""}`}>
+            {dailyLectureTabs.length > 0 && <section className={`studyCard studyDailyReportForm studyDailyReportSimple${hasDailyLecture || isUnitReviewTab ? " hasLecture" : ""}`}>
               <header className="studyJournalListHeader">
                 <JournalLectureTabs lectures={dailyLectureTabs} selectedLectureId={selectedDailyLectureId} onSelectLecture={(id) => { setSelectedDailyLectureId(id); setReportDetailTab("learning"); }} onComplete={completeDailyLecture} onOpenLecture={openDailyLecture} />
               </header>
               <div className="studyJournalLecturePanel" id="study-journal-lecture-panel" role="tabpanel" aria-labelledby={`study-journal-lecture-tab-${selectedDailyLectureIndex}`}>
-                {(journalUnitIds.length > 0 || journalLecture) && <div className="studyJournalEntryToolbar">
-                  <div className="studyDailyReportTabs studyJournalUnitTabs" role="group" aria-label="講義の単元">
-                    {journalUnitIds.map((unitId) => <button key={unitId} className={selectedJournalUnitId === unitId ? "active" : undefined}
-                      type="button" aria-pressed={selectedJournalUnitId === unitId}
-                      onClick={() => setJournalUnitSelection({ lectureKey: journalLectureKey, unitId })}
-                    >{unitId ? getUnitName(unitId) || "単元" : "単元未設定"}</button>)}
-                  </div>
-                  {journalLecture && availableJournalUnits.length > 0 && <button className="studyJournalCreateEntry" type="button" onClick={() => setJournalUnitPickerKey(journalLectureKey)}>＋ 単元を追加</button>}
-                </div>}
-                {journalUnitPickerKey === journalLectureKey && <JournalUnitPicker units={availableJournalUnits} onAdd={addJournalUnitNote} onClose={() => setJournalUnitPickerKey(null)} />}
-                {showJournalUnitContent && <>
-                  <div className="studyJournalEntryToolbar">
-                    <div className="studyDailyReportTabs" role="tablist" aria-label="講義の記録" onKeyDown={navigateJournalTabs}>
-                      {journalEntryTabs.map((tab) => <button
-                        key={tab.type}
-                        id={`study-journal-tab-${tab.type}`}
-                        className={reportDetailTab === tab.type ? "active" : undefined}
-                        type="button"
-                        role="tab"
-                        aria-selected={reportDetailTab === tab.type}
-                        aria-controls="study-journal-entry-panel"
-                        tabIndex={reportDetailTab === tab.type ? 0 : -1}
-                        onClick={() => setReportDetailTab(tab.type)}
-                      >{tab.label}{tab.type !== "learning" && <small className="studyJournalTabCount" aria-label={`${journalEntryCounts[tab.type]}件`}>{journalEntryCounts[tab.type]}</small>}</button>)}
+                {isUnitReviewTab ? <>
+                  <JournalCardList key={reportDate} addLabel="単元の復習を追加"
+                    renderForm={canAddUnitReview && state.units.length ? (close) => <JournalReviewForm units={state.units} levels={state.understandingLevels} onCancel={close}
+                      onSave={(fields, unit) => { addUnitReview(fields, unit); close(); }} /> : undefined}>
+                    {dailyUnitReviewItems.map(({ item, index }) => renderJournalReview(item, index, [item.subject, getUnitName(item.unitId)].filter(Boolean).join(" / ")))}
+                  </JournalCardList>
+                  {canAddUnitReview && !state.units.length && <p className="emptyText">復習を追加するには、設定で単元を登録してください。</p>}
+                </> : <>
+                  {(journalUnitIds.length > 0 || journalLecture) && <div className="studyJournalEntryToolbar">
+                    <div className="studyDailyReportTabs studyJournalUnitTabs" role="group" aria-label="講義の単元">
+                      {journalUnitIds.map((unitId) => <button key={unitId} className={selectedJournalUnitId === unitId ? "active" : undefined}
+                        type="button" aria-pressed={selectedJournalUnitId === unitId}
+                        onClick={() => setJournalUnitSelection({ lectureKey: journalLectureKey, unitId })}
+                      >{unitId ? getUnitName(unitId) || "単元" : "単元未設定"}</button>)}
                     </div>
-                  </div>
-                  <div id="study-journal-entry-panel" role="tabpanel" aria-labelledby={`study-journal-tab-${reportDetailTab}`}>
-                    {reportDetailTab === "mistakes" && dailyEntries.length > 0 && <div className="studyJournalEntries">
-                      {dailyEntries.map((entry) => entry.type === "mistakes" && <article key={`${entry.type}-${entry.index}`} onDoubleClick={() => setViewingReportEntry({ type: entry.type, index: entry.index })}>
-                        <button type="button" aria-label="問題を削除" onClick={() => setReportMistakeItems((current) => current.filter((_, index) => index !== entry.index))}>×</button>
-                        <small className="studyJournalEntryType">{reportEntryLabels[entry.type]}</small>
-                        {(entry.item.subject || getUnitName(entry.item.unitId)) && <small className="studyJournalEntryMaster">{[entry.item.subject, getUnitName(entry.item.unitId)].filter(Boolean).join(" / ")}</small>}
-                          <strong>{entry.item.question}</strong>
-                          {entry.item.answer && <p>{entry.item.answer}</p>}
-                          {(entry.item.material || entry.item.page || entry.item.reason) && <small>{[entry.item.material, entry.item.page && `${entry.item.page}ページ`, entry.item.reason].filter(Boolean).join(" ・ ")}</small>}
-                          {getUnderstandingLabel(entry.item.understandingLevelId) && <span className={`studyUnderstandingLabel level-${entry.item.understandingLevelId || "none"}`}>{getUnderstandingLabel(entry.item.understandingLevelId)}</span>}
-                      </article>)}
-                    </div>}
-                    {reportDetailTab === "mistakes" && canAddJournalEntry && <JournalCardAddButton label="問題を追加"
-                      onClick={() => openReportEntry("mistakes", null, selectedDailyLectureId, true, selectedJournalUnitId)} />}
-                    {reportDetailTab === "learning" && <div className="studyJournalEntries" key={`${journalLectureKey}:${selectedJournalUnitId}`}>
-                      {dailyEntries.map((entry) => entry.type === "learning" && <JournalUnitNote
-                        key={`${entry.createdAt}-${entry.index}`}
-                        item={entry.item}
-                        unitName={getUnitName(entry.item.unitId)}
-                        onSave={(value) => setReportLearnedItems((current) => current.map((item, index) => index === entry.index ? { ...item, text: value } : item))}
-                        onDelete={() => setReportLearnedItems((current) => current.filter((_, index) => index !== entry.index))}
-                      />)}
-                    </div>}
-                    {reportDetailTab === "review" && <JournalCardList key={`review:${journalLectureKey}:${selectedJournalUnitId}`} addLabel="復習を追加"
-                      renderForm={canAddJournalEntry ? (close) => <JournalReviewForm levels={state.understandingLevels} onCancel={close} onSave={(fields) => { addJournalReview(fields); close(); }} /> : undefined}>
-                      {dailyEntries.map((entry) => entry.type === "review" && <JournalReviewItem
-                        key={`${entry.createdAt}-${entry.index}`}
-                        item={entry.item}
-                        levels={state.understandingLevels}
-                        onSave={(fields) => setReportReviewItems((current) => current.map((item, index) => index === entry.index ? { ...item, ...fields } : item))}
-                        onDelete={() => setReportReviewItems((current) => current.filter((_, index) => index !== entry.index))}
-                      />)}
-                    </JournalCardList>}
-                    {reportDetailTab === "doubts" && <JournalCardList key={`doubts:${journalLectureKey}:${selectedJournalUnitId}`} addLabel="疑問点を追加"
-                      renderForm={canAddJournalEntry ? (close) => <JournalDoubtForm onCancel={close} onSave={(fields) => { addJournalDoubt(fields); close(); }} /> : undefined}>
-                      {dailyEntries.map((entry) => entry.type === "doubts" && <JournalDoubtItem
-                        key={`${entry.createdAt}-${entry.index}`}
-                        item={entry.item}
-                        onSave={(fields) => setReportDoubtItems((current) => current.map((item, index) => index === entry.index ? { ...item, ...fields } : item))}
-                        onDelete={() => setReportDoubtItems((current) => current.filter((_, index) => index !== entry.index))}
-                      />)}
-                    </JournalCardList>}
-                  </div>
+                    {journalLecture && availableJournalUnits.length > 0 && <button className="studyJournalCreateEntry" type="button" onClick={() => setJournalUnitPickerKey(journalLectureKey)}>＋ 単元を追加</button>}
+                  </div>}
+                  {journalUnitPickerKey === journalLectureKey && <JournalUnitPicker units={availableJournalUnits} onAdd={addJournalUnitNote} onClose={() => setJournalUnitPickerKey(null)} />}
+                  {showJournalUnitContent && <>
+                    <div className="studyJournalEntryToolbar">
+                      <div className="studyDailyReportTabs" role="tablist" aria-label="講義の記録" onKeyDown={navigateJournalTabs}>
+                        {journalEntryTabs.map((tab) => <button
+                          key={tab.type}
+                          id={`study-journal-tab-${tab.type}`}
+                          className={reportDetailTab === tab.type ? "active" : undefined}
+                          type="button"
+                          role="tab"
+                          aria-selected={reportDetailTab === tab.type}
+                          aria-controls="study-journal-entry-panel"
+                          tabIndex={reportDetailTab === tab.type ? 0 : -1}
+                          onClick={() => setReportDetailTab(tab.type)}
+                        >{tab.label}{tab.type !== "learning" && <small className="studyJournalTabCount" aria-label={`${journalEntryCounts[tab.type]}件`}>{journalEntryCounts[tab.type]}</small>}</button>)}
+                      </div>
+                    </div>
+                    <div id="study-journal-entry-panel" role="tabpanel" aria-labelledby={`study-journal-tab-${reportDetailTab}`}>
+                      {reportDetailTab === "mistakes" && dailyEntries.length > 0 && <div className="studyJournalEntries">
+                        {dailyEntries.map((entry) => entry.type === "mistakes" && <article key={`${entry.type}-${entry.index}`} onDoubleClick={() => setViewingReportEntry({ type: entry.type, index: entry.index })}>
+                          <button type="button" aria-label="問題を削除" onClick={() => setReportMistakeItems((current) => current.filter((_, index) => index !== entry.index))}>×</button>
+                          <small className="studyJournalEntryType">{reportEntryLabels[entry.type]}</small>
+                          {(entry.item.subject || getUnitName(entry.item.unitId)) && <small className="studyJournalEntryMaster">{[entry.item.subject, getUnitName(entry.item.unitId)].filter(Boolean).join(" / ")}</small>}
+                            <strong>{entry.item.question}</strong>
+                            {entry.item.answer && <p>{entry.item.answer}</p>}
+                            {(entry.item.material || entry.item.page || entry.item.reason) && <small>{[entry.item.material, entry.item.page && `${entry.item.page}ページ`, entry.item.reason].filter(Boolean).join(" ・ ")}</small>}
+                            {getUnderstandingLabel(entry.item.understandingLevelId) && <span className={`studyUnderstandingLabel level-${entry.item.understandingLevelId || "none"}`}>{getUnderstandingLabel(entry.item.understandingLevelId)}</span>}
+                        </article>)}
+                      </div>}
+                      {reportDetailTab === "mistakes" && canAddJournalEntry && <JournalCardAddButton label="問題を追加"
+                        onClick={() => openReportEntry("mistakes", null, selectedDailyLectureId, true, selectedJournalUnitId)} />}
+                      {reportDetailTab === "learning" && <div className="studyJournalEntries" key={`${journalLectureKey}:${selectedJournalUnitId}`}>
+                        {dailyEntries.map((entry) => entry.type === "learning" && <JournalUnitNote
+                          key={`${entry.createdAt}-${entry.index}`}
+                          item={entry.item}
+                          unitName={getUnitName(entry.item.unitId)}
+                          onSave={(value) => setReportLearnedItems((current) => current.map((item, index) => index === entry.index ? { ...item, text: value } : item))}
+                          onDelete={() => setReportLearnedItems((current) => current.filter((_, index) => index !== entry.index))}
+                        />)}
+                      </div>}
+                      {reportDetailTab === "review" && <JournalCardList key={`review:${journalLectureKey}:${selectedJournalUnitId}`} addLabel="復習を追加"
+                        renderForm={canAddJournalEntry ? (close) => <JournalReviewForm levels={state.understandingLevels} onCancel={close} onSave={(fields) => { addJournalReview(fields); close(); }} /> : undefined}>
+                        {dailyEntries.map((entry) => entry.type === "review" && renderJournalReview(entry.item, entry.index))}
+                      </JournalCardList>}
+                      {reportDetailTab === "doubts" && <JournalCardList key={`doubts:${journalLectureKey}:${selectedJournalUnitId}`} addLabel="疑問点を追加"
+                        renderForm={canAddJournalEntry ? (close) => <JournalDoubtForm onCancel={close} onSave={(fields) => { addJournalDoubt(fields); close(); }} /> : undefined}>
+                        {dailyEntries.map((entry) => entry.type === "doubts" && <JournalDoubtItem
+                          key={`${entry.createdAt}-${entry.index}`}
+                          item={entry.item}
+                          onSave={(fields) => setReportDoubtItems((current) => current.map((item, index) => index === entry.index ? { ...item, ...fields } : item))}
+                          onDelete={() => setReportDoubtItems((current) => current.filter((_, index) => index !== entry.index))}
+                        />)}
+                      </JournalCardList>}
+                    </div>
+                  </>}
                 </>}
               </div>
             </section>}
@@ -1992,8 +2042,8 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     <StudyReflectionNavPortal active={section === "reflection"} />
     <StudyLectureNavPortal active={section === "lectures"} />
     {reviewPickerOpen && <ScheduledReviewPicker sessions={reviewSessions} onClose={() => setReviewPickerOpen(false)} onSelect={(session) => { setReviewSessionDate(session.date); setReviewSessionSlot(session.slot); setReviewPickerOpen(false); }} />}
-    {reviewSessionSlot && reviewSessionDate && <ScheduledReviewWizard sessionDate={reviewSessionDate} slot={reviewSessionSlot} recall={reviewSessionRecall} lectures={reviewSessionLectures} entries={dueReviewItems} getUnitName={getUnitName} getLectureName={getLectureName} onRecallChange={(value) => setState((current) => ({ ...current, reviewRecalls: { ...current.reviewRecalls, [reviewSessionKey]: value } }))} onComplete={(entry, keys) => updateScheduledReview(entry, keys, true)} onUncomplete={(entry, keys) => updateScheduledReview(entry, keys, false)} onClose={() => { setReviewSessionSlot(null); setReviewSessionDate(""); }} />}
-    {section === "units" && selectedUnit && <UnitDetailPortal tab={unitDetailTab} unit={selectedUnit} summary={selectedUnit.summary} items={(unitDetailTab === "learning" ? unitLearningItems : unitDetailTab === "review" ? unitReviewItems : unitDetailTab === "doubts" ? unitDoubtItems : unitDetailTab === "mistakes" ? unitProblemItems : []) as UnitReportListItem[]} levels={state.understandingLevels} onSummaryChange={(summary) => setState((current) => ({ ...current, units: current.units.map((unit) => unit.id === selectedUnit.id ? { ...unit, summary } : unit) }))} onAdd={openReportEntry} onOpen={(type, item) => { setViewingReviewContent(false); setViewingReportEntry({ type, index: item.itemIndex, date: item.date, item }); }} />}
+    {reviewSessionSlot && reviewSessionDate && <ScheduledReviewWizard sessionDate={reviewSessionDate} slot={reviewSessionSlot} recall={reviewSessionRecall} lectures={reviewSessionLectures} entries={dueReviewItems} getUnitName={getUnitName} getLectureName={getLectureName} getUnitNotes={getReviewUnitNotes} onRecallChange={(value) => setState((current) => ({ ...current, reviewRecalls: { ...current.reviewRecalls, [reviewSessionKey]: value } }))} onComplete={(entry, keys) => updateScheduledReview(entry, keys, true)} onUncomplete={(entry, keys) => updateScheduledReview(entry, keys, false)} onClose={() => { setReviewSessionSlot(null); setReviewSessionDate(""); }} />}
+    {section === "units" && selectedUnit && <UnitDetailPortal tab={unitDetailTab} unit={selectedUnit} summary={selectedUnit.summary} items={(unitDetailTab === "learning" ? unitLearningItems : unitDetailTab === "review" ? dailyUnitReviewItems : unitDetailTab === "doubts" ? unitDoubtItems : unitDetailTab === "mistakes" ? unitProblemItems : []) as UnitReportListItem[]} levels={state.understandingLevels} onSummaryChange={(summary) => setState((current) => ({ ...current, units: current.units.map((unit) => unit.id === selectedUnit.id ? { ...unit, summary } : unit) }))} onAdd={openReportEntry} onOpen={(type, item) => { setViewingReviewContent(false); setViewingReportEntry({ type, index: item.itemIndex, date: item.date, item }); }} />}
     {viewingReportEntry && viewingReportItem && <ReportViewCopyPortal text={viewingReportCopyText} />}
     {viewingReportEntry && viewingReportItem && <ReportViewEditPortal onEdit={() => { const entry = viewingReportEntry; if (entry.date) handleReportDateChange(entry.date); setModalSubject(viewingReportItem.subject || ""); setModalMistakeReason(viewingReportItem.reason || ""); setModalMistakeReasonDetail(viewingReportItem.reasonDetail || ""); setProblemAnswerMode(viewingReportItem.answerMode === "journal" ? "journal" : "text"); setProblemAnswerJournalRows(viewingReportItem.answerJournalRows?.length ? viewingReportItem.answerJournalRows : [emptyJournalRow()]); setViewingReportEntry(null); setReportEntryModal(entry.type); setReportEntryIndex(entry.index); }} />}
     {viewingReportEntry && viewingReportItem && <ReportViewDeletePortal onDelete={deleteViewingReport} />}
@@ -2002,7 +2052,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     {viewingReportEntry?.type === "review" && viewingReportItem && <ReviewTimingPortal item={viewingReportItem as ReportReview} registeredDate={viewingReportEntry.date || reportDate} schedules={state.reviewSchedules} />}
     {view === "settings" && <><RulesSettingsTabPortal active={studySettingsTab === "rules"} onClick={() => setStudySettingsTab("rules")} /><CalendarSettingsTabPortal active={studySettingsTab === "calendar"} onClick={() => setStudySettingsTab("calendar")} /><LectureSettingsTabPortal active={studySettingsTab === "lectures"} onClick={() => setStudySettingsTab("lectures")} /></>}
     {viewingReportEntry && viewingReportItem && <div className="studyAnswerModalBackdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setViewingReportEntry(null); }}><section className="studyReportViewModal" role="dialog" aria-modal="true"><header><div><small>{viewingReportEntry.type === "learning" && viewingReportItem.kind === "unit" ? "単元" : reportEntryLabels[viewingReportEntry.type]}</small><h2>{viewingReportEntry.type === "learning" ? viewingReportItem.kind === "unit" ? getUnitName(viewingReportItem.unitId) || "単元" : viewingReportItem.title || "学習内容" : viewingReportEntry.type === "review" ? "復習" : viewingReportItem.question}</h2></div><button type="button" onClick={() => setViewingReportEntry(null)} aria-label="閉じる">×</button></header>{(viewingReportItem.subject || getUnitName(viewingReportItem.unitId)) && <small className="studyJournalEntryMaster">{[viewingReportItem.subject, getUnitName(viewingReportItem.unitId)].filter(Boolean).join(" / ")}</small>}<div className="studyReportViewBody">{viewingReportEntry.type === "learning" && viewingReportItem.text && <div className="studyLectureMarkdownBody studyLectureMarkdownView"><MarkdownPreview markdown={viewingReportItem.text} /></div>}{viewingReportEntry.type === "review" && <button className="studyReviewReveal" type="button" onClick={() => setViewingReviewContent((current) => !current)}><strong>{viewingReportItem.cue || "復習内容を思い出す"}</strong><span>{viewingReviewContent ? "隠す" : "内容を表示"}</span>{viewingReviewContent && <p>{viewingReportItem.text}</p>}</button>}{viewingReportEntry.type === "doubts" && <>{viewingReportItem.answer && <p>A. {viewingReportItem.answer}</p>}{viewingReportItem.resolved && <span className="studyResolvedLabel">解決済</span>}</>}{viewingReportEntry.type === "mistakes" && <>{viewingReportItem.answer && <p>{viewingReportItem.answer}</p>}{(viewingReportItem.material || viewingReportItem.page || viewingReportItem.reason) && <small>{[viewingReportItem.material, viewingReportItem.page && `${viewingReportItem.page}ページ`, viewingReportItem.reason, viewingReportItem.reasonDetail].filter(Boolean).join(" ・ ")}</small>}</>}</div><footer><button type="button" onClick={() => { const entry = viewingReportEntry; if (entry.date) handleReportDateChange(entry.date); setModalSubject(viewingReportItem.subject || ""); setModalMistakeReason(viewingReportItem.reason || ""); setModalMistakeReasonDetail(viewingReportItem.reasonDetail || ""); setProblemAnswerMode(viewingReportItem.answerMode === "journal" ? "journal" : "text"); setProblemAnswerJournalRows(viewingReportItem.answerJournalRows?.length ? viewingReportItem.answerJournalRows : [emptyJournalRow()]); setViewingReportEntry(null); setReportEntryModal(entry.type); setReportEntryIndex(entry.index); }}>編集</button></footer></section></div>}
-    {reportEntryModal && !isJournalProblemModal && <LectureLearningFieldPortal lectures={state.lectures} subject={modalSubject} lectureId={modalLectureId} required={reportEntryModal === "learning"} locked={Boolean(lockedLectureId)} onLectureChange={setModalLectureId} />}
+    {reportEntryModal && !isJournalProblemModal && !editingReview?.unitReview && <LectureLearningFieldPortal lectures={state.lectures} subject={modalSubject} lectureId={modalLectureId} required={reportEntryModal === "learning"} locked={Boolean(lockedLectureId)} onLectureChange={setModalLectureId} />}
     {showLearningContent && <LectureContentMarkdownPortal initialValue={editingLearning?.text || ""} />}
     {reportEntryModal === "review" && <ReviewCuePortal defaultValue={editingReview?.cue || ""} />}
     {reportEntryModal === "mistakes" && modalMistakeReason === "ケアレスミス" && <MistakeDetailPortal value={modalMistakeReasonDetail} onChange={setModalMistakeReasonDetail} />}

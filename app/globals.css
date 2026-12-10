@@ -276,6 +276,11 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalDoubtResolved { display: flex; align-items: center; gap: 5px; min-height: 32px; color: var(--muted); font-size: .82rem; font-weight: 800; white-space: nowrap; }
 .studyDailyReportSimple .studyJournalDoubtResolved input { width: 16px; min-height: 0; height: 16px; margin: 0; accent-color: #3159a7; }
 .studyJournalCardFormActions { display: flex; justify-content: flex-end; gap: 8px; }
+.studyJournalReviewUnitSelect { display: grid; gap: 4px; width: min(100%, 360px); color: var(--muted); font-size: .85rem; font-weight: 800; }
+.studyJournalReviewUnitSelect select { min-height: 36px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); padding: 6px 8px; }
+.studyJournalReviewUnitName, .studyScheduledReviewUnitNotes time { display: block; margin-bottom: 6px; color: var(--muted); font-size: .78rem; }
+.studyScheduledReviewUnitNotes summary { color: var(--accent-strong); font-weight: 800; cursor: pointer; }
+.studyScheduledReviewUnitNotes article { margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #f4f7fc; }
 .studyJournalCardAdd { display: grid; place-items: center; box-sizing: border-box; width: 36px; height: 36px; margin: 10px auto 0; border: 0; padding: 0; border-radius: 50%; }
 .studyJournalCardAdd svg, .studyJournalReviewNote svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .studyJournalCardQuestion, .studyJournalCardContent { border-radius: 7px; padding: 6px 9px; }
