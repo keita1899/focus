@@ -220,6 +220,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalHours input { width: 52px; border: 0; background: transparent; color: #111827; padding: 0; font-size: 1.45rem; font-weight: 900; outline: none; text-align: right; }
 .studyJournalHours > span { padding-top: 18px; color: var(--muted); font-size: .9rem; font-weight: 900; }
 .studyJournalColumns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 310px); align-items: start; gap: 18px; transition: grid-template-columns 180ms ease; }
+.studyJournalColumns:not(:has(.studyJournalTasks)) { grid-template-columns: minmax(0, 1fr); }
 .studyJournalColumns:has(.studyJournalTasks.collapsed) { grid-template-columns: minmax(0, 1fr) 54px; }
 .studyJournalColumns .studyJournalTasks { grid-column: 2; }
 .studyJournalColumns .studyDailyReportSimple { grid-column: 1; grid-row: 1; }
