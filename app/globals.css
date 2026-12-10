@@ -245,7 +245,8 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalLecturePanel { display: grid; gap: 14px; min-width: 0; }
 .studyDailyLectureActions { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; margin-left: auto; }
 .studyDailyLectureActions button { min-height: 32px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--accent-strong); padding: 0 11px; font-weight: 900; }
-.studyDailyLectureActions .studyDailyLectureComplete, .studyJournalCreateEntry { min-height: 32px; border: 0; border-radius: 8px; background: #3159a7; color: white; padding: 0 11px; font-weight: 900; }
+.studyDailyLectureActions .studyDailyLectureComplete { border-color: #9bcbb2; background: #e3f3e9; color: #176b55; }
+.studyJournalCreateEntry { min-height: 32px; border: 0; border-radius: 8px; background: #3159a7; color: white; padding: 0 11px; font-weight: 900; }
 .studyJournalCreateEntry { margin-left: auto; }
 .studyJournalUnitText { min-height: 32px; cursor: text; }
 .studyJournalUnitTitle { font-size: 1.15rem; }
@@ -277,7 +278,9 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalCardQuestion, .studyJournalCardContent { border-radius: 7px; padding: 6px 9px; }
 .studyJournalCardQuestion, .studyDailyReportSimple .studyJournalCardForm .studyJournalCardQuestion { background: #eaf1ff; }
 .studyJournalCardContent, .studyDailyReportSimple .studyJournalCardForm .studyJournalCardContent { background: #e7f4ed; }
-.studyJournalReviewNote { display: grid; place-items: center; color: #28774e; }
+.studyJournalReviewNote { display: grid; place-items: center; border: 1px solid #b4d8c3; color: #28774e; }
+.studyJournalReviewNote[aria-expanded="true"] { border-color: #28774e; }
+.studyJournalReviewContent > p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .studyJournalReviewSummary, .studyJournalDoubtSummary { align-items: center; }
 .studyJournalReviewSummary > .studyUnderstandingLabel { min-width: 0; overflow-wrap: anywhere; }
 .studyJournalCardDelete { grid-column: 4; width: 28px; height: 28px; border: 0; padding: 0; background: transparent; color: var(--danger); font-size: 1rem; opacity: 0; pointer-events: none; }
@@ -434,6 +437,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyReportEntryModal > label:has(select[name="understandingLevelId"]), .studyReportEntryModal > .studyReportProblemReference:has(select[name="understandingLevelId"]) { order: 90; }
 .studyReportEntryModal > .studyReportModalActions { order: 100; }
 .studyReportModalActions button { min-height: 38px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); padding: 0 14px; font-weight: 900; }
+.studyReportModalActions .studyLectureEditDelete { margin-right: auto; color: var(--danger); }
 .studyReportModalActions button[type="submit"] { border-color: #3159a7; background: #3159a7; color: white; }
 .studyReportResolved { display: flex !important; grid-template-columns: none !important; align-items: center; gap: 7px !important; }
 .studyReportResolved input { width: 17px; height: 17px; }
