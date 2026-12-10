@@ -257,8 +257,9 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDailyReportTabs .studyDailyReportTabAdd { margin-left: auto; border: 0; border-radius: 8px; background: #3159a7; color: white; padding-inline: 14px; }
 .studyDailyLectureTabs { display: grid; width: 100%; gap: 9px; }
 .studyDailyLectureTabs .studyDailyReportTabs { overflow-x: auto; }
-.studyDailyLectureActions { display: flex; justify-content: flex-end; gap: 7px; }
+.studyDailyLectureActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
 .studyDailyLectureActions button { min-height: 32px; border: 1px solid #b9c8df; border-radius: 8px; background: #f8faff; color: #3159a7; padding: 0 11px; font-weight: 900; }
+.studyDailyLectureActions .studyDailyLectureComplete { border-color: #3159a7; background: #3159a7; color: white; }
 .studyDailyReportSimple .studyJournalEntries > .studyJournalAddEntry, .studyDailyReportSimple .studyJournalEntries > .studyJournalEmptyAdd { display: none; }
 .monthlyGoal, .weeklyGoal { position: relative; }
 .studyReflectionReminder { position: absolute; top: 0; right: 0; border-radius: 7px; background: #fff0ce; color: #8a5a00; padding: 5px 10px; font-size: .72rem; font-weight: 900; text-decoration: none; }
