@@ -823,15 +823,15 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyScheduledReviewWizard > footer button:disabled { opacity: .35; }
 .studyScheduledReviewPicker { display: grid; gap: 18px; width: min(100%, 520px); max-height: min(86vh, 720px); overflow-y: auto; border-radius: 16px; background: white; padding: 26px; box-shadow: 0 24px 70px rgba(22,38,72,.28); }
 .studyScheduledReviewPicker > header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
-.studyScheduledReviewPicker > header small { color: #3159a7; font-weight: 900; }
 .studyScheduledReviewPicker > header h2 { margin-top: 3px; }
 .studyScheduledReviewPicker > header button { border: 0; background: transparent; color: var(--muted); font-size: 1.3rem; }
 .studyScheduledReviewDates { display: grid; gap: 14px; }
 .studyScheduledReviewDates > section { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
 .studyScheduledReviewDates time { color: var(--ink); font-weight: 900; }
+.studyScheduledReviewDates section > header { display: grid; gap: 4px; }
+.studyScheduledReviewDates section > header strong { color: var(--muted); font-size: .78rem; }
 .studyScheduledReviewDates section > div { display: flex; justify-content: flex-end; gap: 8px; }
 .studyScheduledReviewDates button { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; border: 1px solid #c9d4e6; border-radius: 8px; background: #f7f9fd; color: #3159a7; padding: 0 12px; }
-.studyScheduledReviewDates button strong { font-size: .78rem; }
 .studyScheduledReviewModal > header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
 .studyScheduledReviewModal > header small { color: #3159a7; font-weight: 900; }
 .studyScheduledReviewModal > header h2 { margin-top: 3px; }
