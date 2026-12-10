@@ -976,16 +976,6 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     nextDate.setDate(nextDate.getDate() + offset);
     handleReportDateChange(nextDate.toISOString().slice(0, 10));
   };
-  useEffect(() => {
-    const moveDate = (event: Event) => moveReportDate((event as CustomEvent<number>).detail);
-    const selectDate = (event: Event) => handleReportDateChange((event as CustomEvent<string>).detail);
-    window.addEventListener("study-report-date-move", moveDate);
-    window.addEventListener("study-report-date-select", selectDate);
-    return () => {
-      window.removeEventListener("study-report-date-move", moveDate);
-      window.removeEventListener("study-report-date-select", selectDate);
-    };
-  }, [reportDate, state.reports]);
   const toggleJournalTask = (taskId: string) => setState((current) => {
     const task = current.journalTasks.find((item) => item.id === taskId);
     const completed = task?.completedDates.includes(reportDate) || false;
@@ -1450,19 +1440,31 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     <label>並び順<select value={standaloneOrder} onChange={(event) => setStandaloneOrder(event.currentTarget.value as "newest" | "oldest")}><option value="newest">新しい順</option><option value="oldest">古い順</option></select></label>
   </div>;
 
-  useEffect(() => {
-    window.dispatchEvent(new CustomEvent("study-date-change", { detail: { value: reportDate, date: reportDateTitle, weekday: reportWeekday.slice(0, 1), days: daysUntilShortExam } }));
-  }, [reportDateTitle, reportWeekday, daysUntilShortExam]);
+  const reportDateControls = <div className="studyReportDateControls">
+    <div className="studyHeaderDateControls">
+      <button type="button" onClick={() => moveReportDate(-1)} aria-label="前の日">‹</button>
+      <strong>{reportDateTitle}</strong>
+      <span>{reportWeekday.slice(0, 1)}</span>
+      <label className="studyHeaderCalendar">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /></svg>
+        <input type="date" value={reportDate} aria-label="日付を選択" onChange={(event) => { if (event.currentTarget.value) handleReportDateChange(event.currentTarget.value); }} />
+      </label>
+      <button type="button" onClick={() => moveReportDate(1)} aria-label="次の日">›</button>
+    </div>
+    <div className="studyHeaderExam">短答まで <b>{daysUntilShortExam.toLocaleString()}</b> 日</div>
+  </div>;
   const weeklyReflectionPending = isWeekEnd && !state.reflections.some((item) => item.type === "week" && item.key === weekKey);
   const monthlyReflectionPending = isMonthEnd && !state.reflections.some((item) => item.type === "month" && item.key === monthKey);
 
   return <main className={`studyShell studyDailyShell study-section-${section}`}>
     <div className="studyLayout">
       <div className="studyMain">
-        {(pendingReviewCount > 0 || weeklyReflectionPending || monthlyReflectionPending) && <aside className="studyAttentionBar" aria-label="未完了のお知らせ">{pendingReviewCount > 0 && <button type="button" onClick={() => setReviewPickerOpen(true)}><b>{pendingReviewCount}</b>回の復習タイミングが残っています</button>}{weeklyReflectionPending && <a href={`/study?page=reflection&type=week&date=${reportDate}`}>週の振り返りが残っています</a>}{monthlyReflectionPending && <a href={`/study?page=reflection&type=month&date=${reportDate}`}>月の振り返りが残っています</a>}</aside>}
+        {(weeklyReflectionPending || monthlyReflectionPending) && <aside className="studyAttentionBar" aria-label="未完了のお知らせ">{weeklyReflectionPending && <a href={`/study?page=reflection&type=week&date=${reportDate}`}>週の振り返りが残っています</a>}{monthlyReflectionPending && <a href={`/study?page=reflection&type=month&date=${reportDate}`}>月の振り返りが残っています</a>}</aside>}
+        {section !== "daily" && reportDateControls}
         {section === "daily" && (
           <section className="studyDaily studyJournal">
             <header className="studyJournalDateHeader"><section className="studyJournalGoals"><label className="monthlyGoal"><span><b aria-hidden="true">⚑</b>{reportDateValue.getMonth() + 1}月の目標</span><InlineEditableText value={state.monthlyGoals[monthKey] || ""} placeholder="目標を設定" ariaLabel="月間目標" onChange={(value) => setState((current) => ({ ...current, monthlyGoals: { ...current.monthlyGoals, [monthKey]: value } }))} /></label><label className="weeklyGoal"><span>今週の目標 <small>{weekLabel}</small></span><InlineEditableText value={state.weeklyGoals[weekKey] || ""} placeholder="目標を設定" ariaLabel="週間目標" onChange={(value) => setState((current) => ({ ...current, weeklyGoals: { ...current.weeklyGoals, [weekKey]: value } }))} /></label></section><div className="studyJournalSideActions"><button className="studyScheduledReviewButton" type="button" onClick={() => setReviewPickerOpen(true)}>復習する{pendingReviewCount > 0 && <span aria-label={`${pendingReviewCount}回の未消化復習タイミング`}>{pendingReviewCount > 99 ? "99+" : pendingReviewCount}</span>}</button><section className="studyJournalHours"><label>学習時間<input type="number" min="0" step="0.5" value={reportHours} onChange={(event) => { setReportHours(event.currentTarget.value); setReportSaved(false); }} placeholder="0" /></label><span>h</span></section></div></header>
+            {reportDateControls}
             <div className="studyJournalColumns">
               <section className={`studyJournalTasks${journalTasksCollapsed ? " collapsed" : ""}`}><button className="studyJournalTasksHeader" type="button" onClick={() => setJournalTasksCollapsed((current) => { const next = !current; window.localStorage.setItem("study-journal-tasks-collapsed", String(next)); return next; })} aria-expanded={!journalTasksCollapsed}><h2>今日のタスク</h2><span>{journalTasksCollapsed ? "⌄" : "⌃"}</span></button>{!journalTasksCollapsed && <div>{state.journalTasks.filter(isGeneralJournalTask).map((task) => { const completed = task.completedDates.includes(reportDate); return <div className={completed ? "completed" : undefined} key={task.id}><button type="button" onClick={() => toggleJournalTask(task.id)} aria-label={`${task.title}の完了を切り替え`}>{completed ? "✓" : ""}</button><span>{task.title}</span>{<InlineEditableText value={task.contentByDate[reportDate] || ""} placeholder="" ariaLabel={`${task.title}の内容`} onChange={(value) => updateJournalTaskContent(task.id, value)} />}</div>; })}</div>}</section>
               <section className="studyCard studyDailyReportForm studyDailyReportSimple"><header className="studyJournalListHeader"><h2>日報</h2><span>{dailyEntries.length}件</span></header><div className="studyJournalEntries">{dailyEntries.map((entry) => <article key={`${entry.type}-${entry.index}`} onDoubleClick={() => { setViewingReviewContent(false); setViewingReportEntry({ type: entry.type, index: entry.index }); }}><button type="button" aria-label={`${reportEntryLabels[entry.type]}を削除`} onClick={(event) => { event.stopPropagation(); if (entry.type === "learning") setReportLearnedItems((current) => current.filter((_, index) => index !== entry.index)); else if (entry.type === "review") setReportReviewItems((current) => current.filter((_, index) => index !== entry.index)); else if (entry.type === "doubts") setReportDoubtItems((current) => current.filter((_, index) => index !== entry.index)); else setReportMistakeItems((current) => current.filter((_, index) => index !== entry.index)); }}>×</button><small className="studyJournalEntryType">{reportEntryLabels[entry.type]}{entry.type === "learning" && entry.item.completed ? "・完了" : ""}</small>{(entry.item.subject || getUnitName(entry.item.unitId)) && <small className="studyJournalEntryMaster">{[entry.item.subject, getUnitName(entry.item.unitId)].filter(Boolean).join(" / ")}</small>}{entry.type === "learning" && <>{entry.item.text && <div className="studyLectureMarkdownBody"><MarkdownPreview markdown={entry.item.text} /></div>}</>}{entry.type === "review" && <><strong>{entry.item.cue || "復習内容を思い出す"}</strong>{getUnderstandingLabel(entry.item.understandingLevelId) && <span className={`studyUnderstandingLabel level-${entry.item.understandingLevelId || "none"}`}>{getUnderstandingLabel(entry.item.understandingLevelId)}</span>}</>}{entry.type === "doubts" && <><strong>Q. {entry.item.question}</strong>{entry.item.answer && <p>A. {entry.item.answer}</p>}{entry.item.resolved && <span className="studyResolvedLabel">解決済</span>}</>}{entry.type === "mistakes" && <><strong>{entry.item.question}</strong>{entry.item.answer && <p>{entry.item.answer}</p>}{(entry.item.material || entry.item.page || entry.item.reason) && <small>{[entry.item.material, entry.item.page && `${entry.item.page}ページ`, entry.item.reason].filter(Boolean).join(" ・ ")}</small>}{getUnderstandingLabel(entry.item.understandingLevelId) && <span className={`studyUnderstandingLabel level-${entry.item.understandingLevelId || "none"}`}>{getUnderstandingLabel(entry.item.understandingLevelId)}</span>}</>}</article>)}<button className={dailyEntries.length ? "studyJournalAddEntry" : "studyJournalEmptyAdd"} type="button" onClick={() => openReportEntry("learning")}><strong>＋ 講義を作成</strong></button></div></section>

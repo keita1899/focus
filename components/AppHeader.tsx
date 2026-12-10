@@ -12,18 +12,6 @@ function getTodayLabel() {
   return `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日（${weekday}）`;
 }
 
-function getStudyDate() {
-  const current = new Date();
-  const exam = new Date("2027-12-12T12:00:00");
-  const comparisonDate = new Date(current.getFullYear(), current.getMonth(), current.getDate(), 12);
-  return {
-    value: `${current.getFullYear()}-${String(current.getMonth() + 1).padStart(2, "0")}-${String(current.getDate()).padStart(2, "0")}`,
-    date: `${current.getFullYear()}年${current.getMonth() + 1}月${current.getDate()}日`,
-    weekday: ["日", "月", "火", "水", "木", "金", "土"][current.getDay()],
-    days: Math.ceil((exam.getTime() - comparisonDate.getTime()) / 86_400_000),
-  };
-}
-
 export default function AppHeader() {
   const { data: session } = useSession();
   const pathname = usePathname();
@@ -33,7 +21,6 @@ export default function AppHeader() {
   const [isStudySettingsOpen, setIsStudySettingsOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [pendingStudyPage, setPendingStudyPage] = useState<string | null>(null);
-  const [studyDate, setStudyDate] = useState(getStudyDate);
   const isActivePath = (href: string) => href === "/" ? pathname === "/" : pathname.startsWith(href);
   const routeStudyPage = searchParams.get("page") || "daily";
   const studyPage = pendingStudyPage || routeStudyPage;
@@ -73,14 +60,6 @@ export default function AppHeader() {
   }, []);
 
   useEffect(() => {
-    const updateStudyDate = (event: Event) => {
-      setStudyDate((event as CustomEvent<{ value: string; date: string; weekday: string; days: number }>).detail);
-    };
-    window.addEventListener("study-date-change", updateStudyDate);
-    return () => window.removeEventListener("study-date-change", updateStudyDate);
-  }, []);
-
-  useEffect(() => {
     const goHome = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "h" || event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
@@ -95,7 +74,7 @@ export default function AppHeader() {
     <header className={`topbar${isMobileNavOpen ? " mobileNavOpen" : ""}`}>
       {isMobileNavOpen && <button className="mobileNavOverlay" type="button" aria-label="メニューを閉じる" onClick={() => setIsMobileNavOpen(false)} />}
       <button className="mobileNavToggle" type="button" aria-label="メニュー" aria-expanded={isMobileNavOpen} onClick={() => setIsMobileNavOpen((current) => !current)}><span /><span /><span /></button>
-      {pathname === "/study" ? <div className="studyModeHeader"><div className="studyHeaderDateControls"><button type="button" onClick={() => window.dispatchEvent(new CustomEvent("study-report-date-move", { detail: -1 }))} aria-label="前の日">‹</button><strong>{studyDate.date}</strong><span>{studyDate.weekday}</span><label className="studyHeaderCalendar" aria-label="日付を選択"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3v3M17 3v3M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" /></svg><input type="date" value={studyDate.value} onChange={(event) => window.dispatchEvent(new CustomEvent("study-report-date-select", { detail: event.currentTarget.value }))} /></label><button type="button" onClick={() => window.dispatchEvent(new CustomEvent("study-report-date-move", { detail: 1 }))} aria-label="次の日">›</button></div><div className="studyHeaderExam">短答まで <b>{studyDate.days.toLocaleString()}</b> 日</div><nav className="studyModeNav" aria-label="学習モードのナビゲーション"><a className={`navLink homeNavLink${!isStudySettingsOpen && studyPage === "daily" ? " active" : ""}`} href="/study" onClick={() => setIsStudySettingsOpen(false)} aria-label="日報ホーム" title="日報ホーム"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3.5 10 8.5-7 8.5 7v9.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M9.5 21v-6h5v6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg></a><a className={`navLink${!isStudySettingsOpen && studyPage === "units" ? " active" : ""}`} href="/study?page=units" onClick={() => setIsStudySettingsOpen(false)}>単元</a><a className={`navLink${!isStudySettingsOpen && studyPage === "review" ? " active" : ""}`} href="/study?page=review" onClick={() => setIsStudySettingsOpen(false)}>復習</a><a className={`navLink${!isStudySettingsOpen && studyPage === "doubts" ? " active" : ""}`} href="/study?page=doubts" onClick={() => setIsStudySettingsOpen(false)}>疑問点</a><a className={`navLink${!isStudySettingsOpen && studyPage === "problems" ? " active" : ""}`} href="/study?page=problems" onClick={() => setIsStudySettingsOpen(false)}>問題</a><button className={`settingsLink studySettingsButton${isStudySettingsOpen ? " active" : ""}`} type="button" aria-label="設定" title="設定" onClick={() => { setIsStudySettingsOpen(true); window.dispatchEvent(new CustomEvent("open-study-settings")); }}>⚙</button><a className="navLink studyNormalLink" href="/">通常</a></nav></div> : <>
+      {pathname === "/study" ? <div className="studyModeHeader"><nav className="studyModeNav" aria-label="学習モードのナビゲーション"><a className={`navLink homeNavLink${!isStudySettingsOpen && studyPage === "daily" ? " active" : ""}`} href="/study" onClick={() => setIsStudySettingsOpen(false)} aria-label="日報ホーム" title="日報ホーム"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3.5 10 8.5-7 8.5 7v9.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M9.5 21v-6h5v6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg></a><a className={`navLink${!isStudySettingsOpen && studyPage === "units" ? " active" : ""}`} href="/study?page=units" onClick={() => setIsStudySettingsOpen(false)}>単元</a><a className={`navLink${!isStudySettingsOpen && studyPage === "review" ? " active" : ""}`} href="/study?page=review" onClick={() => setIsStudySettingsOpen(false)}>復習</a><a className={`navLink${!isStudySettingsOpen && studyPage === "doubts" ? " active" : ""}`} href="/study?page=doubts" onClick={() => setIsStudySettingsOpen(false)}>疑問点</a><a className={`navLink${!isStudySettingsOpen && studyPage === "problems" ? " active" : ""}`} href="/study?page=problems" onClick={() => setIsStudySettingsOpen(false)}>問題</a><button className={`settingsLink studySettingsButton${isStudySettingsOpen ? " active" : ""}`} type="button" aria-label="設定" title="設定" onClick={() => { setIsStudySettingsOpen(true); window.dispatchEvent(new CustomEvent("open-study-settings")); }}>⚙</button><a className="navLink studyNormalLink" href="/">通常</a></nav></div> : <>
       <div className="headerDateBlock">
         <time className="todayLabel" dateTime={todayLabel}>
           {todayLabel}
