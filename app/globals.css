@@ -302,11 +302,13 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalReviewCopy { grid-area: 2 / 3; display: grid; place-items: center; width: 28px; height: 28px; border: 0; padding: 0; border-radius: 7px; background: transparent; color: var(--accent-strong); }
 .studyJournalReviewCopy svg { width: 17px; height: 17px; }
 .studyJournalReviewCopy.copied { background: #e3f3e9; color: #176b55; }
-.studyJournalReviewCopy:disabled { opacity: .35; }
-.studyJournalCardDelete { grid-column: 4; width: 28px; height: 28px; border: 0; padding: 0; background: transparent; color: var(--danger); font-size: 1rem; opacity: 0; pointer-events: none; }
-.studyJournalCard:hover .studyJournalCardDelete, .studyJournalCardDelete:focus-visible { opacity: 1; pointer-events: auto; }
+.studyJournalCardDelete { grid-column: 4; width: 28px; height: 28px; border: 0; padding: 0; background: transparent; color: var(--danger); font-size: 1rem; }
+.studyJournalCard :is(.studyJournalCardDelete, .studyJournalReviewCopy) { opacity: 0; pointer-events: none; }
+.studyJournalCard:hover :is(.studyJournalCardDelete, .studyJournalReviewCopy),
+.studyJournalCard :is(.studyJournalCardDelete, .studyJournalReviewCopy):focus-visible { opacity: 1; pointer-events: auto; }
 .studyJournalTabCount { display: inline-block; min-width: 1.4em; border-radius: 999px; background: #e9efff; padding: 1px 5px; text-align: center; }
-@media (hover: none) { .studyJournalCardDelete { opacity: 1; pointer-events: auto; } }
+@media (hover: none) { .studyJournalCard :is(.studyJournalCardDelete, .studyJournalReviewCopy) { opacity: 1; pointer-events: auto; } }
+.studyJournalCard:hover .studyJournalReviewCopy:disabled { opacity: .35; }
 @media (max-width: 620px) {
   .studyJournalReviewRow, .studyJournalDoubtRow, .studyJournalDoubtSummary { grid-template-columns: minmax(0, 1fr) 28px; }
   .studyJournalReviewRow > textarea, .studyJournalDoubtRow > textarea, .studyJournalDoubtSummary > strong, .studyJournalDoubtSummary > p, .studyJournalDoubtSummary > small { grid-column: 1 / -1; }
