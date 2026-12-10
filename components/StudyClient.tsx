@@ -224,7 +224,7 @@ function JournalLectureTabs({ lectures, selectedLectureId, onSelectLecture, onCo
   lectures: Array<{ id: string; label: string; completed: boolean; hasLecture: boolean }>;
   selectedLectureId: string;
   onSelectLecture: (value: string) => void;
-  onComplete: () => void;
+  onComplete: (lectureId: string) => void;
   onOpenLecture: () => void;
 }) {
   const selected = lectures.find((lecture) => lecture.id === selectedLectureId && lecture.hasLecture);
@@ -232,23 +232,27 @@ function JournalLectureTabs({ lectures, selectedLectureId, onSelectLecture, onCo
     <div className="studyDailyReportTabs studyDailyLectureList" role="tablist" aria-label="日報の講義" onKeyDown={navigateJournalTabs}>
       {lectures.map((lecture, index) => {
         const isActive = selectedLectureId === lecture.id;
-        return <button
-          key={lecture.id}
-          id={`study-journal-lecture-tab-${index}`}
-          className={isActive ? "active" : undefined}
-          type="button"
-          role="tab"
-          aria-selected={isActive}
-          aria-controls="study-journal-lecture-panel"
-          tabIndex={isActive ? 0 : -1}
-          onClick={() => onSelectLecture(lecture.id)}
-        >{lecture.label}</button>;
+        return <div className={`studyDailyLectureTab${isActive ? " active" : ""}`} key={lecture.id}>
+          {lecture.hasLecture && <button
+            className="studyLectureTaskComplete"
+            type="button"
+            aria-label={lecture.completed ? `${lecture.label}は完了済み` : `${lecture.label}を完了`}
+            disabled={lecture.completed}
+            onClick={() => onComplete(lecture.id)}
+          >{lecture.completed && <span aria-hidden="true">✓</span>}</button>}
+          <button
+            id={`study-journal-lecture-tab-${index}`}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            aria-controls="study-journal-lecture-panel"
+            tabIndex={isActive ? 0 : -1}
+            onClick={() => onSelectLecture(lecture.id)}
+          >{lecture.label}</button>
+        </div>;
       })}
     </div>
     {selected && <div className="studyDailyLectureActions" aria-label="選択中の講義">
-      {selected.completed
-        ? <span className="studyResolvedLabel">講義完了</span>
-        : <button className="studyDailyLectureComplete" type="button" onClick={onComplete}>講義を完了</button>}
       <button type="button" onClick={onOpenLecture} aria-label={`${selected.label}の詳細`}>詳細</button>
     </div>}
   </div>;
@@ -1731,9 +1735,9 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     }
     return tabs;
   }, []);
-  const completeDailyLecture = () => {
+  const completeDailyLecture = (lectureId: string) => {
     setReportLearnedItems((current) => {
-      const index = current.findIndex((item) => item.lectureId === selectedDailyLectureId && item.kind !== "unit");
+      const index = current.findIndex((item) => item.lectureId === lectureId && item.kind !== "unit");
       return index < 0 ? current : current.map((item, itemIndex) => itemIndex === index ? { ...item, completed: true } : item);
     });
   };
