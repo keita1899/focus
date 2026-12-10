@@ -54,9 +54,10 @@ function isEmptyTask(task: RoadmapTask) {
   return !task.title.trim() && !task.scheduledDate && !task.scheduledTime && !task.children.length;
 }
 
-function TaskAddControl({ controlKey, activeKey, label, placeholder, onOpen, onAdd }: { controlKey: string; activeKey: string | null; label: string; placeholder: string; onOpen: (key: string) => void; onAdd: (title: string, schedule: Pick<RoadmapTask, "scheduledDate" | "scheduledTime">) => void }) {
+function TaskAddControl({ controlKey, activeKey, label, placeholder, fixedDate, onOpen, onAdd }: { controlKey: string; activeKey: string | null; label: string; placeholder: string; fixedDate?: string; onOpen: (key: string) => void; onAdd: (title: string, schedule: Pick<RoadmapTask, "scheduledDate" | "scheduledTime">) => void }) {
   const [title, setTitle] = useState("");
-  const [scheduledDate, setScheduledDate] = useState("");
+  const [draftDate, setDraftDate] = useState("");
+  const scheduledDate = fixedDate ?? draftDate;
   const [scheduledTime, setScheduledTime] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -65,15 +66,15 @@ function TaskAddControl({ controlKey, activeKey, label, placeholder, onOpen, onA
     if (!value) return;
     onAdd(value, { scheduledDate: scheduledDate || undefined, scheduledTime: scheduledDate && scheduledTime ? scheduledTime : undefined });
     setTitle("");
-    setScheduledDate("");
+    setDraftDate("");
     setScheduledTime("");
     requestAnimationFrame(() => inputRef.current?.focus());
   };
 
-  if (activeKey !== controlKey) return <button className="annualRoadmapAddTask" type="button" data-roadmap-add-trigger onClick={() => onOpen(controlKey)}>＋ {label}</button>;
-  return <form className="annualRoadmapAddForm" data-roadmap-add-form onSubmit={submit}>
+  if (activeKey !== controlKey) return <button className="annualRoadmapAddTask" type="button" data-roadmap-add-trigger aria-label={fixedDate ? `今日の${label}` : undefined} onClick={() => onOpen(controlKey)}>＋ {label}</button>;
+  return <form className={`annualRoadmapAddForm${fixedDate ? " annualRoadmapDatedAddForm" : ""}`} data-roadmap-add-form onSubmit={submit}>
     <input ref={inputRef} autoFocus value={title} onChange={(event) => setTitle(event.currentTarget.value)} placeholder={placeholder} aria-label={placeholder} />
-    <input type="date" value={scheduledDate} onChange={(event) => setScheduledDate(event.currentTarget.value)} aria-label={`${placeholder}の日付`} />
+    {!fixedDate && <input type="date" value={scheduledDate} onChange={(event) => setDraftDate(event.currentTarget.value)} aria-label={`${placeholder}の日付`} />}
     <input type="time" value={scheduledTime} disabled={!scheduledDate} onChange={(event) => setScheduledTime(event.currentTarget.value)} aria-label={`${placeholder}の時刻`} />
     <button type="submit">追加</button>
   </form>;
@@ -98,6 +99,7 @@ function formatScheduleLabel(date?: string, time?: string) {
 
 function formatDateHeading(value?: string) {
   if (!value) return "日付未設定";
+  if (isTodaySchedule(value)) return "今日";
   return new Intl.DateTimeFormat("ja-JP", { month: "long", day: "numeric", weekday: "short" }).format(new Date(`${value}T00:00:00`));
 }
 
@@ -155,7 +157,6 @@ export default function AnnualRoadmapClient({ initialValue, birthday = "", onSta
   const [openMonths, setOpenMonths] = useState<Record<string, boolean>>(() => ({ [String(new Date().getMonth() + 1)]: true }));
   const [editingThemeMonth, setEditingThemeMonth] = useState<string | null>(null);
   const [showPastMonths, setShowPastMonths] = useState(false);
-  const [collapsedParents, setCollapsedParents] = useState<Record<string, boolean>>({});
   const [openScheduleTaskId, setOpenScheduleTaskId] = useState<string | null>(null);
   const [openTaskFormKey, setOpenTaskFormKey] = useState<string | null>(null);
   const [taskModal, setTaskModal] = useState<{ month: string; kind: TaskKind; id: string } | null>(null);
@@ -277,29 +278,46 @@ export default function AnnualRoadmapClient({ initialValue, birthday = "", onSta
       setShowPastMonths(true);
     }
   }
-  function updateTask(month: string, kind: Exclude<TaskKind, "mustDo">, id: string, value: Partial<RoadmapTask>) { if ("done" in value) { removeTask(month, kind, id); return; } updateRootTask(month, kind, id, value); }
   function addTask(month: string, kind: Exclude<TaskKind, "mustDo">, title: string, schedule: Pick<RoadmapTask, "scheduledDate" | "scheduledTime"> = {}) { updateMonth(month, { [kind]: [...yearPlan.months[month][kind], { ...createTask(title), ...schedule }] }); }
   function removeTask(month: string, kind: Exclude<TaskKind, "mustDo">, id: string) { const tasks = yearPlan.months[month][kind].filter((task) => task.id !== id); updateMonth(month, { [kind]: tasks.length ? tasks : [createTask()] }); }
-  function updateMustDo(month: string, id: string, value: Partial<RoadmapTask>, parentId?: string) { if ("done" in value && !parentId) { removeMustDo(month, id); return; } if (!parentId) { updateRootTask(month, "mustDo", id, value); return; } const tasks = yearPlan.months[month].mustDo.map((task) => task.id === parentId ? { ...task, children: task.children.map((child) => child.id === id ? { ...child, ...value } : child) } : task); updateMonth(month, { mustDo: tasks }); }
-  function addMustDo(month: string, title: string, parentId?: string, schedule: Pick<RoadmapTask, "scheduledDate" | "scheduledTime"> = {}) { const nextTask = { ...createTask(title), ...schedule }; const tasks = parentId ? yearPlan.months[month].mustDo.map((task) => task.id === parentId ? { ...task, children: [...task.children, nextTask] } : task) : [...yearPlan.months[month].mustDo, nextTask]; updateMonth(month, { mustDo: tasks }); if (parentId) setCollapsedParents((current) => ({ ...current, [parentId]: false })); }
+  function addMustDo(month: string, title: string, parentId?: string, schedule: Pick<RoadmapTask, "scheduledDate" | "scheduledTime"> = {}) { const nextTask = { ...createTask(title), ...schedule }; const tasks = parentId ? yearPlan.months[month].mustDo.map((task) => task.id === parentId ? { ...task, children: [...task.children, nextTask] } : task) : [...yearPlan.months[month].mustDo, nextTask]; updateMonth(month, { mustDo: tasks }); }
   function removeMustDo(month: string, id: string, parentId?: string) { const tasks = parentId ? yearPlan.months[month].mustDo.map((task) => task.id === parentId ? { ...task, children: task.children.filter((child) => child.id !== id) } : task) : yearPlan.months[month].mustDo.filter((task) => task.id !== id); updateMonth(month, { mustDo: tasks.length ? tasks : [createTask()] }); }
   function updateChildTask(month: string, kind: TaskKind, parentId: string, id: string, value: Partial<RoadmapTask>) { const tasks = yearPlan.months[month][kind].map((task) => task.id === parentId ? { ...task, children: task.children.map((child) => child.id === id ? { ...child, ...value } : child) } : task); updateMonth(month, { [kind]: tasks }); }
-  function addChildTask(month: string, kind: TaskKind, parentId: string, title: string, schedule: Pick<RoadmapTask, "scheduledDate" | "scheduledTime"> = {}) { const nextTask = { ...createTask(title), ...schedule }; const tasks = yearPlan.months[month][kind].map((task) => task.id === parentId ? { ...task, children: [...task.children, nextTask] } : task); updateMonth(month, { [kind]: tasks }); setCollapsedParents((current) => ({ ...current, [parentId]: false })); }
+  function addChildTask(month: string, kind: TaskKind, parentId: string, title: string, schedule: Pick<RoadmapTask, "scheduledDate" | "scheduledTime"> = {}) { const nextTask = { ...createTask(title), ...schedule }; const tasks = yearPlan.months[month][kind].map((task) => task.id === parentId ? { ...task, children: [...task.children, nextTask] } : task); updateMonth(month, { [kind]: tasks }); }
   function removeChildTask(month: string, kind: TaskKind, parentId: string, id: string) { const tasks = yearPlan.months[month][kind].map((task) => task.id === parentId ? { ...task, children: task.children.filter((child) => child.id !== id) } : task); updateMonth(month, { [kind]: tasks }); }
   function taskGroup(month: string, kind: TaskKind) {
-    if (kind === "mustDo") {
-      const tasks = sortTasksBySchedule(yearPlan.months[month].mustDo.filter((task) => !isEmptyTask(task)));
-      return <section className="annualRoadmapTaskGroup annualRoadmapMustDoGroup" key={kind}><h3>{taskLabels[kind]}</h3>{tasks.map((task) => {
-        const collapsed = collapsedParents[task.id] ?? true;
-        const scheduleKey = `${selectedYear}-${month}-${kind}-root-${task.id}`;
-        const completedChildren = task.children.filter((child) => child.done).length;
-        const childFormKey = `${selectedYear}-${month}-${kind}-child-${task.id}`;
-        return <div className="annualRoadmapParentTask" key={task.id}><div className={`annualRoadmapTask annualRoadmapScheduledTask${task.done ? " done" : ""}`}><button className="roadmapTaskCompleteButton" type="button" onClick={() => updateMustDo(month, task.id, { done: !task.done })} aria-label={`${task.title || "やるべきこと"}の完了を切り替え`} />{task.children.length > 0 ? <span className="annualRoadmapChildCount">{completedChildren}/{task.children.length}</span> : <span aria-hidden="true" />}<button className="annualRoadmapTaskOpen" type="button" onClick={() => setTaskModal({ month, kind, id: task.id })}>{task.title || "やるべきこと"}</button><TaskSchedulePicker task={task} isOpen={openScheduleTaskId === scheduleKey} onOpenChange={(open) => setOpenScheduleTaskId(open ? scheduleKey : null)} onChange={(value) => updateMustDo(month, task.id, value)} /><span aria-hidden="true" /></div>{task.children.length > 0 && <div className="annualRoadmapChildTasks">{sortTasksBySchedule(task.children).map((child) => { const childScheduleKey = `${scheduleKey}-child-${child.id}`; return <div className={`annualRoadmapTask annualRoadmapScheduledTask${child.done ? " done" : ""}`} key={child.id}><button className="roadmapTaskCompleteButton" type="button" onClick={() => updateChildTask(month, kind, task.id, child.id, { done: !child.done })} aria-label={`${child.title || "子タスク"}の完了を切り替え`} /><span aria-hidden="true" /><button className="annualRoadmapTaskOpen" type="button" onClick={() => setTaskModal({ month, kind, id: task.id })}>{child.title || "子タスク"}</button><TaskSchedulePicker task={child} isOpen={openScheduleTaskId === childScheduleKey} onOpenChange={(open) => setOpenScheduleTaskId(open ? childScheduleKey : null)} onChange={(value) => updateChildTask(month, kind, task.id, child.id, value)} /><span aria-hidden="true" /></div>; })}</div>}</div>;
-      })}<TaskAddControl controlKey={`${selectedYear}-${month}-${kind}-root`} activeKey={openTaskFormKey} label="タスクを追加" placeholder="やるべきこと" onOpen={setOpenTaskFormKey} onAdd={(title, schedule) => addMustDo(month, title, undefined, schedule)} /></section>;
-    }
     const tasks = sortTasksBySchedule(yearPlan.months[month][kind].filter((task) => !isEmptyTask(task)));
     const formKey = `${selectedYear}-${month}-${kind}-root`;
-    return <section className="annualRoadmapTaskGroup" key={kind}><h3>{taskLabels[kind]}</h3>{tasks.map((task) => { const scheduleKey = `${selectedYear}-${month}-${kind}-root-${task.id}`; return <div className="annualRoadmapParentTask" key={task.id}><div className={`annualRoadmapTask annualRoadmapScheduledTask${task.done ? " done" : ""}`}><button className="roadmapTaskCompleteButton" type="button" onClick={() => updateTask(month, kind, task.id, { done: !task.done })} aria-label={`${task.title || taskLabels[kind]}の完了を切り替え`} /><span aria-hidden="true" /><button className="annualRoadmapTaskOpen" type="button" onClick={() => setTaskModal({ month, kind, id: task.id })}>{task.title || taskLabels[kind]}</button><TaskSchedulePicker task={task} isOpen={openScheduleTaskId === scheduleKey} onOpenChange={(open) => setOpenScheduleTaskId(open ? scheduleKey : null)} onChange={(value) => updateRootTask(month, kind, task.id, value)} /><span aria-hidden="true" /></div>{task.children.length > 0 && <div className="annualRoadmapChildTasks">{sortTasksBySchedule(task.children).map((child) => { const childScheduleKey = `${scheduleKey}-child-${child.id}`; return <div className={`annualRoadmapTask annualRoadmapScheduledTask${child.done ? " done" : ""}`} key={child.id}><button className="roadmapTaskCompleteButton" type="button" onClick={() => updateChildTask(month, kind, task.id, child.id, { done: !child.done })} aria-label={`${child.title || "子タスク"}の完了を切り替え`} /><span aria-hidden="true" /><button className="annualRoadmapTaskOpen" type="button" onClick={() => setTaskModal({ month, kind, id: task.id })}>{child.title || "子タスク"}</button><TaskSchedulePicker task={child} isOpen={openScheduleTaskId === childScheduleKey} onOpenChange={(open) => setOpenScheduleTaskId(open ? childScheduleKey : null)} onChange={(value) => updateChildTask(month, kind, task.id, child.id, value)} /><span aria-hidden="true" /></div>; })}</div>}</div>; })}<TaskAddControl controlKey={formKey} activeKey={openTaskFormKey} label="タスクを追加" placeholder={taskLabels[kind]} onOpen={setOpenTaskFormKey} onAdd={(title, schedule) => addTask(month, kind, title, schedule)} /></section>;
+    const addRootTask = (title: string, schedule: Pick<RoadmapTask, "scheduledDate" | "scheduledTime">) => {
+      if (kind === "mustDo") addMustDo(month, title, undefined, schedule);
+      else addTask(month, kind, title, schedule);
+    };
+    const rows = tasks.map((task) => {
+      const scheduleKey = `${formKey}-${task.id}`;
+      const completedChildren = task.children.filter((child) => child.done).length;
+      return <div className="annualRoadmapParentTask" key={task.id}><div className={`annualRoadmapTask annualRoadmapScheduledTask${task.done ? " done" : ""}`}><button className="roadmapTaskCompleteButton" type="button" onClick={() => kind === "mustDo" ? removeMustDo(month, task.id) : removeTask(month, kind, task.id)} aria-label={`${task.title || taskLabels[kind]}の完了を切り替え`} />{kind === "mustDo" && task.children.length > 0 ? <span className="annualRoadmapChildCount">{completedChildren}/{task.children.length}</span> : <span aria-hidden="true" />}<button className="annualRoadmapTaskOpen" type="button" onClick={() => setTaskModal({ month, kind, id: task.id })}>{task.title || taskLabels[kind]}</button><TaskSchedulePicker task={task} isOpen={openScheduleTaskId === scheduleKey} onOpenChange={(open) => setOpenScheduleTaskId(open ? scheduleKey : null)} onChange={(value) => updateRootTask(month, kind, task.id, value)} /><span aria-hidden="true" /></div>{task.children.length > 0 && <div className="annualRoadmapChildTasks">{sortTasksBySchedule(task.children).map((child) => { const childScheduleKey = `${scheduleKey}-child-${child.id}`; return <div className={`annualRoadmapTask annualRoadmapScheduledTask${child.done ? " done" : ""}`} key={child.id}><button className="roadmapTaskCompleteButton" type="button" onClick={() => updateChildTask(month, kind, task.id, child.id, { done: !child.done })} aria-label={`${child.title || "子タスク"}の完了を切り替え`} /><span aria-hidden="true" /><button className="annualRoadmapTaskOpen" type="button" onClick={() => setTaskModal({ month, kind, id: task.id })}>{child.title || "子タスク"}</button><TaskSchedulePicker task={child} isOpen={openScheduleTaskId === childScheduleKey} onOpenChange={(open) => setOpenScheduleTaskId(open ? childScheduleKey : null)} onChange={(value) => updateChildTask(month, kind, task.id, child.id, value)} /><span aria-hidden="true" /></div>; })}</div>}</div>;
+    });
+
+    if (selectedYear === currentYear && Number(month) === currentMonth) {
+      const today = localDateValue();
+      const lastTodayIndex = tasks.reduce((lastIndex, task, index) => (
+        task.scheduledDate === today || task.children.some((child) => child.scheduledDate === today) ? index : lastIndex
+      ), -1);
+      const firstLaterIndex = tasks.findIndex((task) => !task.scheduledDate || task.scheduledDate > today);
+      const todayIndex = lastTodayIndex >= 0 ? lastTodayIndex + 1 : firstLaterIndex >= 0 ? firstLaterIndex : tasks.length;
+      const todayFormKey = `${formKey}-today-${today}`;
+
+      rows.splice(todayIndex, 0, <Fragment key={todayFormKey}>
+        {lastTodayIndex === -1 && <h4 className="annualRoadmapDateHeading annualRoadmapStandaloneDateHeading">今日</h4>}
+        <TaskAddControl controlKey={todayFormKey} activeKey={openTaskFormKey} label="タスクを追加" placeholder={taskLabels[kind]} fixedDate={today} onOpen={setOpenTaskFormKey} onAdd={addRootTask} />
+      </Fragment>);
+    }
+
+    return <section className={`annualRoadmapTaskGroup${kind === "mustDo" ? " annualRoadmapMustDoGroup" : ""}`} key={kind}>
+      <h3>{taskLabels[kind]}</h3>
+      {rows}
+      <TaskAddControl controlKey={formKey} activeKey={openTaskFormKey} label="タスクを追加" placeholder={taskLabels[kind]} onOpen={setOpenTaskFormKey} onAdd={addRootTask} />
+    </section>;
   }
 
   const modalTask = taskModal ? yearPlan.months[taskModal.month]?.[taskModal.kind].find((task) => task.id === taskModal.id) : undefined;
