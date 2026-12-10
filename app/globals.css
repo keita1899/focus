@@ -147,6 +147,14 @@ body > .topbar + .shell {
 .studyAttentionBar { display: flex; align-items: center; gap: 8px; overflow-x: auto; border: 1px solid #f0c67c; border-radius: 10px; background: #fff8e8; padding: 9px 12px; }
 .studyAttentionBar a { flex: 0 0 auto; border: 0; border-radius: 999px; background: #fff; color: #8a5700; padding: 6px 10px; font-size: .78rem; font-weight: 900; text-decoration: none; }
 .studyReportDateControls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.studyCreateLecture { margin-left: auto; min-height: 36px; border: 0; border-radius: 8px; background: #3159a7; color: white; padding: 0 12px; font-weight: 900; white-space: nowrap; }
+@media (max-width: 550px) {
+  .studyReportDateControlsWithCreate { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; }
+  .studyReportDateControlsWithCreate .studyHeaderExam { grid-row: 2; }
+  .studyReportDateControlsWithCreate .studyCreateLecture { grid-column: 2; grid-row: 1; padding-inline: 7px; font-size: .75rem; }
+  .studyReportDateControlsWithCreate .studyHeaderDateControls { gap: 4px; }
+  .studyReportDateControlsWithCreate .studyHeaderDateControls > strong { font-size: 1rem; }
+}
 .studyHeaderDateControls { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .studyHeaderDateControls > button { border: 0; background: transparent; color: var(--ink); padding: 0 3px; font-size: 1.8rem; line-height: 1; cursor: pointer; }
 .studyHeaderDateControls > strong { color: var(--ink); font-size: 1.4rem; letter-spacing: -.03em; white-space: nowrap; }
@@ -245,7 +253,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalTasks .studyInlineEditInput { min-height: 31px; border: 0; border-bottom: 1px solid #9fb3d7; border-radius: 0; background: transparent; padding: 0; outline: none; }
 .studyJournalLectureSelects { display: grid; grid-template-columns: minmax(0, 1fr) 74px; gap: 6px; }
 .studyJournalLectureSelects select { width: 100%; min-width: 0; min-height: 34px; border: 0; border-bottom: 1px solid #9fb3d7; background: transparent; color: var(--ink); }
-.studyJournal .studyDailyReportSimple { border-radius: 16px; background: white; padding: 20px; }
+.studyJournal .studyDailyReportSimple { background: transparent; padding: 0; }
 .studyJournalListHeader { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #d8e1fa; padding-bottom: 12px; }
 .studyJournalListHeader h2 { color: #111827; font-size: 1.25rem; }
 .studyJournalListHeader span { color: var(--muted); font-weight: 800; }
@@ -254,12 +262,12 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDailyReportTabs button { min-height: 38px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); padding: 0 11px; font-weight: 900; }
 .studyDailyReportTabs button small { margin-left: 5px; color: inherit; }
 .studyDailyReportTabs button.active { border-bottom-color: #3159a7; color: #3159a7; }
-.studyDailyReportTabs .studyDailyReportTabAdd { margin-left: auto; border: 0; border-radius: 8px; background: #3159a7; color: white; padding-inline: 14px; }
+.studyDailyLectureTab { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; white-space: nowrap; }
+.studyDailyReportTabs .studyDailyLectureComplete { min-height: 32px; border: 0; border-radius: 8px; background: #3159a7; color: white; }
 .studyDailyLectureTabs { display: grid; width: 100%; gap: 9px; }
 .studyDailyLectureTabs .studyDailyReportTabs { overflow-x: auto; }
 .studyDailyLectureActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px; }
 .studyDailyLectureActions button { min-height: 32px; border: 1px solid #b9c8df; border-radius: 8px; background: #f8faff; color: #3159a7; padding: 0 11px; font-weight: 900; }
-.studyDailyLectureActions .studyDailyLectureComplete { border-color: #3159a7; background: #3159a7; color: white; }
 .studyDailyReportSimple .studyJournalEntries > .studyJournalAddEntry, .studyDailyReportSimple .studyJournalEntries > .studyJournalEmptyAdd { display: none; }
 .monthlyGoal, .weeklyGoal { position: relative; }
 .studyReflectionReminder { position: absolute; top: 0; right: 0; border-radius: 7px; background: #fff0ce; color: #8a5a00; padding: 5px 10px; font-size: .72rem; font-weight: 900; text-decoration: none; }
