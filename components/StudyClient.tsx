@@ -397,10 +397,7 @@ function JournalReviewForm({ initial, levels, units, onSave, onCancel }: {
     understandingLevelId: levels.find((level) => level.id === initial?.understandingLevelId)?.id || defaultLevelId,
   });
   const [unitId, setUnitId] = useState("");
-  const [unitQuery, setUnitQuery] = useState("");
   const selectedUnit = units?.find((unit) => unit.id === unitId);
-  const query = unitQuery.trim().toLocaleLowerCase();
-  const matchingUnits = units?.filter((unit) => unit.id === unitId || `${unit.subject} ${unit.name}`.toLocaleLowerCase().includes(query));
   const hasContent = Boolean(draft.cue?.trim() || draft.text.trim());
   const canSave = hasContent && (!units || Boolean(selectedUnit));
   const formRef = useCloseEmptyJournalForm(!hasContent && draft.understandingLevelId === defaultLevelId && !unitId, onCancel);
@@ -409,11 +406,10 @@ function JournalReviewForm({ initial, levels, units, onSave, onCancel }: {
     if (!canSave) return;
     onSave({ ...draft, cue: draft.cue?.trim(), text: draft.text.trim() }, selectedUnit);
   }}>
-    {matchingUnits && <div className="studyJournalReviewUnitSelect">
-      <input type="search" aria-label="単元を検索" placeholder="単元を検索" value={unitQuery} onChange={(event) => setUnitQuery(event.currentTarget.value)} />
+    {units && <div className="studyJournalReviewUnitSelect">
       <select aria-label="単元" value={unitId} required onChange={(event) => setUnitId(event.currentTarget.value)}>
-        <option value="">{matchingUnits.length ? "単元を選択" : "該当する単元なし"}</option>
-        {matchingUnits.map((unit) => <option key={unit.id} value={unit.id}>{unit.subject} / {unit.name}</option>)}
+        <option value="">単元を選択</option>
+        {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.subject} / {unit.name}</option>)}
       </select>
     </div>}
     <div className="studyJournalReviewRow">
