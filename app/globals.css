@@ -261,8 +261,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalUnitForm button[type="submit"], .studyJournalCardFormActions button[type="submit"], .studyJournalCardAdd { border-color: #3159a7; background: #3159a7; color: white; }
 .studyJournalCardFormActions button:disabled { opacity: .5; }
 .studyJournalCards, .studyJournalCardForm { display: grid; gap: 10px; }
-.studyJournalCardList { display: grid; gap: 10px; margin: 0; padding-left: 20px; }
-.studyJournalCardList li::marker { color: var(--accent); }
+.studyJournalCardList { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .studyJournalCard { border: 1px solid var(--line); border-radius: 10px; background: #f8faff; padding: 12px 14px; }
 .studyJournalReviewRow, .studyJournalDoubtRow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(100px, auto); align-items: start; gap: 8px; }
 .studyJournalDoubtRow:has(.studyJournalCardActions) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto auto; align-items: center; }
@@ -272,12 +271,15 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalDoubtRow > small { color: var(--muted); }
 .studyJournalDoubtResolved { display: flex; align-items: center; gap: 5px; min-height: 32px; color: var(--muted); font-size: .82rem; font-weight: 800; white-space: nowrap; }
 .studyDailyReportSimple .studyJournalDoubtResolved input { width: 16px; min-height: 0; height: 16px; margin: 0; accent-color: #3159a7; }
-.studyJournalCardFormActions { display: flex; justify-content: center; gap: 8px; }
-.studyJournalCardAdd { display: grid; place-items: center; justify-self: center; box-sizing: border-box; width: 36px; height: 36px; border: 0; padding: 0; border-radius: 50%; }
-.studyJournalCardAdd svg, .studyJournalCardEdit svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.studyJournalCardFormActions { display: flex; justify-content: flex-end; gap: 8px; }
+.studyJournalCardAdd { display: grid; place-items: center; box-sizing: border-box; width: 36px; height: 36px; margin: 10px auto 0; border: 0; padding: 0; border-radius: 50%; }
+.studyJournalCardAdd svg, .studyJournalCardEdit svg, .studyJournalReviewNote svg { display: block; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.studyJournalCardQuestion, .studyJournalCardContent { border-radius: 7px; padding: 6px 9px; }
+.studyJournalCardQuestion, .studyDailyReportSimple .studyJournalCardForm .studyJournalCardQuestion { background: #eaf1ff; }
+.studyJournalCardContent, .studyDailyReportSimple .studyJournalCardForm .studyJournalCardContent { background: #e7f4ed; }
+.studyJournalReviewNote { display: grid; place-items: center; color: #28774e; }
 .studyJournalReviewSummary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
 .studyJournalReviewSummary > strong { flex: 1 1 140px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.studyJournalReviewSummary > small { color: var(--muted); }
 .studyJournalCardActions { display: flex; align-items: center; gap: 6px; }
 .studyJournalCardActions button { border: 0; background: transparent; color: var(--accent-strong); font-size: .82rem; }
 .studyJournalCardActions .studyJournalCardEdit { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; }
