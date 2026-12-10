@@ -453,18 +453,16 @@ function JournalReviewItem({ item, levels, unitName, onSave, onDelete }: {
       onSave(fields);
       setEditing(false);
     }} /> : <div className="studyJournalReviewSummary" {...journalCardEditingHandlers(() => setEditing(true))}>
-      <strong className="studyJournalCardQuestion">{item.cue || "問い未設定"}</strong>
-      <div className="studyJournalReviewContent">
-        {item.text.trim() && <>
-          <button className="studyJournalCardContent studyJournalReviewNote" type="button" aria-expanded={showContent}
-            aria-label={showContent ? "復習メモを隠す" : "復習メモを表示"} title={showContent ? "復習メモを隠す" : "復習メモを表示"}
-            onClick={() => setShowContent((visible) => !visible)}>
-            <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M5 3h7l3 3v11H5zM12 3v4h3M8 10h4M8 13h4" /></svg>
-          </button>
-          {showContent && <p className="studyJournalCardContent">{item.text}</p>}
-        </>}
-      </div>
       {level && <span className={`studyUnderstandingLabel level-${level.id}`}>{level.name}</span>}
+      <strong className="studyJournalCardQuestion">{item.cue || "問い未設定"}</strong>
+      {item.text.trim() && <>
+        <button className="studyJournalCardContent studyJournalReviewNote" type="button" aria-expanded={showContent}
+          aria-label={showContent ? "復習メモを隠す" : "復習メモを表示"} title={showContent ? "復習メモを隠す" : "復習メモを表示"}
+          onClick={() => setShowContent((visible) => !visible)}>
+          <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M5 3h7l3 3v11H5zM12 3v4h3M8 10h4M8 13h4" /></svg>
+        </button>
+        {showContent && <p className="studyJournalCardContent studyJournalReviewContent">{item.text}</p>}
+      </>}
       <JournalCardDelete label="復習" onDelete={onDelete} />
     </div>}
   </li>;

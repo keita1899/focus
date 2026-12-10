@@ -37,6 +37,11 @@ select {
   font: inherit;
 }
 
+textarea {
+  field-sizing: content;
+  resize: none;
+}
+
 button {
   cursor: pointer;
 }
@@ -267,10 +272,10 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalCards, .studyJournalCardForm { display: grid; gap: 10px; }
 .studyJournalCardList { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .studyJournalCard { border: 1px solid var(--line); border-radius: 10px; background: #f8faff; padding: 12px 14px; }
-.studyJournalReviewRow, .studyJournalDoubtRow, .studyJournalReviewSummary, .studyJournalDoubtSummary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) 8rem 28px; align-items: start; gap: 8px; }
+.studyJournalReviewRow, .studyJournalDoubtRow, .studyJournalDoubtSummary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) 8rem 28px; align-items: start; gap: 8px; }
 .studyJournalReviewRow > select { grid-column: 3 / -1; }
 .studyDailyReportSimple .studyJournalReviewRow > input, .studyDailyReportSimple .studyJournalReviewRow > textarea, .studyDailyReportSimple .studyJournalDoubtRow > textarea, .studyJournalReviewRow > select, .studyJournalUnitForm select { width: 100%; min-width: 0; min-height: 36px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); padding: 6px 8px; }
-.studyDailyReportSimple .studyJournalReviewRow > textarea, .studyDailyReportSimple .studyJournalDoubtRow > textarea { overflow-y: auto; resize: vertical; }
+.studyDailyReportSimple .studyJournalReviewRow > textarea, .studyDailyReportSimple .studyJournalDoubtRow > textarea { overflow-y: auto; }
 .studyJournalReviewSummary > strong, .studyJournalDoubtSummary > strong, .studyJournalDoubtSummary > p { min-width: 0; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .studyJournalDoubtSummary > small { color: var(--muted); }
 .studyJournalDoubtResolved { display: flex; align-items: center; gap: 5px; min-height: 32px; color: var(--muted); font-size: .82rem; font-weight: 800; white-space: nowrap; }
@@ -286,19 +291,21 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalCardQuestion, .studyJournalCardContent { border-radius: 7px; padding: 6px 9px; }
 .studyJournalCardQuestion, .studyDailyReportSimple .studyJournalCardForm .studyJournalCardQuestion { background: #eaf1ff; }
 .studyJournalCardContent, .studyDailyReportSimple .studyJournalCardForm .studyJournalCardContent { background: #e7f4ed; }
-.studyJournalReviewContent { display: flex; align-items: flex-start; min-width: 0; gap: 6px; }
-.studyJournalReviewNote { display: grid; flex: 0 0 36px; place-items: center; height: 36px; border: 1px solid #b4d8c3; padding: 0; color: #28774e; }
+.studyJournalReviewSummary { display: grid; grid-template-columns: minmax(36px, max-content) minmax(0, 1fr) 28px; align-items: start; gap: 8px; }
+.studyJournalReviewNote { display: grid; grid-area: 2 / 1; place-items: center; width: 36px; height: 36px; border: 1px solid #b4d8c3; padding: 0; color: #28774e; }
 .studyJournalReviewNote[aria-expanded="true"] { border-color: #28774e; }
-.studyJournalReviewContent > p { flex: 1; min-width: 0; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.studyJournalReviewContent { grid-area: 2 / 2; min-width: 0; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .studyJournalDoubtSummary { align-items: center; }
-.studyJournalReviewSummary > .studyUnderstandingLabel { min-width: 0; overflow-wrap: anywhere; }
+.studyJournalReviewSummary > .studyUnderstandingLabel { grid-area: 1 / 1; max-width: 8rem; align-self: center; overflow-wrap: anywhere; }
+.studyJournalReviewSummary > strong { grid-area: 1 / 2; }
+.studyJournalReviewSummary > .studyJournalCardDelete { grid-area: 1 / 3; }
 .studyJournalCardDelete { grid-column: 4; width: 28px; height: 28px; border: 0; padding: 0; background: transparent; color: var(--danger); font-size: 1rem; opacity: 0; pointer-events: none; }
 .studyJournalCard:hover .studyJournalCardDelete, .studyJournalCardDelete:focus-visible { opacity: 1; pointer-events: auto; }
 .studyJournalTabCount { display: inline-block; min-width: 1.4em; border-radius: 999px; background: #e9efff; padding: 1px 5px; text-align: center; }
 @media (hover: none) { .studyJournalCardDelete { opacity: 1; pointer-events: auto; } }
 @media (max-width: 620px) {
-  .studyJournalReviewRow, .studyJournalDoubtRow, .studyJournalReviewSummary, .studyJournalDoubtSummary { grid-template-columns: minmax(0, 1fr) 28px; }
-  .studyJournalReviewRow > textarea, .studyJournalDoubtRow > textarea, .studyJournalDoubtSummary > strong, .studyJournalDoubtSummary > p, .studyJournalDoubtSummary > small, .studyJournalReviewSummary > strong, .studyJournalReviewSummary > div { grid-column: 1 / -1; }
+  .studyJournalReviewRow, .studyJournalDoubtRow, .studyJournalDoubtSummary { grid-template-columns: minmax(0, 1fr) 28px; }
+  .studyJournalReviewRow > textarea, .studyJournalDoubtRow > textarea, .studyJournalDoubtSummary > strong, .studyJournalDoubtSummary > p, .studyJournalDoubtSummary > small { grid-column: 1 / -1; }
   .studyJournalReviewRow > select, .studyJournalCardDelete { grid-column: auto; }
   .studyJournalCardDelete { grid-column: 2; }
 }
@@ -662,9 +669,9 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyAttemptHistory p { margin: 0; white-space: pre-wrap; line-height: 1.65; }
 .studyAddForm label { display: grid; gap: 6px; color: var(--muted); font-size: .85rem; font-weight: 800; }
 .studyAddForm input, .studyAddForm textarea, .studyAddForm select { width: 100%; border: 1px solid var(--line); border-radius: 7px; background: white; padding: 9px; color: var(--ink); }
-.studyAddForm textarea { min-height: 100px; resize: vertical; }
+.studyAddForm textarea { min-height: 100px; }
 .studyAnswerInput { display: grid; gap: 7px; }
-.studyAnswerInput > textarea { min-height: 100px; resize: vertical; }
+.studyAnswerInput > textarea { min-height: 100px; }
 .studyReferenceFields { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(90px, .6fr) minmax(110px, .7fr); gap: 9px; }
 .studyReviewTimes { display: grid; grid-template-columns: repeat(2, minmax(0, 160px)); gap: 12px; }
 .studyReviewTimes label { display: grid; gap: 5px; color: var(--muted); font-size: .8rem; font-weight: 900; }
@@ -878,7 +885,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyScheduledReviewModal > header h2 { margin-top: 3px; }
 .studyScheduledReviewModal > header button { border: 0; background: transparent; color: var(--muted); font-size: 1.3rem; }
 .studyReviewRecall { display: grid; gap: 7px; color: #33415c; font-weight: 900; }
-.studyReviewRecall textarea { min-height: 100px; border: 1px solid #b9c8df; border-radius: 10px; background: #f8faff; padding: 12px; font: inherit; line-height: 1.6; resize: vertical; }
+.studyReviewRecall textarea { min-height: 100px; border: 1px solid #b9c8df; border-radius: 10px; background: #f8faff; padding: 12px; font: inherit; line-height: 1.6; }
 .studyScheduledReviewList { display: grid; gap: 0; }
 .studyScheduledReviewList article { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 1px solid var(--line); padding: 14px 2px; }
 .studyScheduledReviewList article > div { display: grid; gap: 4px; }
@@ -931,7 +938,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDoubtCard p { margin: 0; white-space: pre-wrap; line-height: 1.7; }
 .studyDoubtCard small { color: var(--muted); }
 .studyDoubtCard label:not(.studyDoubtResolved) { display: grid; gap: 5px; color: var(--muted); font-size: .78rem; font-weight: 900; }
-.studyDoubtCard textarea { min-height: 56px; border: 1px solid var(--line); border-radius: 7px; padding: 9px; resize: vertical; }
+.studyDoubtCard textarea { min-height: 56px; border: 1px solid var(--line); border-radius: 7px; padding: 9px; }
 .studyDoubtResolved { display: flex !important; align-items: center; gap: 6px; color: var(--muted); font-size: .8rem; font-weight: 900; }
 .studyDoubtResolved input { width: 16px; height: 16px; accent-color: #3159a7; }
 .studyDoubtCard.resolved { opacity: .7; }
@@ -1497,7 +1504,6 @@ h2 {
 .homeDiaryPanel textarea {
   width: 100%;
   min-height: 260px;
-  resize: vertical;
   border: 0;
   background: white;
   color: var(--ink);
@@ -2094,7 +2100,7 @@ h2 {
 .visionPanel > header button, .visionConfirmButton { min-height: 38px; border: 0; border-radius: 7px; background: var(--accent-strong); color: white; padding: 0 15px; font-weight: 900; }
 .visionForm { display: grid; gap: 16px; }
 .visionForm label, .visionForm fieldset { display: grid; gap: 6px; margin: 0; border: 0; padding: 0; color: var(--muted); font-size: .82rem; font-weight: 900; }
-.visionForm textarea, .visionForm input { min-height: 42px; border: 1px solid var(--line); border-radius: 8px; background: white; padding: 9px; color: var(--ink); resize: vertical; }
+.visionForm textarea, .visionForm input { min-height: 42px; border: 1px solid var(--line); border-radius: 8px; background: white; padding: 9px; color: var(--ink); }
 .visionForm textarea { min-height: 72px; }
 .visionForm .visionAutoResizeTextarea { overflow-y: hidden; resize: none; }
 .visionForm fieldset label { grid-template-columns: 24px minmax(0, 1fr); align-items: start; }
@@ -4624,7 +4630,7 @@ select {
 .learningTaskTitle { width: 100%; min-height: 62px; border: 0; background: transparent; padding: 10px 16px; color: var(--ink); font-size: 1.2rem; font-weight: 900; }
 .learningTaskDelete { align-self: center; }
 .learningMemoWorkspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
-.learningMemoWorkspace textarea { min-height: 500px; border: 0; border-right: 1px solid var(--line); padding: 16px; resize: vertical; line-height: 1.7; outline: none; }
+.learningMemoWorkspace textarea { min-height: 500px; border: 0; border-right: 1px solid var(--line); padding: 16px; line-height: 1.7; outline: none; }
 .learningMemoPreview { overflow: auto; padding: 16px; }
 
 .roadmap2ItemRow .roadmap2RemoveButton {
