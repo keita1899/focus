@@ -291,14 +291,18 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalCardQuestion, .studyJournalCardContent { border-radius: 7px; padding: 6px 9px; }
 .studyJournalCardQuestion, .studyDailyReportSimple .studyJournalCardForm .studyJournalCardQuestion { background: #eaf1ff; }
 .studyJournalCardContent, .studyDailyReportSimple .studyJournalCardForm .studyJournalCardContent { background: #e7f4ed; }
-.studyJournalReviewSummary { display: grid; grid-template-columns: minmax(36px, max-content) minmax(0, 1fr) 28px; align-items: start; gap: 8px; }
+.studyJournalReviewSummary { display: grid; grid-template-columns: 6rem minmax(0, 1fr) 28px; align-items: start; gap: 8px; }
 .studyJournalReviewNote { display: grid; grid-area: 2 / 1; place-items: center; width: 36px; height: 36px; border: 1px solid #b4d8c3; padding: 0; color: #28774e; }
 .studyJournalReviewNote[aria-expanded="true"] { border-color: #28774e; }
 .studyJournalReviewContent { grid-area: 2 / 2; min-width: 0; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .studyJournalDoubtSummary { align-items: center; }
-.studyJournalReviewSummary > .studyUnderstandingLabel { grid-area: 1 / 1; max-width: 8rem; align-self: center; overflow-wrap: anywhere; }
+.studyJournalReviewSummary > .studyUnderstandingLabel { grid-area: 1 / 1; width: 100%; align-self: center; overflow-wrap: anywhere; text-align: center; }
 .studyJournalReviewSummary > strong { grid-area: 1 / 2; }
 .studyJournalReviewSummary > .studyJournalCardDelete { grid-area: 1 / 3; }
+.studyJournalReviewCopy { grid-area: 2 / 3; display: grid; place-items: center; width: 28px; height: 28px; border: 0; padding: 0; border-radius: 7px; background: transparent; color: var(--accent-strong); }
+.studyJournalReviewCopy svg { width: 17px; height: 17px; }
+.studyJournalReviewCopy.copied { background: #e3f3e9; color: #176b55; }
+.studyJournalReviewCopy:disabled { opacity: .35; }
 .studyJournalCardDelete { grid-column: 4; width: 28px; height: 28px; border: 0; padding: 0; background: transparent; color: var(--danger); font-size: 1rem; opacity: 0; pointer-events: none; }
 .studyJournalCard:hover .studyJournalCardDelete, .studyJournalCardDelete:focus-visible { opacity: 1; pointer-events: auto; }
 .studyJournalTabCount { display: inline-block; min-width: 1.4em; border-radius: 999px; background: #e9efff; padding: 1px 5px; text-align: center; }

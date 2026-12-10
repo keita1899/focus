@@ -437,6 +437,11 @@ function journalCardEditingHandlers(onEdit: () => void) {
   };
 }
 
+function reviewCopyText(item: Pick<ReportReview, "cue" | "text">) {
+  return [["問い", item.cue], ["復習内容", item.text]].filter(([, value]) => value?.trim())
+    .map(([label, value]) => `${label}\n${value}`).join("\n\n");
+}
+
 function JournalReviewItem({ item, levels, unitName, onSave, onDelete }: {
   item: ReportReview;
   levels: UnderstandingLevel[];
@@ -464,6 +469,7 @@ function JournalReviewItem({ item, levels, unitName, onSave, onDelete }: {
         {showContent && <p className="studyJournalCardContent studyJournalReviewContent">{item.text}</p>}
       </>}
       <JournalCardDelete label="復習" onDelete={onDelete} />
+      <StudyCopyButton className="studyJournalReviewCopy" label="問いと内容をコピー" text={reviewCopyText(item)} />
     </div>}
   </li>;
 }
@@ -525,33 +531,48 @@ function ReportViewEditPortal({ onEdit }: { onEdit: () => void }) {
   return createPortal(<button className="studyReportViewEdit" type="button" onClick={onEdit} aria-label="編集" title="編集">✎</button>, target);
 }
 
-function ReportViewCopyPortal({ text }: { text: string }) {
-  const [target, setTarget] = useState<Element | null>(null);
-  const [copied, setCopied] = useState(false);
-  useEffect(() => { setTarget(document.querySelector(".studyReportViewModal > header")); }, []);
+function StudyCopyButton({ className, label, text }: { className: string; label: string; text: string }) {
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
   useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), 1600);
+    if (status === "idle") return;
+    const timer = window.setTimeout(() => setStatus("idle"), 1600);
     return () => window.clearTimeout(timer);
-  }, [copied]);
-  if (!target) return null;
+  }, [status]);
   const copy = async () => {
     if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      const textarea = document.createElement("textarea");
-      textarea.value = text;
-      textarea.style.position = "fixed";
-      textarea.style.opacity = "0";
-      document.body.append(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      textarea.remove();
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.style.position = "fixed";
+      field.style.opacity = "0";
+      document.body.append(field);
+      try {
+        field.select();
+        if (!document.execCommand("copy")) {
+          setStatus("failed");
+          return;
+        }
+      } catch {
+        setStatus("failed");
+        return;
+      } finally {
+        field.remove();
+      }
     }
-    setCopied(true);
+    setStatus("copied");
   };
-  return createPortal(<button className={`studyReportViewCopy${copied ? " copied" : ""}`} type="button" onClick={copy} disabled={!text} aria-label={copied ? "コピーしました" : "内容をコピー"} title={copied ? "コピーしました" : "内容をコピー"}>{copied ? "✓" : <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M16 8V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>}</button>, target);
+  const title = status === "copied" ? "コピーしました" : status === "failed" ? "コピーできませんでした" : label;
+  return <button className={`${className}${status === "copied" ? " copied" : ""}`} type="button" onClick={copy} disabled={!text} aria-label={title} title={title}>
+    {status === "copied" ? "✓" : status === "failed" ? "!" : <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="12" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M16 8V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v9.5a1.5 1.5 0 0 0 1.5 1.5H8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>}
+  </button>;
+}
+
+function ReportViewCopyPortal({ text }: { text: string }) {
+  const [target, setTarget] = useState<Element | null>(null);
+  useEffect(() => { setTarget(document.querySelector(".studyReportViewModal > header")); }, []);
+  return target ? createPortal(<StudyCopyButton className="studyReportViewCopy" label="内容をコピー" text={text} />, target) : null;
 }
 
 function StudyReflectionNavPortal({ active }: { active: boolean }) {
@@ -1716,7 +1737,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   const viewingReportCopyText = viewingReportEntry && viewingReportItem ? viewingReportEntry.type === "learning"
     ? viewingReportItem.text || ""
     : viewingReportEntry.type === "review"
-      ? [["問い", viewingReportItem.cue], ["復習内容", viewingReportItem.text]].filter(([, value]) => value).map(([label, value]) => `${label}\n${value}`).join("\n\n")
+      ? reviewCopyText({ cue: viewingReportItem.cue, text: viewingReportItem.text || "" })
       : viewingReportEntry.type === "doubts"
         ? [["疑問点", viewingReportItem.question], ["答え", viewingReportItem.answer]].filter(([, value]) => value).map(([label, value]) => `${label}\n${value}`).join("\n\n")
         : [["問題", viewingReportItem.question], ["答え", viewingReportItem.answer]].filter(([, value]) => value).map(([label, value]) => `${label}\n${value}`).join("\n\n")
