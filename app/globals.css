@@ -143,15 +143,15 @@ body > .topbar + .shell {
 .studyModeNav .studyNormalLink { order: 5; }
 .studyScheduledReviewButton { position: relative; min-height: 36px; border: 1px solid #3159a7; border-radius: 8px; background: #3159a7; color: white; padding: 0 13px; font-weight: 900; }
 .studyScheduledReviewButton > span { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; min-width: 20px; height: 20px; border: 2px solid white; border-radius: 999px; background: #d83939; color: white; padding: 0 4px; font-size: .68rem; line-height: 1; }
-.studyJournalSideActions { display: grid; justify-items: end; gap: 8px; }
+.studyJournalSideActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
 .studyAttentionBar { display: flex; align-items: center; gap: 8px; overflow-x: auto; border: 1px solid #f0c67c; border-radius: 10px; background: #fff8e8; padding: 9px 12px; }
 .studyAttentionBar a { flex: 0 0 auto; border: 0; border-radius: 999px; background: #fff; color: #8a5700; padding: 6px 10px; font-size: .78rem; font-weight: 900; text-decoration: none; }
 .studyReportDateControls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.studyCreateLecture { margin-left: auto; min-height: 36px; border: 0; border-radius: 8px; background: #3159a7; color: white; padding: 0 12px; font-weight: 900; white-space: nowrap; }
+.studyCreateLecture { min-height: 36px; border: 0; border-radius: 8px; background: #3159a7; color: white; padding: 0 12px; font-weight: 900; white-space: nowrap; }
 @media (max-width: 550px) {
   .studyReportDateControlsWithCreate { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; }
-  .studyReportDateControlsWithCreate .studyHeaderExam { grid-row: 2; }
-  .studyReportDateControlsWithCreate .studyCreateLecture { grid-column: 2; grid-row: 1; padding-inline: 7px; font-size: .75rem; }
+  .studyReportDateControlsWithCreate .studyJournalSideActions { grid-column: 1 / -1; }
+  .studyReportDateControlsWithCreate .studyCreateLecture { padding-inline: 7px; font-size: .75rem; }
   .studyReportDateControlsWithCreate .studyHeaderDateControls { gap: 4px; }
   .studyReportDateControlsWithCreate .studyHeaderDateControls > strong { font-size: 1rem; }
 }
@@ -193,7 +193,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studySectionTabs button.active { border-bottom-color: #3159a7; color: #3159a7; }
 .studyDaily { display: grid; gap: 16px; }
 .studyJournal { gap: 15px; }
-.studyJournalDateHeader { display: grid; grid-template-columns: minmax(0, 1fr) 88px; align-items: stretch; gap: 14px; padding: 4px 2px; }
+.studyJournalDateHeader { padding: 4px 2px; }
 .studyShell .studyJournalDateHeader h1 { display: inline; color: #111827; font-size: clamp(1.9rem, 4vw, 2.7rem); letter-spacing: -.04em; }
 .studyJournalDateSummary { display: none; }
 .studyJournalDateSummary > div { display: flex; align-items: baseline; gap: 10px; }
@@ -227,6 +227,10 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalHours label { display: grid; width: 52px; gap: 2px; color: var(--muted); font-size: .68rem; font-weight: 800; text-align: center; }
 .studyJournalHours input { width: 52px; border: 0; background: transparent; color: #111827; padding: 0; font-size: 1.45rem; font-weight: 900; outline: none; text-align: right; }
 .studyJournalHours > span { padding-top: 18px; color: var(--muted); font-size: .9rem; font-weight: 900; }
+.studyJournalSideActions .studyJournalHours { width: auto; min-height: 36px; aspect-ratio: auto; padding: 0 8px; border-radius: 8px; }
+.studyJournalSideActions .studyJournalHours label { display: flex; align-items: center; width: auto; gap: 4px; white-space: nowrap; }
+.studyJournalSideActions .studyJournalHours input { width: 38px; font-size: .9rem; }
+.studyJournalSideActions .studyJournalHours > span { padding-top: 0; }
 .studyJournalColumns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(250px, 310px); align-items: start; gap: 18px; transition: grid-template-columns 180ms ease; }
 .studyJournalColumns:not(:has(.studyJournalTasks)) { grid-template-columns: minmax(0, 1fr); }
 .studyJournalColumns:has(.studyJournalTasks.collapsed) { grid-template-columns: minmax(0, 1fr) 54px; }
