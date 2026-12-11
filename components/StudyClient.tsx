@@ -1219,15 +1219,19 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     if (!state.units.some((unit) => unit.id === selectedUnitId)) setSelectedUnitId(state.units[0]?.id || "");
   }, [selectedUnitId, state.units]);
   useEffect(() => {
-    const submitModal = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.key !== "Enter") return;
-      const form = document.querySelector<HTMLFormElement>(".studyAnswerModalBackdrop form");
-      if (!form) return;
+    const submitStudyForm = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.repeat || !(event.metaKey || event.ctrlKey) || event.key !== "Enter") return;
+      const focusedForm = event.target instanceof HTMLElement
+        ? event.target.closest<HTMLFormElement>(".studyJournalCardForm, .studyJournalUnitForm")
+        : null;
+      const form = document.querySelector<HTMLFormElement>(".studyAnswerModalBackdrop form") || focusedForm;
+      const submitButton = form?.querySelector<HTMLButtonElement>('button[type="submit"]:not(:disabled)');
+      if (!form || !submitButton) return;
       event.preventDefault();
-      form.requestSubmit();
+      form.requestSubmit(submitButton);
     };
-    window.addEventListener("keydown", submitModal);
-    return () => window.removeEventListener("keydown", submitModal);
+    window.addEventListener("keydown", submitStudyForm);
+    return () => window.removeEventListener("keydown", submitStudyForm);
   }, []);
   useEffect(() => {
     const saveDraft = (event: Event) => {
