@@ -989,7 +989,16 @@ function normalize(value: unknown): State {
   };
 }
 
-function save(value: State) { return fetch("/api/study", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value), keepalive: true }).catch(() => undefined); }
+async function save(value: State) {
+  const body = JSON.stringify(value);
+  const response = await fetch("/api/study", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body,
+    keepalive: new Blob([body]).size <= 60 * 1024,
+  });
+  if (!response.ok) throw new Error(`Study save failed: ${response.status}`);
+}
 
 export default function StudyClient({ initialValue, initialSection = "daily", initialDate, initialJournalSelection }: {
   initialValue: unknown;
@@ -1200,6 +1209,8 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
 
   const pendingSave = useRef<State | null>(null);
   const saving = useRef(false);
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "failed">("idle");
+  const [saveRetry, setSaveRetry] = useState(0);
   useEffect(() => {
     if (!mounted.current) {
       mounted.current = true;
@@ -1208,15 +1219,24 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     pendingSave.current = state;
     if (saving.current) return;
     saving.current = true;
+    setSaveStatus("saving");
     void (async () => {
       while (pendingSave.current) {
         const next = pendingSave.current;
         pendingSave.current = null;
-        await save(next);
+        try {
+          await save(next);
+        } catch {
+          if (pendingSave.current) continue;
+          saving.current = false;
+          setSaveStatus("failed");
+          return;
+        }
       }
       saving.current = false;
+      setSaveStatus("idle");
     })();
-  }, [state]);
+  }, [state, saveRetry]);
   useEffect(() => { const timer = window.setInterval(() => setReviewClock(new Date()), 30_000); return () => window.clearInterval(timer); }, []);
   useEffect(() => {
     if (!state.units.some((unit) => unit.id === selectedUnitId)) setSelectedUnitId(state.units[0]?.id || "");
@@ -1946,6 +1966,11 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   return <main className={`studyShell studyDailyShell study-section-${section}`}>
     <div className="studyLayout">
       <div className="studyMain">
+        {saveStatus === "saving" && <small role="status">保存中…</small>}
+        {saveStatus === "failed" && <aside className="studyAttentionBar" role="alert">
+          <span>学習記録を保存できませんでした。</span>
+          <button type="button" onClick={() => setSaveRetry((current) => current + 1)}>再試行</button>
+        </aside>}
         {monthlyReflectionPending && <aside className="studyAttentionBar" aria-label="未完了のお知らせ"><a href={`/study?page=reflection&type=month&date=${reportDate}`}>月の振り返りが残っています</a></aside>}
         {section !== "daily" && reportDateControls}
         {section === "daily" && (
