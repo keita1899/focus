@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, Fragment, useEffect, useRef, useState } from "react";
+import { withTaskDateWeekday } from "../lib/task-date";
 
 type RoadmapTask = { id: string; title: string; children: RoadmapTask[]; scheduledDate?: string; scheduledTime?: string; done?: boolean };
 type MonthPlan = { theme: string; mustDo: RoadmapTask[]; chores: RoadmapTask[]; other: RoadmapTask[] };
@@ -92,10 +93,9 @@ function localDateValue(offset = 0) {
 
 function formatScheduleLabel(date?: string, time?: string) {
   if (!date) return "";
-  if (date === localDateValue()) return `今日${time ? ` ${time}` : ""}`;
-  if (date === localDateValue(1)) return `明日${time ? ` ${time}` : ""}`;
   const [, month, day] = date.split("-");
-  return `${Number(month)}/${Number(day)}${time ? ` ${time}` : ""}`;
+  const label = date === localDateValue() ? "今日" : date === localDateValue(1) ? "明日" : `${Number(month)}/${Number(day)}`;
+  return `${withTaskDateWeekday(label, date)}${time ? ` ${time}` : ""}`;
 }
 
 function formatDateHeading(value?: string) {

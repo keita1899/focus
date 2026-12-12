@@ -304,7 +304,10 @@ function JournalUnitNote({ item, unitName, onSave, onDelete }: {
   };
   return <article>
     <button type="button" aria-label="単元を削除" onClick={onDelete}>×</button>
-    <strong className="studyJournalUnitTitle">{unitName || item.title || "単元"}</strong>
+    <div className="studyJournalUnitHeader">
+      <strong className="studyJournalUnitTitle">{unitName || item.title || "単元"}</strong>
+      {item.text.trim() && <StudyCopyButton className="studyJournalUnitCopy" label="単元の内容をコピー" text={item.text} />}
+    </div>
     {draft === null ? <div className="studyJournalUnitText studyLectureMarkdownBody" role="button" tabIndex={0} aria-label="単元の内容を編集"
       onDoubleClick={(event) => startEditing(event.currentTarget)}
       onKeyDown={(event) => {

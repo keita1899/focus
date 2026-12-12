@@ -258,6 +258,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalCreateEntry { min-height: 32px; border: 0; border-radius: 8px; background: #3159a7; color: white; padding: 0 11px; font-weight: 900; }
 .studyJournalCreateEntry { margin-left: auto; }
 .studyJournalUnitText { min-height: 32px; cursor: text; }
+.studyJournalUnitHeader { display: flex; align-items: center; gap: 8px; }
 .studyJournalUnitTitle { font-size: 1.15rem; }
 .studyJournalUnitText > span { color: var(--muted); }
 .studyJournalUnitPicker { width: min(100% - 32px, 440px); border: 0; border-radius: 14px; padding: 0; box-shadow: 0 24px 70px rgba(22,38,72,.28); }
@@ -300,9 +301,10 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalReviewSummary > .studyUnderstandingLabel { display: grid; grid-area: 1 / 1; place-items: center; width: 100%; align-self: stretch; border-radius: 5px; overflow-wrap: anywhere; text-align: center; }
 .studyJournalReviewSummary > strong { grid-area: 1 / 2; align-self: stretch; }
 .studyJournalReviewSummary > .studyJournalCardDelete { grid-area: 1 / 3; }
-.studyJournalReviewCopy { grid-area: 2 / 3; display: grid; place-items: center; width: 28px; height: 28px; border: 0; padding: 0; border-radius: 7px; background: transparent; color: var(--accent-strong); }
-.studyJournalReviewCopy svg { width: 17px; height: 17px; }
-.studyJournalReviewCopy.copied { background: #e3f3e9; color: #176b55; }
+.studyJournalReviewCopy { grid-area: 2 / 3; }
+.studyJournalReviewCopy, .studyJournalUnitCopy { display: grid; place-items: center; width: 28px; height: 28px; border: 0; padding: 0; border-radius: 7px; background: transparent; color: var(--accent-strong); }
+.studyJournalReviewCopy svg, .studyJournalUnitCopy svg { width: 17px; height: 17px; }
+.studyJournalReviewCopy.copied, .studyJournalUnitCopy.copied { background: #e3f3e9; color: #176b55; }
 .studyJournalCardDelete { grid-column: 4; width: 28px; height: 28px; border: 0; padding: 0; background: transparent; color: var(--danger); font-size: 1rem; }
 .studyJournalCard :is(.studyJournalCardDelete, .studyJournalReviewCopy) { opacity: 0; pointer-events: none; }
 .studyJournalCard:hover :is(.studyJournalCardDelete, .studyJournalReviewCopy),
@@ -5851,7 +5853,7 @@ body > .topbar + .travelListPage { padding-top: 4px; }
 .annualRoadmapTask:has(> .annualRoadmapDateHeading) { grid-template-rows: auto auto; }
 .annualRoadmapTask:has(> .annualRoadmapDateHeading) > :not(.annualRoadmapDateHeading) { grid-row: 2; }
 .annualRoadmapTask { display: grid; grid-template-columns: 24px auto minmax(0, 1fr) auto; align-items: center; gap: 7px; min-height: 42px; padding-block: 4px; border-bottom: 1px solid #edf0ed; }
-.annualRoadmapScheduledTask { grid-template-columns: 24px 18px minmax(0, 1fr) 112px 26px; }
+.annualRoadmapScheduledTask { grid-template-columns: 24px 18px minmax(0, 1fr) 128px 26px; }
 .roadmapSchedulePicker { position: relative; min-width: 0; }
 .roadmapSchedulePicker .roadmapScheduleTrigger { visibility: visible; overflow: hidden; width: 100%; height: 28px; border: 1px solid #dce7e0; border-radius: 7px; background: #f4f8f5; color: var(--accent-strong); padding: 5px 8px; font-size: .72rem; font-weight: 800; line-height: 1; text-align: center; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .roadmapSchedulePicker .roadmapScheduleTrigger[aria-expanded="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(46, 125, 92, .12); }
@@ -5869,7 +5871,7 @@ body > .topbar + .travelListPage { padding-top: 4px; }
 .roadmapScheduleMenu .roadmapScheduleClear { color: var(--danger); }
 .annualRoadmapMonth:has(.roadmapScheduleMenu) { position: relative; z-index: 10; overflow: visible; }
 .annualRoadmapTask > span { width: 18px; height: 18px; }
-.annualRoadmapParentTask > .annualRoadmapScheduledTask { grid-template-columns: 24px 52px minmax(0, 1fr) 112px 26px; }
+.annualRoadmapParentTask > .annualRoadmapScheduledTask { grid-template-columns: 24px 52px minmax(0, 1fr) 128px 26px; }
 .annualRoadmapParentToggle { visibility: visible !important; display: flex; align-items: center; gap: 4px; width: 52px !important; height: 24px !important; border: 0 !important; background: transparent !important; color: var(--accent-strong) !important; font-size: .9rem !important; }
 .annualRoadmapParentToggle small { color: var(--muted); font-size: .68rem; font-weight: 800; white-space: nowrap; }
 .annualRoadmapTask input { min-height: 34px; border: 0; border-radius: 0; background: transparent; padding: 0; }
@@ -5901,7 +5903,7 @@ body > .topbar + .travelListPage { padding-top: 4px; }
   .annualRoadmapToolbar { justify-content: flex-start; }
   .annualRoadmapTaskColumns { grid-template-columns: 1fr; gap: 16px; }
   .annualRoadmapScheduledTask { grid-template-columns: 24px 18px minmax(0, 1fr) 26px; }
-  .roadmapSchedulePicker { grid-column: 3; width: 112px; }
+  .roadmapSchedulePicker { grid-column: 3; width: 128px; }
   .roadmapScheduleMenu { right: auto; left: 0; }
 }
 
