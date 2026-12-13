@@ -210,7 +210,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalCalendar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .studyJournalCalendar input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .studyJournalOverview { display: block; }
-.studyJournalGoals { display: grid; grid-template-columns: 1fr; gap: 0; border-radius: 16px; background: #f3f4f6; padding: 11px 20px; }
+.studyJournalGoals { display: grid; grid-template-columns: 1fr; gap: 0; border-radius: 16px; background: #e9ebef; padding: 11px 20px; }
 .studyJournalGoals label { display: grid; gap: 8px; padding: 12px 2px; }
 .studyJournalGoals .monthlyGoal { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; border-bottom: 1px solid #dde3ec; padding-block: 4px 10px; }
 .studyJournalGoals .monthlyGoal > span:first-child { justify-content: flex-start; color: var(--muted); font-size: 1rem; font-weight: 500; white-space: nowrap; }
@@ -892,6 +892,9 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyScheduledReviewDates section > header strong { color: var(--muted); font-size: .78rem; }
 .studyScheduledReviewDates section > div { display: flex; justify-content: flex-end; gap: 8px; }
 .studyScheduledReviewDates button { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; border: 1px solid #c9d4e6; border-radius: 8px; background: #f7f9fd; color: #3159a7; padding: 0 12px; }
+.studyScheduledReviewDates button[data-slot="morning"] { border-color: #e9bf76; background: #fff0d2; color: #824707; }
+.studyScheduledReviewDates button[data-slot="evening"] { border-color: #303e77; background: #303e77; color: white; }
+.studyScheduledReviewDates button svg { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .studyScheduledReviewModal > header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
 .studyScheduledReviewModal > header small { color: #3159a7; font-weight: 900; }
 .studyScheduledReviewModal > header h2 { margin-top: 3px; }
