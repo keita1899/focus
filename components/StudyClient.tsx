@@ -699,15 +699,32 @@ function moveReviewTimingKeys(keys: string[] | undefined, date: string) {
   });
 }
 
-function ScheduledReviewPicker({ sessions, onSelect, onClose }: { sessions: ScheduledReviewSession[]; onSelect: (session: ScheduledReviewSession) => void; onClose: () => void }) {
+function ReviewSlotIcon({ slot }: { slot: ScheduledReviewSession["slot"] }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24">
+    {slot === "morning" ? <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+    </> : <path d="M20.5 15.5A9 9 0 0 1 8.5 3.5a9 9 0 1 0 12 12Z" />}
+  </svg>;
+}
+
+function ScheduledReviewPicker({ sessions, onSelect, onCreate, onClose }: {
+  sessions: ScheduledReviewSession[];
+  onSelect: (session: ScheduledReviewSession) => void;
+  onCreate: () => void;
+  onClose: () => void;
+}) {
   const dates = Array.from(new Set(sessions.map((session) => session.date)));
   return <div className="studyAnswerModalBackdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <section className="studyScheduledReviewPicker" role="dialog" aria-modal="true" aria-labelledby="scheduled-review-picker-title">
       <header>
-        <h2 id="scheduled-review-picker-title">残っている復習</h2>
+        <h2 id="scheduled-review-picker-title">復習</h2>
         <button type="button" onClick={onClose} aria-label="閉じる">×</button>
       </header>
-      {dates.length ? <div className="studyScheduledReviewDates">
+      <div className="studyScheduledReviewOptions">
+        <button type="button" data-slot="evening" onClick={onCreate}><ReviewSlotIcon slot="evening" />夜の復習を作る</button>
+      </div>
+      {dates.length ? <div className="studyScheduledReviewDates studyScheduledReviewOptions">
         {dates.map((dueDate) => {
           const pendingSessions = sessions.filter((session) => session.date === dueDate);
           return <section key={dueDate}>
@@ -716,17 +733,35 @@ function ScheduledReviewPicker({ sessions, onSelect, onClose }: { sessions: Sche
               <strong>残り{pendingSessions.length}回</strong>
             </header>
             <div>{pendingSessions.map((session) => <button type="button" key={session.slot} data-slot={session.slot} onClick={() => onSelect(session)}>
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                {session.slot === "morning" ? <>
-                  <circle cx="12" cy="12" r="4" />
-                  <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
-                </> : <path d="M20.5 15.5A9 9 0 0 1 8.5 3.5a9 9 0 1 0 12 12Z" />}
-              </svg>
-              {session.slot === "morning" ? "朝の復習" : "夜の復習"}
+              <ReviewSlotIcon slot={session.slot} />
+              {session.slot === "morning" ? "朝の復習" : "夜の予定分"}
             </button>)}</div>
           </section>;
         })}
       </div> : <p className="emptyText">現在、復習はありません。</p>}
+    </section>
+  </div>;
+}
+
+function EveningReviewCreateModal({ units, levels, onSave, onClose }: {
+  units: StudyUnit[];
+  levels: UnderstandingLevel[];
+  onSave: (fields: ReviewFields, unit?: StudyUnit) => void;
+  onClose: () => void;
+}) {
+  const [savedCount, setSavedCount] = useState(0);
+  return <div className="studyAnswerModalBackdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="studyScheduledReviewPicker studyEveningReviewCreate" role="dialog" aria-modal="true" aria-labelledby="evening-review-create-title">
+      <header>
+        <h2 id="evening-review-create-title">夜の復習を作る</h2>
+        <button type="button" onClick={onClose} aria-label="閉じる">×</button>
+      </header>
+      {savedCount > 0 && <small role="status">{savedCount}件保存しました</small>}
+      {units.length > 0 ? <JournalReviewForm key={savedCount} units={units} levels={levels} onCancel={onClose} onSave={(fields, unit) => {
+        if (!unit) return;
+        onSave(fields, unit);
+        setSavedCount((count) => count + 1);
+      }} /> : <p className="emptyText">復習を追加するには、設定で単元を登録してください。</p>}
     </section>
   </div>;
 }
@@ -1048,6 +1083,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   const [reviewSessionSlot, setReviewSessionSlot] = useState<"morning" | "evening" | null>(null);
   const [reviewSessionDate, setReviewSessionDate] = useState("");
   const [reviewPickerOpen, setReviewPickerOpen] = useState(false);
+  const [eveningReviewCreateOpen, setEveningReviewCreateOpen] = useState(false);
   const [reviewClock, setReviewClock] = useState(() => new Date());
   const [reflectionType, setReflectionType] = useState<"week" | "month">("week");
   useEffect(() => {
@@ -1858,9 +1894,19 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   };
 
   const addUnitReview = (fields: ReviewFields, unit?: StudyUnit) => {
-    if (!unit || reportDate !== date()) return;
+    if (!unit) return;
+    const registrationDate = date();
     const item: ReportReview = { ...fields, unitReview: true, unitId: unit.id, subject: unit.subject, createdAt: now() };
-    setReportReviewItems((current) => [...current, item]);
+    if (reportDate === registrationDate) {
+      setReportReviewItems((current) => [...current, item]);
+      return;
+    }
+    setState((current) => {
+      const report = current.reports.find((entry) => entry.date === registrationDate);
+      if (report) return { ...current, reports: current.reports.map((entry) => entry.date === registrationDate ? { ...entry, reviewItems: [...entry.reviewItems, item] } : entry) };
+      const newReport: DailyReport = { date: registrationDate, learned: "", learnedItems: [], minutes: 0, hours: 0, reviewItems: [item], doubtItems: [], mistakeItems: [], memo: "" };
+      return { ...current, reports: [...current.reports, newReport] };
+    });
   };
   const renderJournalReview = (item: ReportReview, index: number, unitName?: string) => <JournalReviewItem
     key={`${item.createdAt || "review"}-${index}`}
@@ -2094,7 +2140,8 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
 
     <StudyReflectionNavPortal active={section === "reflection"} />
     <StudyLectureNavPortal active={section === "lectures"} />
-    {reviewPickerOpen && <ScheduledReviewPicker sessions={reviewSessions} onClose={() => setReviewPickerOpen(false)} onSelect={(session) => { setReviewSessionDate(session.date); setReviewSessionSlot(session.slot); setReviewPickerOpen(false); }} />}
+    {reviewPickerOpen && <ScheduledReviewPicker sessions={reviewSessions} onCreate={() => { setReviewPickerOpen(false); setEveningReviewCreateOpen(true); }} onClose={() => setReviewPickerOpen(false)} onSelect={(session) => { setReviewSessionDate(session.date); setReviewSessionSlot(session.slot); setReviewPickerOpen(false); }} />}
+    {eveningReviewCreateOpen && <EveningReviewCreateModal units={state.units} levels={state.understandingLevels} onSave={addUnitReview} onClose={() => setEveningReviewCreateOpen(false)} />}
     {reviewSessionSlot && reviewSessionDate && <ScheduledReviewWizard sessionDate={reviewSessionDate} slot={reviewSessionSlot} recall={reviewSessionRecall} lectures={reviewSessionLectures} entries={dueReviewItems} getUnitName={getUnitName} getLectureName={getLectureName} getUnitNotes={getReviewUnitNotes} onRecallChange={(value) => setState((current) => ({ ...current, reviewRecalls: { ...current.reviewRecalls, [reviewSessionKey]: value } }))} onComplete={(entry, keys) => updateScheduledReview(entry, keys, true)} onUncomplete={(entry, keys) => updateScheduledReview(entry, keys, false)} onClose={() => { setReviewSessionSlot(null); setReviewSessionDate(""); }} />}
     {section === "units" && selectedUnit && <UnitDetailPortal tab={unitDetailTab} unit={selectedUnit} summary={selectedUnit.summary} items={(unitDetailTab === "learning" ? unitLearningItems : unitDetailTab === "review" ? dailyUnitReviewItems : unitDetailTab === "doubts" ? unitDoubtItems : unitDetailTab === "mistakes" ? unitProblemItems : []) as UnitReportListItem[]} levels={state.understandingLevels} onSummaryChange={(summary) => setState((current) => ({ ...current, units: current.units.map((unit) => unit.id === selectedUnit.id ? { ...unit, summary } : unit) }))} onAdd={openReportEntry} onOpen={(type, item) => { setViewingReviewContent(false); setViewingReportEntry({ type, index: item.itemIndex, date: item.date, item }); }} />}
     {viewingReportEntry && viewingReportItem && <ReportViewCopyPortal text={viewingReportCopyText} />}
