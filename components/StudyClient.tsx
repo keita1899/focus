@@ -1748,6 +1748,13 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   const lecturesWithProgress = lecturesWithCompletions(state);
   const reflectionLectures = lecturesWithProgress.reduce((total, lecture) => total + lecture.completedDates.filter((completedDate) => completedDate >= reflectionStart && completedDate <= reflectionEnd).length, 0);
   const reflectionLectureItems = reflectionReports.flatMap((report) => report.learnedItems.map((item, itemIndex) => ({ ...item, itemIndex, date: report.date })).filter((item) => item.text.trim())).sort((left, right) => `${right.date}-${right.createdAt || ""}`.localeCompare(`${left.date}-${left.createdAt || ""}`));
+  const reflectionLectureGroups = new Map<string, typeof reflectionLectureItems>();
+  for (const item of reflectionLectureItems) {
+    const key = JSON.stringify([item.date, item.lectureId || null, item.lectureId ? null : item.itemIndex]);
+    const items = reflectionLectureGroups.get(key) || [];
+    items.push(item);
+    reflectionLectureGroups.set(key, items);
+  }
   const reflectionDoubts = reflectionReports.flatMap((report) => report.doubtItems.map((item, itemIndex) => ({ ...item, itemIndex, date: report.date })).filter((item) => !item.resolved && item.question.trim())).sort((left, right) => right.date.localeCompare(left.date));
   const updateReflection = (value: Partial<StudyReflection>) => setState((current) => { const exists = current.reflections.some((item) => item.type === reflectionType && item.key === reflectionKey); const next = { ...reflection, ...value }; return { ...current, reflections: exists ? current.reflections.map((item) => item.type === reflectionType && item.key === reflectionKey ? next : item) : [...current.reflections, next] }; });
   const updateReflectionNextGoal = (nextGoal: string) => {
@@ -2116,7 +2123,27 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
           <header><div><small>REFLECTION</small><h2>振り返り</h2></div><nav role="tablist" aria-label="振り返りの期間"><button className={reflectionType === "week" ? "active" : undefined} type="button" onClick={() => selectReflectionType("week")}>週</button><button className={reflectionType === "month" ? "active" : undefined} type="button" onClick={() => selectReflectionType("month")}>月</button></nav></header>
           <div className="studyReflectionPeriod"><div><strong>{reflectionType === "week" ? "週の目標" : "月の目標"}</strong><p>{reflectionGoal || "目標は未設定です"}</p></div></div>
           <div className="studyReflectionStats"><article><span>合計学習時間</span><strong>{reflectionHours === 0 ? "0" : reflectionHours.toFixed(1)}<small>h</small></strong></article><article><span>1日の平均学習時間</span><strong>{reflectionAverageHours === 0 ? "0" : reflectionAverageHours.toFixed(1)}<small>h</small></strong></article><article><span>終わらせたコマ数</span><strong>{reflectionLectures}<small>回</small></strong></article></div>
-          <details className="studyReflectionCollection" open><summary>講義 <span>{reflectionLectureItems.length}</span></summary>{reflectionLectureItems.length ? <div className="studyStandaloneList">{reflectionLectureItems.map((item, index) => <article className="studyStandaloneRow" key={`${item.date}-${index}`} tabIndex={0} onClick={() => setViewingReportEntry({ type: "learning", index: item.itemIndex, date: item.date, item })}><time>{displayDate(item.date)}</time>{(item.subject || getUnitName(item.unitId)) && <small>{[item.subject, getUnitName(item.unitId)].filter(Boolean).join(" / ")}</small>}<div className="studyLectureMarkdownBody"><MarkdownPreview markdown={item.text} /></div></article>)}</div> : <p className="emptyText">講義データはありません。</p>}</details>
+          <details className="studyReflectionCollection" open>
+            <summary>講義 <span>{reflectionLectureGroups.size}</span></summary>
+            {reflectionLectureGroups.size > 0 ? <div className="studyReflectionLectureList">
+              {Array.from(reflectionLectureGroups, ([key, items]) => {
+                const first = items[0];
+                const title = [first.subject, getLectureName(first.lectureId) || first.title || getUnitName(first.unitId)].filter(Boolean).join(" / ");
+                return <details className="studyReflectionLecture" key={key}>
+                  <summary><strong>{title || "講義"}</strong><time dateTime={first.date}>{displayDate(first.date)}</time></summary>
+                  <div className="studyReflectionLectureNotes">
+                    {items.map((item) => <article key={item.itemIndex}>
+                      <div className="studyReflectionLectureNoteHeader">
+                        <strong>{getUnitName(item.unitId) || item.title || "講義メモ"}</strong>
+                        <button type="button" onClick={() => setViewingReportEntry({ type: "learning", index: item.itemIndex, date: item.date, item })}>詳細</button>
+                      </div>
+                      <div className="studyLectureMarkdownBody"><MarkdownPreview markdown={item.text} /></div>
+                    </article>)}
+                  </div>
+                </details>;
+              })}
+            </div> : <p className="emptyText">講義データはありません。</p>}
+          </details>
           <details className="studyReflectionCollection"><summary>未解決の疑問点 <span>{reflectionDoubts.length}</span></summary>{reflectionDoubts.length ? <div className="studyStandaloneList">{reflectionDoubts.map((item, index) => <article className="studyStandaloneRow" key={`${item.date}-${index}`} tabIndex={0} onClick={() => setViewingReportEntry({ type: "doubts", index: item.itemIndex, date: item.date, item })}><time>{displayDate(item.date)}</time>{(item.subject || getUnitName(item.unitId)) && <small>{[item.subject, getUnitName(item.unitId)].filter(Boolean).join(" / ")}</small>}<strong>Q. {item.question}</strong>{item.answer && <p>A. {item.answer}</p>}<span className="studyUnresolvedLabel">未解決</span></article>)}</div> : <p className="emptyText">未解決の疑問点はありません。</p>}</details>
           <div className="studyReflectionFields"><section className="studyReflectionChallenges"><header><strong>課題と対策</strong><span><b>課題</b><b>対策</b></span></header>{reflection.challengeActions.map((row, index) => <div key={index}><input value={row.challenge} placeholder="課題" aria-label={`課題 ${index + 1}`} onChange={(event) => updateReflection({ challengeActions: reflection.challengeActions.map((item, itemIndex) => itemIndex === index ? { ...item, challenge: event.currentTarget.value } : item) })} /><input value={row.action} placeholder="対策" aria-label={`対策 ${index + 1}`} onChange={(event) => updateReflection({ challengeActions: reflection.challengeActions.map((item, itemIndex) => itemIndex === index ? { ...item, action: event.currentTarget.value } : item) })} />{reflection.challengeActions.length > 1 && <button type="button" onClick={() => updateReflection({ challengeActions: reflection.challengeActions.filter((_, itemIndex) => itemIndex !== index) })} aria-label={`${index + 1}行目を削除`}>×</button>}</div>)}<button type="button" onClick={() => updateReflection({ challengeActions: [...reflection.challengeActions, { challenge: "", action: "" }] })}>＋ 追加</button></section><label>{reflectionType === "week" ? "来週の目標" : "来月の目標"}<input value={reflection.nextGoal} onChange={(event) => updateReflectionNextGoal(event.currentTarget.value)} /></label></div>
         </section>}
