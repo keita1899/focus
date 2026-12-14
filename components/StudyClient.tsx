@@ -28,7 +28,7 @@ type ReviewSchedule = { day: number; morning: boolean; evening: boolean };
 type ReflectionChallenge = { challenge: string; action: string };
 type StudyReflection = { key: string; type: "week" | "month"; learned: string; challenges: string; challengeActions: ReflectionChallenge[]; nextGoal: string };
 type DailyReport = { date: string; learned: string; learnedItems: ReportLearned[]; minutes: number; hours: number; reviewItems: ReportReview[]; doubtItems: ReportDoubt[]; mistakeItems: ReportMistake[]; memo: string };
-type State = { intervals: number[]; reviewSchedules: ReviewSchedule[]; reviewMorningTime: string; reviewEveningTime: string; reviewRecalls: Record<string, string>; weekStartDay: number; reflections: StudyReflection[]; studyRules: string[]; categories: string[]; subjects: string[]; materials: StudyMaterial[]; units: StudyUnit[]; lectures: StudyLecture[]; understandingLevels: UnderstandingLevel[]; mistakeReasons: string[]; journalTasks: StudyJournalTask[]; weeklyGoals: Record<string, string>; monthlyGoals: Record<string, string>; cards: Card[]; doubts: Doubt[]; reports: DailyReport[] };
+type State = { intervals: number[]; reviewSchedules: ReviewSchedule[]; reviewMorningTime: string; reviewEveningTime: string; reviewRecalls: Record<string, string>; weekStartDay: number; weeklyLectureTarget: number | null; reflections: StudyReflection[]; studyRules: string[]; categories: string[]; subjects: string[]; materials: StudyMaterial[]; units: StudyUnit[]; lectures: StudyLecture[]; understandingLevels: UnderstandingLevel[]; mistakeReasons: string[]; journalTasks: StudyJournalTask[]; weeklyGoals: Record<string, string>; monthlyGoals: Record<string, string>; cards: Card[]; doubts: Doubt[]; reports: DailyReport[] };
 type SortOrder = "newest" | "oldest";
 type LevelFilter = "all" | "0" | "1" | "2";
 type DailyTab = "report" | "review" | "doubts";
@@ -61,7 +61,7 @@ const isGeneralJournalTask = (task: StudyJournalTask) => {
 };
 const reviewDays = [0, 1, 3, 7, 14, 30];
 const defaultReviewSchedules = reviewDays.map((day) => ({ day, morning: true, evening: true }));
-const defaults: State = { intervals: reviewDays, reviewSchedules: defaultReviewSchedules, reviewMorningTime: "07:00", reviewEveningTime: "20:00", reviewRecalls: {}, weekStartDay: 1, reflections: [], studyRules: [], categories: defaultCategories, subjects: defaultSubjects, materials: [], units: [], lectures: [], understandingLevels: defaultUnderstandingLevels, mistakeReasons: defaultMistakeReasons, journalTasks: defaultJournalTasks, weeklyGoals: {}, monthlyGoals: {}, cards: [], doubts: [], reports: [] };
+const defaults: State = { intervals: reviewDays, reviewSchedules: defaultReviewSchedules, reviewMorningTime: "07:00", reviewEveningTime: "20:00", reviewRecalls: {}, weekStartDay: 1, weeklyLectureTarget: null, reflections: [], studyRules: [], categories: defaultCategories, subjects: defaultSubjects, materials: [], units: [], lectures: [], understandingLevels: defaultUnderstandingLevels, mistakeReasons: defaultMistakeReasons, journalTasks: defaultJournalTasks, weeklyGoals: {}, monthlyGoals: {}, cards: [], doubts: [], reports: [] };
 const levelLabels: Record<Level, string> = { 0: "要復習", 1: "理解中", 2: "定着" };
 const intervalLabel = (value: number) => value === 0 ? "当日" : value === 1 ? "1日後" : value === 3 ? "3日後" : value === 7 ? "7日後" : value === 14 ? "14日後" : "1ヶ月後";
 const date = (offset = 0) => { const value = new Date(); value.setDate(value.getDate() + offset); return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`; };
@@ -949,7 +949,13 @@ function StudyMasterSettings({ state, section, update: commit }: { state: State;
     <section className="masterSection"><h3>問題の間違えた理由</h3><div className="masterRows">{state.mistakeReasons.map((reason, index) => <div className="masterRow" key={`${reason}-${index}`}><input value={reason} aria-label={`間違えた理由 ${index + 1}`} onChange={(event) => { const value = event.currentTarget.value; update((current) => ({ ...current, mistakeReasons: current.mistakeReasons.map((item, itemIndex) => itemIndex === index ? value : item) })); }} /><button type="button" onClick={() => update((current) => ({ ...current, mistakeReasons: current.mistakeReasons.filter((_, itemIndex) => itemIndex !== index) }))}>削除</button></div>)}</div><MasterAddControl onSubmit={addMistakeReason}><input name="reason" placeholder="間違えた理由" required autoFocus /><button>追加</button></MasterAddControl></section>
     <section className="masterSection"><h3>講義（科目に紐づく回）</h3><div className="studyMaterialMaster studyLectureMaster"><nav aria-label="講義の科目">{state.subjects.map((subject) => { const count = state.lectures.filter((lecture) => lecture.subject === subject).length; return <button className={selectedSubject === subject ? "active" : undefined} type="button" key={subject} onClick={() => setSelectedSubject(subject)}><span>{subject}</span><small>{count}回</small></button>; })}</nav><div><div className="masterRows">{state.lectures.filter((lecture) => lecture.subject === selectedSubject).sort((left, right) => left.order - right.order).map((lecture) => <div className="masterRow" key={lecture.id}><input value={lecture.name} aria-label="講義名" onChange={(event) => update((current) => ({ ...current, lectures: current.lectures.map((item) => item.id === lecture.id ? { ...item, name: event.currentTarget.value } : item) }))} /><button type="button" onClick={() => update((current) => ({ ...current, lectures: current.lectures.filter((item) => item.id !== lecture.id) }))}>削除</button></div>)}</div><MasterAddControl onSubmit={addLectures}><input name="lectureCount" type="number" min="1" max="999" placeholder="追加する回数" required disabled={!selectedSubject} autoFocus /><button disabled={!selectedSubject}>作成</button></MasterAddControl></div></div></section>
     <section className="masterSection"><h3>学習ルール</h3><div className="masterRows studyRuleRows">{state.studyRules.map((rule, index) => <div className="masterRow" key={index}><span aria-hidden="true">{index + 1}</span><input value={rule} aria-label={`学習ルール ${index + 1}`} onChange={(event) => update((current) => ({ ...current, studyRules: current.studyRules.map((item, itemIndex) => itemIndex === index ? event.currentTarget.value : item) }))} /><button type="button" onClick={() => update((current) => ({ ...current, studyRules: current.studyRules.filter((_, itemIndex) => itemIndex !== index) }))} aria-label={`学習ルール ${index + 1}を削除`}>×</button></div>)}</div><MasterAddControl onSubmit={addStudyRule}><input name="studyRule" placeholder="ルールを入力" required autoFocus /><button>追加</button></MasterAddControl></section>
-    <section className="masterSection"><h3>週の設定</h3><label className="studyWeekStartSetting">週の始まり<select value={state.weekStartDay} onChange={(event) => update((current) => ({ ...current, weekStartDay: Number(event.currentTarget.value) }))}>{["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"].map((label, index) => <option value={index} key={label}>{label}</option>)}</select></label><p>設定した週の最終日に「週の振り返り」を表示します。</p></section>
+    <section className="masterSection"><h3>週の設定</h3><label className="studyWeekStartSetting">週の始まり<select value={state.weekStartDay} onChange={(event) => update((current) => ({ ...current, weekStartDay: Number(event.currentTarget.value) }))}>{["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"].map((label, index) => <option value={index} key={label}>{label}</option>)}</select></label><label className="studyWeekStartSetting">週の目標コマ数
+      <input type="number" min="1" step="1" value={state.weeklyLectureTarget ?? ""} placeholder="未設定" onChange={(event) => {
+        const value = event.currentTarget.valueAsNumber;
+        const target = Number.isSafeInteger(value) && value > 0 ? value : null;
+        update((current) => ({ ...current, weeklyLectureTarget: target }));
+      }} />
+    </label><p>設定した週の最終日に「週の振り返り」を表示します。</p></section>
   </div>;
 }
 
@@ -1012,6 +1018,7 @@ function normalize(value: unknown): State {
     reviewEveningTime: typeof source.reviewEveningTime === "string" ? source.reviewEveningTime : defaults.reviewEveningTime,
     reviewRecalls: source.reviewRecalls && typeof source.reviewRecalls === "object" ? source.reviewRecalls as Record<string, string> : {},
     weekStartDay: typeof source.weekStartDay === "number" && source.weekStartDay >= 0 && source.weekStartDay <= 6 ? source.weekStartDay : 1,
+    weeklyLectureTarget: typeof source.weeklyLectureTarget === "number" && Number.isSafeInteger(source.weeklyLectureTarget) && source.weeklyLectureTarget > 0 ? source.weeklyLectureTarget : null,
     reflections: Array.isArray(source.reflections) ? source.reflections.filter((item): item is StudyReflection => Boolean(item) && typeof item.key === "string" && (item.type === "week" || item.type === "month")).map((item) => { const legacyChallenge = typeof item.challenges === "string" ? item.challenges : ""; return { ...item, learned: typeof item.learned === "string" ? item.learned : "", challenges: legacyChallenge, challengeActions: Array.isArray(item.challengeActions) && item.challengeActions.length ? item.challengeActions.map((row) => ({ challenge: typeof row?.challenge === "string" ? row.challenge : "", action: typeof row?.action === "string" ? row.action : "" })) : legacyChallenge ? [{ challenge: legacyChallenge, action: "" }] : [{ challenge: "", action: "" }], nextGoal: typeof item.nextGoal === "string" ? item.nextGoal : "" }; }) : [],
     studyRules: Array.isArray(source.studyRules) ? source.studyRules.filter((item): item is string => typeof item === "string") : [],
     categories: categories.length ? categories : defaultCategories,
@@ -1746,7 +1753,10 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   const reflectionAverageHours = reflectionHours / reflectionDayCount;
   const reflectionGoal = reflectionType === "week" ? state.weeklyGoals[weekKey] || "" : state.monthlyGoals[monthKey] || "";
   const lecturesWithProgress = lecturesWithCompletions(state);
-  const reflectionLectures = lecturesWithProgress.reduce((total, lecture) => total + lecture.completedDates.filter((completedDate) => completedDate >= reflectionStart && completedDate <= reflectionEnd).length, 0);
+  const countCompletedLectures = (start: string, end: string) => lecturesWithProgress.reduce((total, lecture) =>
+    total + lecture.completedDates.filter((completedDate) => completedDate >= start && completedDate <= end).length, 0);
+  const reflectionLectures = countCompletedLectures(reflectionStart, reflectionEnd);
+  const weeklyCompletedLectures = countCompletedLectures(weekKey, localDateKey(weekSunday));
   const reflectionLectureItems = reflectionReports.flatMap((report) => report.learnedItems.map((item, itemIndex) => ({ ...item, itemIndex, date: report.date })).filter((item) => item.text.trim())).sort((left, right) => `${right.date}-${right.createdAt || ""}`.localeCompare(`${left.date}-${left.createdAt || ""}`));
   const reflectionLectureGroups = new Map<string, typeof reflectionLectureItems>();
   for (const item of reflectionLectureItems) {
@@ -2017,6 +2027,9 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     {section === "daily" && <div className="studyJournalSideActions">
       <button className="studyScheduledReviewButton" type="button" onClick={() => setReviewPickerOpen(true)}>復習する{pendingReviewCount > 0 && <span aria-label={`${pendingReviewCount}回の未消化復習タイミング`}>{pendingReviewCount > 99 ? "99+" : pendingReviewCount}</span>}</button>
       <section className="studyJournalHours"><label>学習時間<input type="number" min="0" step="0.5" value={reportHours} onChange={(event) => { setReportHours(event.currentTarget.value); setReportSaved(false); }} placeholder="0" /></label><span>h</span></section>
+      <div className="studyJournalLectureProgress" aria-label={`${weekLabel}の完了コマ数 ${weeklyCompletedLectures}、目標 ${state.weeklyLectureTarget ?? "未設定"}`}>
+        <span>週の完了コマ数</span><strong>{weeklyCompletedLectures}/{state.weeklyLectureTarget ?? "—"}</strong>
+      </div>
       <button className="studyCreateLecture" type="button" onClick={() => openReportEntry("learning")}>＋ 講義を作成</button>
     </div>}
   </div>;
@@ -2031,7 +2044,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
           <button type="button" onClick={() => setSaveRetry((current) => current + 1)}>再試行</button>
         </aside>}
         {monthlyReflectionPending && <aside className="studyAttentionBar" aria-label="未完了のお知らせ"><a href={`/study?page=reflection&type=month&date=${reportDate}`}>月の振り返りが残っています</a></aside>}
-        {section !== "daily" && reportDateControls}
+        {section !== "daily" && section !== "reflection" && reportDateControls}
         {section === "daily" && (
           <section className="studyDaily studyJournal">
             <header className="studyJournalDateHeader"><section className="studyJournalGoals"><label className="monthlyGoal"><span><b aria-hidden="true">⚑</b>{reportDateValue.getMonth() + 1}月の目標</span><InlineEditableText value={state.monthlyGoals[monthKey] || ""} placeholder="目標を設定" ariaLabel="月間目標" onChange={(value) => setState((current) => ({ ...current, monthlyGoals: { ...current.monthlyGoals, [monthKey]: value } }))} />{isMonthEnd && <a className="studyReflectionReminder" href={`/study?page=reflection&type=month&date=${reportDate}`}>振り返り</a>}</label><label className="weeklyGoal"><span>今週の目標 <small>{weekLabel}</small></span><InlineEditableText value={state.weeklyGoals[weekKey] || ""} placeholder="目標を設定" ariaLabel="週間目標" onChange={(value) => setState((current) => ({ ...current, weeklyGoals: { ...current.weeklyGoals, [weekKey]: value } }))} /></label></section></header>
@@ -2120,6 +2133,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
         )}
 
         {section === "reflection" && <section className="studyReflectionPage">
+          {reportDateControls}
           <header><div><small>REFLECTION</small><h2>振り返り</h2></div><nav role="tablist" aria-label="振り返りの期間"><button className={reflectionType === "week" ? "active" : undefined} type="button" onClick={() => selectReflectionType("week")}>週</button><button className={reflectionType === "month" ? "active" : undefined} type="button" onClick={() => selectReflectionType("month")}>月</button></nav></header>
           <div className="studyReflectionPeriod"><div><strong>{reflectionType === "week" ? "週の目標" : "月の目標"}</strong><p>{reflectionGoal || "目標は未設定です"}</p></div></div>
           <div className="studyReflectionStats"><article><span>合計学習時間</span><strong>{reflectionHours === 0 ? "0" : reflectionHours.toFixed(1)}<small>h</small></strong></article><article><span>1日の平均学習時間</span><strong>{reflectionAverageHours === 0 ? "0" : reflectionAverageHours.toFixed(1)}<small>h</small></strong></article><article><span>終わらせたコマ数</span><strong>{reflectionLectures}<small>回</small></strong></article></div>
