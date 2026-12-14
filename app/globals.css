@@ -148,7 +148,7 @@ body > .topbar + .shell {
 .studyModeNav .studyNormalLink { order: 5; }
 .studyScheduledReviewButton { position: relative; min-height: 36px; border: 1px solid #a54412; border-radius: 8px; background: #a54412; color: white; padding: 0 13px; font-weight: 900; }
 .studyScheduledReviewButton > span { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; min-width: 20px; height: 20px; border: 2px solid white; border-radius: 999px; background: #d83939; color: white; padding: 0 4px; font-size: .68rem; line-height: 1; }
-.studyJournalSideActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.studyJournalSideActions { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: flex-end; gap: 8px; margin-left: auto; }
 .studyAttentionBar { display: flex; align-items: center; gap: 8px; overflow-x: auto; border: 1px solid #f0c67c; border-radius: 10px; background: #fff8e8; padding: 9px 12px; }
 .studyAttentionBar a { flex: 0 0 auto; border: 0; border-radius: 999px; background: #fff; color: #8a5700; padding: 6px 10px; font-size: .78rem; font-weight: 900; text-decoration: none; }
 .studyReportDateControls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
