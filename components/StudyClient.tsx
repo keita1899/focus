@@ -11,6 +11,7 @@ import {
   normalizeOrderedListAt,
 } from "./MarkdownMemoClient";
 import { normalizeStudyDrills, StudyDrillMaster, StudyDrillsPage, type StudyDrill } from "./StudyDrills";
+import { useStudyReviewOrder } from "./StudyReviewOrder";
 
 type Level = 0 | 1 | 2;
 type ReviewAttempt = { answeredAt: string; answer: string };
@@ -23,7 +24,7 @@ type StudyLecture = { id: string; name: string; subject: string; order: number; 
 type UnderstandingLevel = { id: string; level: number; name: string; description: string };
 type ReportDoubt = { subject?: string; unitId?: string; lectureId?: string; createdAt?: string; question: string; answer: string; resolved: boolean };
 type ReportLearned = { subject: string; unitId?: string; lectureId?: string; createdAt?: string; title?: string; text: string; kind?: "unit"; completed?: boolean; completedTimingKeys?: string[] };
-type ReportReview = { subject: string; unitReview?: true; unitId?: string; lectureId?: string; createdAt?: string; understandingLevelId?: string; cue?: string; text: string; completedTimingKeys?: string[] };
+type ReportReview = { subject: string; unitReview?: true; unitId?: string; unitOrder?: number; lectureId?: string; createdAt?: string; understandingLevelId?: string; cue?: string; text: string; completedTimingKeys?: string[] };
 type ReportMistake = { subject?: string; unitId?: string; lectureId?: string; createdAt?: string; material?: string; page?: string; reason?: string; reasonDetail?: string; understandingLevelId?: string; answerMode?: "text" | "journal"; answerJournalRows?: JournalRow[]; question: string; answer: string };
 type ReportViewItem = Partial<ReportDoubt & ReportLearned & ReportReview & ReportMistake> & { subject?: string; unitId?: string; lectureId?: string };
 type StudyJournalTask = { id: string; title: string; completedDates: string[]; contentByDate: Record<string, string> };
@@ -344,14 +345,15 @@ function JournalCardAddButton({ label, onClick }: { label: string; onClick: () =
   </button>;
 }
 
-function JournalCardList({ children, addLabel, renderForm }: {
+function JournalCardList({ children, addLabel, renderForm, reorderable }: {
   children: ReactNode;
   addLabel: string;
   renderForm?: (close: () => void) => ReactNode;
+  reorderable?: boolean;
 }) {
   const [adding, setAdding] = useState(false);
   return <div className="studyJournalCards">
-    <ul className="studyJournalCardList" role="list">{children}</ul>
+    <ul className="studyJournalCardList" role="list" data-review-order-list={reorderable}>{children}</ul>
     {renderForm && (adding ? <div className="studyJournalCard">{renderForm(() => setAdding(false))}</div>
       : <JournalCardAddButton label={addLabel} onClick={() => setAdding(true)} />)}
   </div>;
@@ -451,17 +453,20 @@ function reviewCopyText(item: Pick<ReportReview, "cue" | "text">) {
     .map(([label, value]) => `${label}\n${value}`).join("\n\n");
 }
 
-function JournalReviewItem({ item, levels, unitName, onSave, onDelete }: {
+function JournalReviewItem({ item, levels, unitName, orderProps, dragHandle, onSave, onDelete }: {
   item: ReportReview;
   levels: UnderstandingLevel[];
   unitName?: string;
+  orderProps?: ReturnType<ReturnType<typeof useStudyReviewOrder>["card"]>;
+  dragHandle?: ReactNode;
   onSave: (fields: ReviewFields) => void;
   onDelete: () => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [showContent, setShowContent] = useState(false);
   const level = levels.find((value) => value.id === item.understandingLevelId) || defaultJournalUnderstanding(levels);
-  return <li className={`studyJournalCard${!editing && !hasReviewContent(item) ? " reviewMissingContent" : ""}`}>
+  return <li className={`studyJournalCard${!editing && !hasReviewContent(item) ? " reviewMissingContent" : ""}`} {...orderProps}>
+    {!editing && dragHandle}
     {unitName && <small className="studyJournalReviewUnitName">{unitName}</small>}
     {editing ? <JournalReviewForm initial={item} levels={levels} onCancel={() => setEditing(false)} onSave={(fields) => {
       onSave(fields);
@@ -840,9 +845,14 @@ function ScheduledReviewWizard({ sessionDate, slot, recall, lectures, entries: i
 
 type UnitReportListItem = ReportViewItem & { date: string; itemIndex: number };
 
-function UnitDetailPortal({ tab, unit, summary, items, levels, onSummaryChange, onAdd, onOpen }: { tab: UnitDetailTab; unit: StudyUnit; summary: string; items: UnitReportListItem[]; levels: UnderstandingLevel[]; onSummaryChange: (value: string) => void; onAdd: (tab: ReportEntryTab) => void; onOpen: (tab: ReportEntryTab, item: UnitReportListItem) => void }) {
+const reviewOrderKey = (date: string, index: number) => `${date}:${index}`;
+const compareReviewOrder = (left: { unitOrder?: number }, right: { unitOrder?: number }) =>
+  (left.unitOrder ?? Number.MAX_SAFE_INTEGER) - (right.unitOrder ?? Number.MAX_SAFE_INTEGER);
+
+function UnitDetailPortal({ tab, unit, summary, items, levels, onSummaryChange, onAdd, onOpen, onReorder }: { tab: UnitDetailTab; unit: StudyUnit; summary: string; items: UnitReportListItem[]; levels: UnderstandingLevel[]; onSummaryChange: (value: string) => void; onAdd: (tab: ReportEntryTab) => void; onOpen: (tab: ReportEntryTab, item: UnitReportListItem) => void; onReorder: (unitId: string, keys: string[]) => void }) {
   const [target, setTarget] = useState<Element | null>(null);
   const [summaryMode, setSummaryMode] = useState<"editor" | "preview">("editor");
+  const reviewOrder = useStudyReviewOrder(tab === "review" ? items.map((item) => ({ key: reviewOrderKey(item.date, item.itemIndex), unitId: unit.id })) : [], onReorder);
   useEffect(() => {
     setTarget(document.querySelector(".studyUnitDetail"));
     const lectureTab = document.querySelectorAll(".studyUnitTabs button").item(1);
@@ -853,7 +863,29 @@ function UnitDetailPortal({ tab, unit, summary, items, levels, onSummaryChange, 
   const type = tab as ReportEntryTab;
   const label = { learning: "講義", review: "復習", doubts: "疑問点", mistakes: "問題" }[type];
   const understandingName = (id?: string) => levels.find((level) => level.id === id)?.name || "";
-  return createPortal(<section className="studyUnitEnhanced studyUnitEntries"><div className="studyJournalEntries">{items.map((item, index) => <article className={type === "review" ? reviewContentClass(item) : undefined} key={`${item.date}-${item.createdAt || index}`} onDoubleClick={() => onOpen(type, item)}><time>{displayDate(item.date)}</time><small className="studyJournalEntryType">{label}</small><small className="studyJournalEntryMaster">{unit.subject} / {unit.name}</small>{type === "learning" && <>{item.text && <div className="studyLectureMarkdownBody"><MarkdownPreview markdown={item.text} /></div>}</>}{type === "review" && <><strong>{item.cue || "復習内容を思い出す"}</strong>{understandingName(item.understandingLevelId) && <span className={`studyUnderstandingLabel level-${item.understandingLevelId}`}>{understandingName(item.understandingLevelId)}</span>}</>}{type === "doubts" && <><strong>Q. {item.question}</strong>{item.answer && <p>A. {item.answer}</p>}<span className={item.resolved ? "studyResolvedLabel" : "studyUnresolvedLabel"}>{item.resolved ? "解決済" : "未解決"}</span></>}{type === "mistakes" && <><strong>{item.question}</strong>{item.answer && <p>{item.answer}</p>}{(item.material || item.page || item.reason) && <small>{[item.material, item.page && `${item.page}ページ`, item.reason].filter(Boolean).join(" ・ ")}</small>}{understandingName(item.understandingLevelId) && <span className={`studyUnderstandingLabel level-${item.understandingLevelId}`}>{understandingName(item.understandingLevelId)}</span>}</>}</article>)}{type !== "learning" && <button className={items.length ? "studyJournalAddEntry" : "studyJournalEmptyAdd"} type="button" onClick={() => onAdd(type)}><strong>＋ 追加</strong></button>}</div></section>, target);
+  return createPortal(<section className="studyUnitEnhanced studyUnitEntries">
+    <div className="studyJournalEntries" data-review-order-list={type === "review"}>
+      {items.map((item, index) => {
+        const key = reviewOrderKey(item.date, item.itemIndex);
+        return <article
+          className={type === "review" ? reviewContentClass(item) : undefined}
+          key={type === "review" ? key : `${item.date}-${item.createdAt || index}`}
+          onDoubleClick={() => onOpen(type, item)}
+          {...(type === "review" ? reviewOrder.card(key) : {})}
+        >
+          {type === "review" && reviewOrder.handle(key, item.cue || "復習")}
+          <time>{displayDate(item.date)}</time>
+          <small className="studyJournalEntryType">{label}</small>
+          <small className="studyJournalEntryMaster">{unit.subject} / {unit.name}</small>
+          {type === "learning" && item.text && <div className="studyLectureMarkdownBody"><MarkdownPreview markdown={item.text} /></div>}
+          {type === "review" && <><strong>{item.cue || "復習内容を思い出す"}</strong>{understandingName(item.understandingLevelId) && <span className={`studyUnderstandingLabel level-${item.understandingLevelId}`}>{understandingName(item.understandingLevelId)}</span>}</>}
+          {type === "doubts" && <><strong>Q. {item.question}</strong>{item.answer && <p>A. {item.answer}</p>}<span className={item.resolved ? "studyResolvedLabel" : "studyUnresolvedLabel"}>{item.resolved ? "解決済" : "未解決"}</span></>}
+          {type === "mistakes" && <><strong>{item.question}</strong>{item.answer && <p>{item.answer}</p>}{(item.material || item.page || item.reason) && <small>{[item.material, item.page && `${item.page}ページ`, item.reason].filter(Boolean).join(" ・ ")}</small>}{understandingName(item.understandingLevelId) && <span className={`studyUnderstandingLabel level-${item.understandingLevelId}`}>{understandingName(item.understandingLevelId)}</span>}</>}
+        </article>;
+      })}
+      {type !== "learning" && <button className={items.length ? "studyJournalAddEntry" : "studyJournalEmptyAdd"} type="button" onClick={() => onAdd(type)}><strong>＋ 追加</strong></button>}
+    </div>
+  </section>, target);
 }
 
 function LectureSettingsPresentation({ lectures, subject }: { lectures: StudyLecture[]; subject: string }) {
@@ -994,7 +1026,7 @@ function normalize(value: unknown): State {
       learnedItems: Array.isArray(item.learnedItems) ? item.learnedItems.map((value) => value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", unitId: typeof value.unitId === "string" ? value.unitId : "", lectureId: typeof value.lectureId === "string" ? value.lectureId : "", createdAt: typeof value.createdAt === "string" ? value.createdAt : "", title: typeof value.title === "string" ? value.title : "", text: typeof value.text === "string" ? value.text : "", kind: value.kind === "unit" ? "unit" as const : undefined, completed: typeof value.completed === "boolean" ? value.completed : undefined, completedTimingKeys: reviewTimingKeys(value.completedTimingKeys) } : { subject: "", unitId: "", lectureId: "", title: "", text: "" }) : [{ subject: "", unitId: "", lectureId: "", title: "", text: typeof item.learned === "string" ? item.learned : "" }],
       minutes: legacyMinutes,
       hours: Math.round(typeof item.hours === "number" && Number.isFinite(item.hours) ? Math.max(0, item.hours) : legacyMinutes / 60),
-      reviewItems: Array.isArray(item.reviewItems) ? item.reviewItems.map((value) => typeof value === "string" ? { subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: value } : value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", unitId: typeof value.unitId === "string" ? value.unitId : "", lectureId: typeof value.lectureId === "string" ? value.lectureId : "", createdAt: typeof value.createdAt === "string" ? value.createdAt : "", understandingLevelId: typeof value.understandingLevelId === "string" ? value.understandingLevelId : "", cue: typeof value.cue === "string" ? value.cue : "", text: typeof value.text === "string" ? value.text : "", completedTimingKeys: reviewTimingKeys(value.completedTimingKeys), unitReview: value.unitReview === true ? true as const : undefined } : { subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: "" }) : [{ subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: "" }],
+      reviewItems: Array.isArray(item.reviewItems) ? item.reviewItems.map((value) => typeof value === "string" ? { subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: value } : value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", unitId: typeof value.unitId === "string" ? value.unitId : "", lectureId: typeof value.lectureId === "string" ? value.lectureId : "", createdAt: typeof value.createdAt === "string" ? value.createdAt : "", understandingLevelId: typeof value.understandingLevelId === "string" ? value.understandingLevelId : "", cue: typeof value.cue === "string" ? value.cue : "", text: typeof value.text === "string" ? value.text : "", completedTimingKeys: reviewTimingKeys(value.completedTimingKeys), unitReview: value.unitReview === true ? true as const : undefined, unitOrder: typeof value.unitOrder === "number" && Number.isSafeInteger(value.unitOrder) && value.unitOrder >= 0 ? value.unitOrder : undefined } : { subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: "" }) : [{ subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: "" }],
       doubtItems: Array.isArray(item.doubtItems) ? item.doubtItems.map((value) => typeof value === "string" ? { subject: "", unitId: "", lectureId: "", question: value, answer: "", resolved: false } : value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", unitId: typeof value.unitId === "string" ? value.unitId : "", lectureId: typeof value.lectureId === "string" ? value.lectureId : "", createdAt: typeof value.createdAt === "string" ? value.createdAt : "", question: typeof value.question === "string" ? value.question : "", answer: typeof value.answer === "string" ? value.answer : "", resolved: Boolean(value.resolved) } : { subject: "", unitId: "", lectureId: "", question: "", answer: "", resolved: false }) : [{ subject: "", unitId: "", lectureId: "", question: "", answer: "", resolved: false }],
       mistakeItems: Array.isArray(item.mistakeItems) ? item.mistakeItems.map((value) => typeof value === "string" ? { subject: "", unitId: "", lectureId: "", material: "", page: "", reason: "", understandingLevelId: "", answerMode: "text" as const, answerJournalRows: [], question: value, answer: "" } : value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", unitId: typeof value.unitId === "string" ? value.unitId : "", lectureId: typeof value.lectureId === "string" ? value.lectureId : "", createdAt: typeof value.createdAt === "string" ? value.createdAt : "", material: typeof value.material === "string" ? value.material : "", page: typeof value.page === "string" ? value.page : "", reason: typeof value.reason === "string" ? value.reason : "", understandingLevelId: typeof value.understandingLevelId === "string" ? value.understandingLevelId : "", answerMode: value.answerMode === "journal" ? "journal" as const : "text" as const, answerJournalRows: Array.isArray(value.answerJournalRows) ? value.answerJournalRows : [], question: typeof value.question === "string" ? value.question : "", answer: typeof value.answer === "string" ? value.answer : "" } : { subject: "", unitId: "", lectureId: "", material: "", page: "", reason: "", understandingLevelId: "", answerMode: "text" as const, answerJournalRows: [], question: "", answer: "" }) : [{ subject: "", unitId: "", lectureId: "", material: "", page: "", reason: "", understandingLevelId: "", answerMode: "text" as const, answerJournalRows: [], question: "", answer: "" }],
       memo: typeof item.memo === "string" ? item.memo : "",
@@ -1179,7 +1211,29 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   const getLectureName = (lectureId?: string) => state.lectures.find((lecture) => lecture.id === lectureId)?.name || "";
   const getUnderstandingLabel = (id?: string) => state.understandingLevels.find((item) => item.id === id)?.name || "";
   const unitLearningItems = state.reports.flatMap((report) => report.learnedItems.map((item, itemIndex) => ({ ...item, date: report.date, itemIndex })).filter((item) => item.unitId === selectedUnitId)).sort((left, right) => `${right.date}-${right.createdAt || ""}`.localeCompare(`${left.date}-${left.createdAt || ""}`));
-  const unitReviewItems = state.reports.flatMap((report) => report.reviewItems.map((item, itemIndex) => ({ ...item, date: report.date, itemIndex })).filter((item) => item.unitId === selectedUnitId)).sort((left, right) => `${right.date}-${right.createdAt || ""}`.localeCompare(`${left.date}-${left.createdAt || ""}`));
+  const getUnitReviews = (unitId: string) => state.reports.flatMap((report) => report.reviewItems.flatMap((item, itemIndex) => item.unitId === unitId ? [{ ...item, date: report.date, itemIndex }] : []))
+    .sort((left, right) => compareReviewOrder(left, right) || `${right.date}-${right.createdAt || ""}`.localeCompare(`${left.date}-${left.createdAt || ""}`));
+  const unitReviewItems = getUnitReviews(selectedUnitId);
+  const reorderUnitReviews = (unitId: string, keys: string[]) => {
+    if (!unitId) return;
+    const unitKeys = getUnitReviews(unitId).map((item) => reviewOrderKey(item.date, item.itemIndex));
+    const existingKeys = new Set(unitKeys);
+    if (keys.some((key) => !existingKeys.has(key))) return;
+    // A filtered list can rearrange its own slots within the complete unit order.
+    const movedKeys = new Set(keys);
+    let position = 0;
+    const order = new Map(unitKeys.map((key, index) => [movedKeys.has(key) ? keys[position++] : key, index]));
+    const updateItems = (items: ReportReview[], date: string) => items.map((item, index) => {
+      const unitOrder = order.get(reviewOrderKey(date, index));
+      return item.unitId === unitId && unitOrder !== undefined && item.unitOrder !== unitOrder ? { ...item, unitOrder } : item;
+    });
+    setReportReviewItems((current) => updateItems(current, reportDate));
+    setState((current) => ({
+      ...current,
+      reports: current.reports.map((report) => report.reviewItems.some((item) => item.unitId === unitId)
+        ? { ...report, reviewItems: updateItems(report.reviewItems, report.date) } : report),
+    }));
+  };
   const unitDoubtItems = state.reports.flatMap((report) => report.doubtItems.map((item, itemIndex) => ({ ...item, date: report.date, itemIndex })).filter((item) => item.unitId === selectedUnitId)).sort((left, right) => `${right.date}-${right.createdAt || ""}`.localeCompare(`${left.date}-${left.createdAt || ""}`));
   const unitProblemItems = state.reports.flatMap((report) => report.mistakeItems.map((item, itemIndex) => ({ ...item, date: report.date, itemIndex })).filter((item) => item.unitId === selectedUnitId)).sort((left, right) => `${right.date}-${right.createdAt || ""}`.localeCompare(`${left.date}-${left.createdAt || ""}`));
   const lectureLearningItems = state.reports.flatMap((report) => report.learnedItems.map((item, itemIndex) => ({ ...item, date: report.date, itemIndex })).filter((item) => item.lectureId === selectedLectureId && (item.text.trim() || item.completed !== undefined))).sort((left, right) => `${right.date}-${right.createdAt || ""}`.localeCompare(`${left.date}-${left.createdAt || ""}`));
@@ -1500,7 +1554,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
       const text = String(form.get("text") || "").trim();
       const cue = String(form.get("cue") || "").trim();
       if (!cue && !text) return;
-      const entry: ReportReview = { subject, unitId, lectureId: editingReview?.unitReview ? undefined : lectureId, unitReview: editingReview?.unitReview, createdAt, understandingLevelId: String(form.get("understandingLevelId") || ""), cue, text, completedTimingKeys: editingReview?.completedTimingKeys || [] };
+      const entry: ReportReview = { subject, unitId, lectureId: editingReview?.unitReview ? undefined : lectureId, unitReview: editingReview?.unitReview, createdAt, unitOrder: editingReview?.unitId === unitId ? editingReview?.unitOrder : undefined, understandingLevelId: String(form.get("understandingLevelId") || ""), cue, text, completedTimingKeys: editingReview?.completedTimingKeys || [] };
       setReportReviewItems((current) => reportEntryIndex === null ? [...current.filter((item) => item.subject || item.cue || item.text), entry] : current.map((item, index) => index === reportEntryIndex ? entry : item));
     } else if (reportEntryModal === "doubts") {
       const question = String(form.get("question") || "").trim();
@@ -1931,14 +1985,6 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
       return { ...current, reports: [...current.reports, newReport] };
     });
   };
-  const renderJournalReview = (item: ReportReview, index: number, unitName?: string) => <JournalReviewItem
-    key={`${item.createdAt || "review"}-${index}`}
-    item={item}
-    levels={state.understandingLevels}
-    unitName={unitName}
-    onSave={(fields) => setReportReviewItems((current) => current.map((review, itemIndex) => itemIndex === index ? { ...review, ...fields } : review))}
-    onDelete={() => setReportReviewItems((current) => current.filter((_, itemIndex) => itemIndex !== index))}
-  />;
   const addJournalDoubt = (fields: DoubtFields) => {
     if (!journalLecture || !selectedJournalUnitId) return;
     const item: ReportDoubt = { ...fields, lectureId: journalLecture.id, subject: journalLecture.subject, unitId: selectedJournalUnitId, createdAt: new Date().toISOString() };
@@ -1993,7 +2039,32 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   }, { learning: 0, review: 0, doubts: 0, mistakes: 0 });
   const dailyEntries = journalUnitEntries
     .filter((entry) => entry.type === reportDetailTab)
-    .sort((left, right) => reportDetailTab === "review" ? left.index - right.index : right.createdAt.localeCompare(left.createdAt));
+    .sort((left, right) => left.type === "review" && right.type === "review"
+      ? compareReviewOrder(left.item, right.item) || left.index - right.index
+      : right.createdAt.localeCompare(left.createdAt));
+  const dailyReviewsByUnit = new Map<string | undefined, typeof dailyUnitReviewItems>();
+  for (const entry of dailyUnitReviewItems) {
+    const reviews = dailyReviewsByUnit.get(entry.item.unitId) ?? [];
+    reviews.push(entry);
+    dailyReviewsByUnit.set(entry.item.unitId, reviews);
+  }
+  for (const reviews of dailyReviewsByUnit.values()) reviews.sort((left, right) => compareReviewOrder(left.item, right.item));
+  const orderedDailyUnitReviews = dailyUnitReviewItems.map((entry) => dailyReviewsByUnit.get(entry.item.unitId)?.shift() ?? entry);
+  const visibleJournalReviews = isUnitReviewTab ? orderedDailyUnitReviews : dailyEntries.filter((entry) => entry.type === "review");
+  const journalReviewOrder = useStudyReviewOrder(visibleJournalReviews.map(({ item, index }) => ({ key: reviewOrderKey(reportDate, index), unitId: item.unitId })), reorderUnitReviews);
+  const renderJournalReview = (item: ReportReview, index: number, unitName?: string) => {
+    const key = reviewOrderKey(reportDate, index);
+    return <JournalReviewItem
+      key={`${key}-${item.createdAt || "review"}`}
+      item={item}
+      levels={state.understandingLevels}
+      unitName={unitName}
+      orderProps={journalReviewOrder.card(key)}
+      dragHandle={journalReviewOrder.handle(key, item.cue || "復習")}
+      onSave={(fields) => setReportReviewItems((current) => current.map((review, itemIndex) => itemIndex === index ? { ...review, ...fields } : review))}
+      onDelete={() => setReportReviewItems((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+    />;
+  };
   useEffect(() => {
     document.querySelectorAll<HTMLElement>(".study-section-doubts .studyStandaloneRow, .studyUnitDetail.doubts .studyStandaloneRow").forEach((entry) => {
       if (!entry.querySelector(".studyResolvedLabel, .studyUnresolvedLabel")) { const label = document.createElement("span"); label.className = "studyUnresolvedLabel"; label.textContent = "未解決"; entry.append(label); }
@@ -2062,10 +2133,10 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
               </header>
               <div className="studyJournalLecturePanel" id="study-journal-lecture-panel" role="tabpanel" aria-labelledby={`study-journal-lecture-tab-${selectedDailyLectureIndex}`}>
                 {isUnitReviewTab ? <>
-                  <JournalCardList key={reportDate} addLabel="単元の復習を追加"
+                  <JournalCardList key={reportDate} addLabel="単元の復習を追加" reorderable
                     renderForm={canAddUnitReview && state.units.length ? (close) => <JournalReviewForm units={state.units} levels={state.understandingLevels} onCancel={close}
                       onSave={(fields, unit) => { addUnitReview(fields, unit); close(); }} /> : undefined}>
-                    {dailyUnitReviewItems.map(({ item, index }) => renderJournalReview(item, index, [item.subject, getUnitName(item.unitId)].filter(Boolean).join(" / ")))}
+                    {orderedDailyUnitReviews.map(({ item, index }) => renderJournalReview(item, index, [item.subject, getUnitName(item.unitId)].filter(Boolean).join(" / ")))}
                   </JournalCardList>
                   {canAddUnitReview && !state.units.length && <p className="emptyText">復習を追加するには、設定で単元を登録してください。</p>}
                 </> : <>
@@ -2118,7 +2189,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
                           onDelete={() => setReportLearnedItems((current) => current.filter((_, index) => index !== entry.index))}
                         />)}
                       </div>}
-                      {reportDetailTab === "review" && <JournalCardList key={`review:${journalLectureKey}:${selectedJournalUnitId}`} addLabel="復習を追加"
+                      {reportDetailTab === "review" && <JournalCardList key={`review:${journalLectureKey}:${selectedJournalUnitId}`} addLabel="復習を追加" reorderable
                         renderForm={canAddJournalEntry ? (close) => <JournalReviewForm levels={state.understandingLevels} onCancel={close} onSave={(fields) => { addJournalReview(fields); close(); }} /> : undefined}>
                         {dailyEntries.map((entry) => entry.type === "review" && renderJournalReview(entry.item, entry.index))}
                       </JournalCardList>}
@@ -2200,7 +2271,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     {reviewPickerOpen && <ScheduledReviewPicker sessions={reviewSessions} onCreate={() => { setReviewPickerOpen(false); setEveningReviewCreateOpen(true); }} onClose={() => setReviewPickerOpen(false)} onSelect={(session) => { setReviewSessionDate(session.date); setReviewSessionSlot(session.slot); setReviewPickerOpen(false); }} />}
     {eveningReviewCreateOpen && <EveningReviewCreateModal units={state.units} levels={state.understandingLevels} onSave={addUnitReview} onClose={() => setEveningReviewCreateOpen(false)} />}
     {reviewSessionSlot && reviewSessionDate && <ScheduledReviewWizard sessionDate={reviewSessionDate} slot={reviewSessionSlot} recall={reviewSessionRecall} lectures={reviewSessionLectures} entries={dueReviewItems} getUnitName={getUnitName} getLectureName={getLectureName} getUnitNotes={getReviewUnitNotes} onRecallChange={(value) => setState((current) => ({ ...current, reviewRecalls: { ...current.reviewRecalls, [reviewSessionKey]: value } }))} onComplete={(entry, keys) => updateScheduledReview(entry, keys, true)} onUncomplete={(entry, keys) => updateScheduledReview(entry, keys, false)} onClose={() => { setReviewSessionSlot(null); setReviewSessionDate(""); }} />}
-    {section === "units" && selectedUnit && <UnitDetailPortal tab={unitDetailTab} unit={selectedUnit} summary={selectedUnit.summary} items={(unitDetailTab === "learning" ? unitLearningItems : unitDetailTab === "review" ? unitReviewItems : unitDetailTab === "doubts" ? unitDoubtItems : unitDetailTab === "mistakes" ? unitProblemItems : []) as UnitReportListItem[]} levels={state.understandingLevels} onSummaryChange={(summary) => setState((current) => ({ ...current, units: current.units.map((unit) => unit.id === selectedUnit.id ? { ...unit, summary } : unit) }))} onAdd={openReportEntry} onOpen={(type, item) => { setViewingReviewContent(false); setViewingReportEntry({ type, index: item.itemIndex, date: item.date, item }); }} />}
+    {section === "units" && selectedUnit && <UnitDetailPortal tab={unitDetailTab} unit={selectedUnit} summary={selectedUnit.summary} onReorder={reorderUnitReviews} items={(unitDetailTab === "learning" ? unitLearningItems : unitDetailTab === "review" ? unitReviewItems : unitDetailTab === "doubts" ? unitDoubtItems : unitDetailTab === "mistakes" ? unitProblemItems : []) as UnitReportListItem[]} levels={state.understandingLevels} onSummaryChange={(summary) => setState((current) => ({ ...current, units: current.units.map((unit) => unit.id === selectedUnit.id ? { ...unit, summary } : unit) }))} onAdd={openReportEntry} onOpen={(type, item) => { setViewingReviewContent(false); setViewingReportEntry({ type, index: item.itemIndex, date: item.date, item }); }} />}
     {viewingReportEntry && viewingReportItem && <ReportViewCopyPortal text={viewingReportCopyText} />}
     {viewingReportEntry && viewingReportItem && <ReportViewEditPortal onEdit={() => { const entry = viewingReportEntry; if (entry.date) handleReportDateChange(entry.date); setModalSubject(viewingReportItem.subject || ""); setModalMistakeReason(viewingReportItem.reason || ""); setModalMistakeReasonDetail(viewingReportItem.reasonDetail || ""); setProblemAnswerMode(viewingReportItem.answerMode === "journal" ? "journal" : "text"); setProblemAnswerJournalRows(viewingReportItem.answerJournalRows?.length ? viewingReportItem.answerJournalRows : [emptyJournalRow()]); setViewingReportEntry(null); setReportEntryModal(entry.type); setReportEntryIndex(entry.index); }} />}
     {viewingReportEntry && viewingReportItem && <ReportViewDeletePortal onDelete={deleteViewingReport} />}
