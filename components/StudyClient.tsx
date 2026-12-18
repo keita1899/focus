@@ -2,6 +2,7 @@
 
 import { FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactElement, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { nextStudyRounds } from "../lib/study-rounds";
 import { getStudySection, type StudySection } from "../lib/study-section";
 import {
   ChecklistItem,
@@ -906,8 +907,9 @@ function StudyMasterSettings({ state, section, update: commit }: { state: State;
     if (!selectedSubject) return;
     update((current) => {
       const existing = current.lectures.filter((lecture) => lecture.subject === selectedSubject);
-      const start = existing.reduce((maximum, lecture) => Math.max(maximum, lecture.order), 0) + 1;
-      const lectures = Array.from({ length: count }, (_, index) => ({ id: `lecture-${Date.now()}-${index}`, subject: selectedSubject, order: start + index, name: `${start + index}回`, completedDates: [], note: "" }));
+      const lectures = nextStudyRounds(existing.map((lecture) => lecture.order), count).map((order, index) => ({
+        id: `lecture-${Date.now()}-${index}`, subject: selectedSubject, order, name: `${order}回`, completedDates: [], note: "",
+      }));
       return { ...current, lectures: [...current.lectures, ...lectures] };
     });
     event.currentTarget.reset();
@@ -2050,8 +2052,8 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
         </aside>}
         {monthlyReflectionPending && <aside className="studyAttentionBar" aria-label="未完了のお知らせ"><a href={`/study?page=reflection&type=month&date=${reportDate}`}>月の振り返りが残っています</a></aside>}
         {section !== "daily" && section !== "reflection" && section !== "drills" && examCountdown}
-        {section === "drills" && <StudyDrillsPage drills={state.drills} onResultChange={(id, result) => {
-          setState((current) => ({ ...current, drills: current.drills.map((item) => item.id === id ? { ...item, result } : item) }));
+        {section === "drills" && <StudyDrillsPage drills={state.drills} onChange={(id, changes) => {
+          setState((current) => ({ ...current, drills: current.drills.map((item) => item.id === id ? { ...item, ...changes } : item) }));
         }} />}
         {section === "daily" && (
           <section className="studyDaily studyJournal">
@@ -2182,11 +2184,10 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
             {view === "settings" && <section className="studySettingsPage"><aside className="studySettingsSidebar">{([ ["frequency", "復習の頻度"], ["tasks", "デフォルトタスク"], ["subjects", "科目"], ["units", "単元"], ["materials", "教材"], ["levels", "理解度"], ["reasons", "間違えた理由"], ["drills", "答練"] ] as const).map(([key, label]) => <button className={studySettingsTab === key ? "active" : undefined} type="button" key={key} onClick={() => setStudySettingsTab(key)}>{label}</button>)}</aside><div className="studySettingsContent">{studySettingsTab === "frequency" ? <><div className="studySettingsHeading"><h2>復習の頻度</h2></div><div className="studyReviewTimes"><label>朝の時間<input type="time" value={state.reviewMorningTime} onChange={(event) => { const value = event.currentTarget.value; setState((current) => ({ ...current, reviewMorningTime: value })); }} /></label><label>夜の時間<input type="time" value={state.reviewEveningTime} onChange={(event) => { const value = event.currentTarget.value; setState((current) => ({ ...current, reviewEveningTime: value })); }} /></label></div><div className="studyIntervalList"><header><span>タイミング</span><span>朝</span><span>夜</span></header>{state.reviewSchedules.map((schedule) => <div key={schedule.day}><strong>{intervalLabel(schedule.day)}</strong><label><input type="checkbox" aria-label={`${intervalLabel(schedule.day)}の朝`} checked={schedule.morning} onChange={(event) => { const checked = event.currentTarget.checked; setState((current) => { const reviewSchedules = current.reviewSchedules.map((item) => item.day === schedule.day ? { ...item, morning: checked } : item); return { ...current, reviewSchedules, intervals: reviewSchedules.filter((item) => item.morning || item.evening).map((item) => item.day) }; }); }} /></label><label><input type="checkbox" aria-label={`${intervalLabel(schedule.day)}の夜`} checked={schedule.evening} onChange={(event) => { const checked = event.currentTarget.checked; setState((current) => { const reviewSchedules = current.reviewSchedules.map((item) => item.day === schedule.day ? { ...item, evening: checked } : item); return { ...current, reviewSchedules, intervals: reviewSchedules.filter((item) => item.morning || item.evening).map((item) => item.day) }; }); }} /></label></div>)}</div></> : studySettingsTab === "drills" ? <StudyDrillMaster
               drills={state.drills}
               subjects={state.subjects}
+              onAdd={(items) => setState((current) => ({ ...current, drills: [...current.drills, ...items] }))}
               onSave={(item) => setState((current) => ({
                 ...current,
-                drills: current.drills.some((existing) => existing.id === item.id)
-                  ? current.drills.map((existing) => existing.id === item.id ? item : existing)
-                  : [...current.drills, item],
+                drills: current.drills.map((existing) => existing.id === item.id ? item : existing),
               }))}
               onRemove={(id) => setState((current) => ({ ...current, drills: current.drills.filter((item) => item.id !== id) }))}
             /> : <StudyMasterSettings state={state} section={studySettingsTab} update={(value) => setState(value)} />}</div></section>}

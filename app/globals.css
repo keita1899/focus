@@ -747,25 +747,28 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDrillKinds button, .studyDrillActions button, .studyDrillLayout button, .studyDrillMasterForm button {
   min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); padding: 5px 11px; font-weight: 800;
 }
-.studyDrillKinds button[aria-pressed="true"], .studyDrillRound li > button[aria-pressed="true"] { border-color: #3159a7; background: #e9efff; color: #3159a7; }
+.studyDrillKinds button[aria-pressed="true"], .studyDrillSubject li > button[aria-pressed="true"] { border-color: #3159a7; background: #e9efff; color: #3159a7; }
 .studyDrillActions button.studyDrillPrimary { border-color: #3159a7; background: #3159a7; color: white; }
 .studyDrillActions button:disabled { cursor: default; opacity: .55; }
 .studyDrillDetail, .studyDrillList { border: 1px solid var(--line); border-radius: 12px; background: white; padding: 16px; }
 .studyDrillDetail > header, .studyDrillMasterRow, .studyDrillProblemField { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
 .studyDrillDetail > header h2 { font-size: 1.2rem; }
-.studyDrillRound { display: grid; gap: 8px; }
-.studyDrillRound h3 { color: var(--accent-strong); font-size: .9rem; }
-.studyDrillRound ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.studyDrillRound li > button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; }
-.studyDrillRound li > button span, .studyDrillMasterRow > span { overflow-wrap: anywhere; }
-.studyDrillRound li > button small { flex-shrink: 0; color: var(--muted); }
+.studyDrillSubject summary { color: var(--accent-strong); font-size: .9rem; font-weight: 800; cursor: pointer; overflow-wrap: anywhere; }
+.studyDrillSubject ul { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.studyDrillSubject li > button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; }
+.studyDrillSubject li > button small { flex-shrink: 0; color: var(--muted); }
 .studyDrillMasterRow { border-bottom: 1px solid var(--line); padding-block: 4px; }
 .studyDrillMasterForm, .studyDrillScoreFields { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
-.studyDrillMasterForm label, .studyDrillEditor label { display: grid; gap: 5px; min-width: 0; color: var(--muted); font-weight: 800; }
-.studyDrillMasterForm input, .studyDrillMasterForm select, .studyDrillEditor input, .studyDrillEditor textarea {
+.studyDrillMasterForm label, .studyDrillEditor label, .studyDrillProgress > label { display: grid; gap: 5px; min-width: 0; color: var(--muted); font-weight: 800; }
+.studyDrillMasterForm input, .studyDrillMasterForm select, .studyDrillEditor input, .studyDrillEditor textarea, .studyDrillProgress input[type="date"] {
   min-width: 0; min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); padding: 7px 9px;
 }
 .studyDrillMasterForm input[type="number"], .studyDrillScoreFields input { width: 110px; }
+.studyDrillProgress { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 18px; }
+.studyDrillProgress fieldset { display: flex; flex-wrap: wrap; gap: 8px 14px; min-width: 0; margin: 0; padding: 5px 10px 9px; border: 1px solid var(--line); border-radius: 8px; }
+.studyDrillProgress legend { color: var(--muted); font-weight: 800; }
+.studyDrillProgress fieldset label { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.studyDrillProgress input[type="checkbox"] { accent-color: #3159a7; }
 .studyDrillDetail .studyDrillScore { margin: 0; color: var(--accent-strong); font-size: 1.7rem; font-weight: 900; }
 .studyDrillMistake { display: grid; gap: 10px; min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
 .studyDrillMistake legend { padding-inline: 5px; font-weight: 800; }
