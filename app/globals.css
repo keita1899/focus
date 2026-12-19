@@ -501,7 +501,7 @@ article.reviewMissingContent::after { content: "内容未入力"; border: 1px so
   .studyReflectionChallenges > div { grid-template-columns: 1fr 1fr 24px; gap: 6px; }
 }
 @media (max-width: 620px) { .studyJournalDateHeader { align-items: start; } .studyJournalDateSummary > div { display: grid; gap: 2px; } .studyJournalHeaderActions > button, .studyJournalCalendar { width: 40px; height: 40px; } .studyJournalGoals { grid-template-columns: 1fr; } }
-@media (max-width: 620px) { .dailyScheduleCreateForm { grid-template-columns: 1fr; } .dailyScheduleCreateForm button { min-height: 38px; } .studyScheduledReviewDates > section { grid-template-columns: 1fr; } .studyScheduledReviewDates section > div { justify-content: flex-start; } }
+@media (max-width: 620px) { .dailyScheduleCreateForm { grid-template-columns: 1fr; } .dailyScheduleCreateForm button { min-height: 38px; } }
 .studyDailyHeading { display: flex; align-items: end; justify-content: space-between; gap: 18px; }
 .studyDailyHeading label { display: grid; gap: 5px; color: var(--muted); font-size: .78rem; font-weight: 900; }
 .studyDailyHeading input { min-height: 38px; border: 1px solid var(--line); border-radius: 7px; background: white; padding: 0 9px; color: var(--ink); font: inherit; font-weight: 800; }
@@ -697,11 +697,11 @@ article.reviewMissingContent::after { content: "内容未入力"; border: 1px so
 .studyAnswerInput { display: grid; gap: 7px; }
 .studyAnswerInput > textarea { min-height: 100px; }
 .studyReferenceFields { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(90px, .6fr) minmax(110px, .7fr); gap: 9px; }
-.studyReviewTimes { display: grid; grid-template-columns: repeat(2, minmax(0, 160px)); gap: 12px; }
+.studyReviewTimes { display: grid; grid-template-columns: minmax(0, 160px); }
 .studyReviewTimes label { display: grid; gap: 5px; color: var(--muted); font-size: .8rem; font-weight: 900; }
 .studyReviewTimes input { min-height: 38px; border: 1px solid var(--line); border-radius: 7px; padding: 0 9px; }
 .studyIntervalList { display: grid; width: min(100%, 420px); }
-.studyIntervalList > header, .studyIntervalList > div { display: grid; grid-template-columns: minmax(0, 1fr) 64px 64px; align-items: center; min-height: 42px; border-bottom: 1px solid var(--line); }
+.studyIntervalList > header, .studyIntervalList > div { display: grid; grid-template-columns: minmax(0, 1fr) 64px; align-items: center; min-height: 42px; border-bottom: 1px solid var(--line); }
 .studyIntervalList > header { color: var(--muted); font-size: .76rem; font-weight: 900; }
 .studyIntervalList > header span:not(:first-child), .studyIntervalList > div label { text-align: center; }
 .studyIntervalList > div strong { font-size: .9rem; }
@@ -914,14 +914,6 @@ article.reviewMissingContent::after { content: "内容未入力"; border: 1px so
 .studyScheduledReviewWizard > header small { color: #3159a7; font-weight: 900; }
 .studyScheduledReviewWizard > header h2 { margin-top: 4px; }
 .studyScheduledReviewWizard > header button { border: 0; background: transparent; color: var(--muted); font-size: 1.3rem; }
-.studyRecallList { display: grid; align-content: start; gap: 9px; }
-.studyRecallList > p { margin: 0 0 5px; color: var(--muted); }
-.studyRecallList > div { display: grid; grid-template-columns: 18px minmax(0, 1fr) 30px; align-items: center; gap: 5px; }
-.studyRecallList > div > span { color: #3159a7; font-size: 1.25rem; font-weight: 900; text-align: center; }
-.studyRecallList input { width: 100%; min-height: 40px; border: 0; border-bottom: 1px solid #c9d4e6; outline: 0; background: transparent; padding: 5px 4px; font: inherit; }
-.studyRecallList input:focus { border-bottom-color: #3159a7; }
-.studyRecallList > div > button { border: 0; background: transparent; color: var(--danger); font-size: 1rem; }
-.studyRecallList > button { justify-self: start; min-height: 34px; border: 0; border-radius: 7px; background: #eef3fd; color: #3159a7; padding: 0 11px; font-weight: 900; }
 .studyScheduledReviewCurrent { display: grid; align-content: start; gap: 14px; }
 .studyScheduledReviewLectures { display: grid; align-content: start; gap: 14px; }
 .studyScheduledReviewLectures article { display: grid; gap: 10px; border: 1px solid #dbe3ef; border-radius: 12px; background: #fbfcff; padding: 16px; }
@@ -931,7 +923,6 @@ article.reviewMissingContent::after { content: "内容未入力"; border: 1px so
 .studyScheduledReviewCurrent h3 { margin: 0; font-size: 1.3rem; }
 .studyScheduledReviewReveal { justify-self: start; border: 0; border-radius: 999px; background: #e9efff; color: #3159a7; padding: 7px 12px; font-weight: 900; }
 .studyScheduledReviewCurrent > p { margin: 0; border-radius: 10px; background: #f3f6fc; padding: 16px; white-space: pre-wrap; line-height: 1.7; }
-.studyScheduledReviewComplete { display: none; }
 .studyScheduledReviewCompleted { justify-self: end; border-radius: 999px; background: #e3f3e9; color: #176b55; padding: 6px 11px; font-size: .8rem; }
 .studyScheduledReviewFinished { display: grid; place-items: center; min-height: 220px; color: #3159a7; font-size: 1.2rem; }
 .studyScheduledReviewWizard > footer { align-self: end; display: grid; grid-template-columns: 100px 1fr 100px; align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 16px; }
@@ -941,19 +932,13 @@ article.reviewMissingContent::after { content: "内容未入力"; border: 1px so
 .studyScheduledReviewWizard > footer button:disabled { opacity: .35; }
 .studyScheduledReviewPicker { display: grid; gap: 18px; width: min(100%, 520px); max-height: min(86vh, 720px); overflow-y: auto; border-radius: 16px; background: white; padding: 26px; box-shadow: 0 24px 70px rgba(22,38,72,.28); }
 .studyScheduledReviewPicker > header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
-.studyEveningReviewCreate { width: min(100%, 680px); }
 .studyScheduledReviewPicker > header h2 { margin-top: 3px; }
 .studyScheduledReviewPicker > header button { border: 0; background: transparent; color: var(--muted); font-size: 1.3rem; }
 .studyScheduledReviewDates { display: grid; gap: 14px; }
-.studyScheduledReviewDates > section { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: center; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
+.studyScheduledReviewDates > section { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding-top: 14px; }
 .studyScheduledReviewDates time { color: var(--ink); font-weight: 900; }
-.studyScheduledReviewDates section > header { display: grid; gap: 4px; }
-.studyScheduledReviewDates section > header strong { color: var(--muted); font-size: .78rem; }
-.studyScheduledReviewDates section > div { display: flex; justify-content: flex-end; gap: 8px; }
-.studyScheduledReviewOptions button { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; border: 1px solid #c9d4e6; border-radius: 8px; background: #f7f9fd; color: #3159a7; padding: 0 12px; }
-.studyScheduledReviewOptions button[data-slot="morning"] { border-color: #e9bf76; background: #fff0d2; color: #824707; }
-.studyScheduledReviewOptions button[data-slot="evening"] { border-color: #303e77; background: #303e77; color: white; }
-.studyScheduledReviewOptions button svg { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.studyScheduledReviewDates button { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; border: 1px solid #e9bf76; border-radius: 8px; background: #fff0d2; color: #824707; padding: 0 12px; }
+.studyScheduledReviewDates button svg { width: 18px; height: 18px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .studyScheduledReviewModal > header { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
 .studyScheduledReviewModal > header small { color: #3159a7; font-weight: 900; }
 .studyScheduledReviewModal > header h2 { margin-top: 3px; }
