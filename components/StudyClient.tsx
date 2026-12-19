@@ -23,7 +23,7 @@ type StudyUnit = { id: string; name: string; subject: string; summary: string };
 type StudyLecture = { id: string; name: string; subject: string; order: number; completedDates: string[]; note: string };
 type UnderstandingLevel = { id: string; level: number; name: string; description: string };
 type ReportDoubt = { subject?: string; unitId?: string; lectureId?: string; createdAt?: string; question: string; answer: string; resolved: boolean };
-type ReportLearned = { subject: string; unitId?: string; lectureId?: string; createdAt?: string; title?: string; text: string; kind?: "unit"; completed?: boolean; completedTimingKeys?: string[] };
+type ReportLearned = { subject: string; unitId?: string; lectureId?: string; createdAt?: string; title?: string; text: string; kind?: "unit"; completed?: boolean; completedTimingKeys?: string[]; understandingLevelId?: string };
 type ReportReview = { subject: string; unitReview?: true; unitId?: string; unitOrder?: number; lectureId?: string; createdAt?: string; understandingLevelId?: string; cue?: string; text: string; completedTimingKeys?: string[] };
 type ReportMistake = { subject?: string; unitId?: string; lectureId?: string; createdAt?: string; material?: string; page?: string; reason?: string; reasonDetail?: string; understandingLevelId?: string; answerMode?: "text" | "journal"; answerJournalRows?: JournalRow[]; question: string; answer: string };
 type ReportViewItem = Partial<ReportDoubt & ReportLearned & ReportReview & ReportMistake> & { subject?: string; unitId?: string; lectureId?: string };
@@ -683,6 +683,7 @@ function ReviewTimingPortal({ item, registeredDate, schedules }: { item: ReportR
 }
 
 type ScheduledReviewEntry = { lecture?: boolean; item: ReportReview; itemIndex: number; reportDate: string; schedules: ReviewSchedule[] };
+type ScheduledReviewFields = Pick<ReportReview, "completedTimingKeys" | "understandingLevelId">;
 const morningReviewKey = (date: string, day: number) => `${date}:morning:${day}`;
 
 function lecturesWithCompletions(state: State) {
@@ -741,18 +742,20 @@ function ScheduledReviewPicker({ dates, onSelect, onClose }: {
   </div>;
 }
 
-function ScheduledReviewWizard({ sessionDate, lectures, entries: initialEntries, getUnitName, getLectureName, getUnitNotes, onComplete, onUncomplete, onClose }: {
+function ScheduledReviewWizard({ sessionDate, lectures, entries: initialEntries, levels, getUnitName, getLectureName, getUnitNotes, onComplete, onUncomplete, onUnderstandingChange, onClose }: {
   sessionDate: string;
   lectures: ReportLearned[];
   entries: ScheduledReviewEntry[];
+  levels: UnderstandingLevel[];
   getUnitName: (unitId?: string) => string;
   getLectureName: (lectureId?: string) => string;
   getUnitNotes: (unitId: string) => Array<{ date: string; text: string }>;
   onComplete: (entry: ScheduledReviewEntry, keys: string[]) => void;
   onUncomplete: (entry: ScheduledReviewEntry, keys: string[]) => void;
+  onUnderstandingChange: (entry: ScheduledReviewEntry, understandingLevelId: string) => void;
   onClose: () => void;
 }) {
-  const [entries] = useState(initialEntries);
+  const [entries, setEntries] = useState(initialEntries);
   const [step, setStep] = useState(() => initialEntries.length > 0 && initialEntries.every((entry) => entry.item.unitReview) ? 0 : -1);
   const [showContent, setShowContent] = useState(false);
   const showingLectures = step === -1;
@@ -761,6 +764,7 @@ function ScheduledReviewWizard({ sessionDate, lectures, entries: initialEntries,
   const unitNotes = showContent && current?.item.unitReview && current.item.unitId ? getUnitNotes(current.item.unitId) : [];
   const timingKeys = (entry: ScheduledReviewEntry) => entry.schedules.map(({ day }) => morningReviewKey(sessionDate, day));
   const completed = current && timingKeys(current).every((key) => current.item.completedTimingKeys?.includes(key));
+  const understandingLevelId = levels.find((level) => level.id === current?.item.understandingLevelId)?.id || "";
 
   const next = () => {
     if (current) onComplete(current, timingKeys(current));
@@ -777,7 +781,7 @@ function ScheduledReviewWizard({ sessionDate, lectures, entries: initialEntries,
   return <div className="studyAnswerModalBackdrop" role="presentation">
     <section className="studyScheduledReviewWizard" role="dialog" aria-modal="true" aria-labelledby="scheduled-review-wizard-title">
       <header>
-        <div><small>朝の復習</small><h2 id="scheduled-review-wizard-title">{showingLectures ? "講義を振り返る" : "復習する"}</h2></div>
+        <div><small>朝の復習 ・ <time dateTime={sessionDate}>{displayDate(sessionDate)}</time>の予定</small><h2 id="scheduled-review-wizard-title">{showingLectures ? "講義を振り返る" : "復習する"}</h2></div>
         <button type="button" onClick={onClose} aria-label="閉じる">×</button>
       </header>
       {showingLectures ? <div className="studyScheduledReviewLectures">
@@ -787,6 +791,10 @@ function ScheduledReviewWizard({ sessionDate, lectures, entries: initialEntries,
         </article>) : <p className="emptyText">対象日の講義はありません。</p>}
       </div> : current ? <article className="studyScheduledReviewCurrent">
         <small>{[current.item.subject, getUnitName(current.item.unitId)].filter(Boolean).join(" / ")}</small>
+        <dl className="studyScheduledReviewTiming">
+          <div><dt>復習タイミング</dt><dd>{current.schedules.map(({ day }) => intervalLabel(day)).join("・")}</dd></div>
+          <div><dt>記録日</dt><dd><time dateTime={current.reportDate}>{displayDate(current.reportDate)}</time></dd></div>
+        </dl>
         <h3>{current.item.cue || "復習内容を思い出す"}</h3>
         <button className="studyScheduledReviewReveal" type="button" onClick={() => setShowContent((value) => !value)}>{showContent ? "答えを隠す ↑" : "答えを見る ↓"}</button>
         {showContent && <>
@@ -799,6 +807,16 @@ function ScheduledReviewWizard({ sessionDate, lectures, entries: initialEntries,
           </details>}
           {!current.item.text && !unitNotes.length && <p>内容は登録されていません。</p>}
         </>}
+        <label className="studyScheduledReviewLevel">理解度
+          <select value={understandingLevelId} onChange={(event) => {
+            const nextLevelId = event.currentTarget.value;
+            onUnderstandingChange(current, nextLevelId);
+            setEntries((items) => items.map((entry, index) => index === step ? { ...entry, item: { ...entry.item, understandingLevelId: nextLevelId } } : entry));
+          }}>
+            <option value="">未設定</option>
+            {levels.map((level) => <option key={level.id} value={level.id}>{level.name}</option>)}
+          </select>
+        </label>
         {completed && <strong className="studyScheduledReviewCompleted">完了済み</strong>}
       </article> : <div className="studyScheduledReviewFinished"><strong>今回の復習が完了しました</strong></div>}
       <footer>
@@ -990,7 +1008,7 @@ function normalize(value: unknown): State {
     return {
       date: item.date.slice(0, 10),
       learned: typeof item.learned === "string" ? item.learned : "",
-      learnedItems: Array.isArray(item.learnedItems) ? item.learnedItems.map((value) => value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", unitId: typeof value.unitId === "string" ? value.unitId : "", lectureId: typeof value.lectureId === "string" ? value.lectureId : "", createdAt: typeof value.createdAt === "string" ? value.createdAt : "", title: typeof value.title === "string" ? value.title : "", text: typeof value.text === "string" ? value.text : "", kind: value.kind === "unit" ? "unit" as const : undefined, completed: typeof value.completed === "boolean" ? value.completed : undefined, completedTimingKeys: reviewTimingKeys(value.completedTimingKeys) } : { subject: "", unitId: "", lectureId: "", title: "", text: "" }) : [{ subject: "", unitId: "", lectureId: "", title: "", text: typeof item.learned === "string" ? item.learned : "" }],
+      learnedItems: Array.isArray(item.learnedItems) ? item.learnedItems.map((value) => value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", unitId: typeof value.unitId === "string" ? value.unitId : "", lectureId: typeof value.lectureId === "string" ? value.lectureId : "", createdAt: typeof value.createdAt === "string" ? value.createdAt : "", title: typeof value.title === "string" ? value.title : "", text: typeof value.text === "string" ? value.text : "", kind: value.kind === "unit" ? "unit" as const : undefined, completed: typeof value.completed === "boolean" ? value.completed : undefined, completedTimingKeys: reviewTimingKeys(value.completedTimingKeys), understandingLevelId: typeof value.understandingLevelId === "string" ? value.understandingLevelId : undefined } : { subject: "", unitId: "", lectureId: "", title: "", text: "" }) : [{ subject: "", unitId: "", lectureId: "", title: "", text: typeof item.learned === "string" ? item.learned : "" }],
       minutes: legacyMinutes,
       hours: Math.round(typeof item.hours === "number" && Number.isFinite(item.hours) ? Math.max(0, item.hours) : legacyMinutes / 60),
       reviewItems: Array.isArray(item.reviewItems) ? item.reviewItems.map((value) => typeof value === "string" ? { subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: value } : value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", unitId: typeof value.unitId === "string" ? value.unitId : "", lectureId: typeof value.lectureId === "string" ? value.lectureId : "", createdAt: typeof value.createdAt === "string" ? value.createdAt : "", understandingLevelId: typeof value.understandingLevelId === "string" ? value.understandingLevelId : "", cue: typeof value.cue === "string" ? value.cue : "", text: typeof value.text === "string" ? value.text : "", completedTimingKeys: reviewTimingKeys(value.completedTimingKeys), unitReview: value.unitReview === true ? true as const : undefined, unitOrder: typeof value.unitOrder === "number" && Number.isSafeInteger(value.unitOrder) && value.unitOrder >= 0 ? value.unitOrder : undefined } : { subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: "" }) : [{ subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: "" }],
@@ -1258,12 +1276,8 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   ).sort((left, right) => right.date.localeCompare(left.date));
   const reviewSessionLectureDate = reviewSessionDate ? addDateKey(reviewSessionDate, -1) : "";
   const reviewSessionLectures = state.reports.find((report) => report.date === reviewSessionLectureDate)?.learnedItems.filter((item) => item.text.trim()) || [];
-  const updateScheduledReview = (entry: ScheduledReviewEntry, keys: string[], completed: boolean) => {
-    const updateItems = <T extends { completedTimingKeys?: string[] }>(items: T[]) => items.map((item, index) => {
-      if (index !== entry.itemIndex) return item;
-      const existing = item.completedTimingKeys || [];
-      return { ...item, completedTimingKeys: completed ? Array.from(new Set([...existing, ...keys])) : existing.filter((key) => !keys.includes(key)) };
-    });
+  const updateScheduledReview = (entry: ScheduledReviewEntry, changes: (item: ScheduledReviewFields) => ScheduledReviewFields) => {
+    const updateItems = <T extends ScheduledReviewFields>(items: T[]) => items.map((item, index) => index === entry.itemIndex ? { ...item, ...changes(item) } : item);
     if (entry.reportDate === reportDate) {
       if (entry.lecture) setReportLearnedItems(updateItems);
       else setReportReviewItems(updateItems);
@@ -1273,6 +1287,11 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
       reports: current.reports.map((report) => report.date !== entry.reportDate ? report : entry.lecture
         ? { ...report, learnedItems: updateItems(report.learnedItems) }
         : { ...report, reviewItems: updateItems(report.reviewItems) }),
+    }));
+  };
+  const setScheduledReviewCompletion = (entry: ScheduledReviewEntry, keys: string[], completed: boolean) => {
+    updateScheduledReview(entry, ({ completedTimingKeys = [] }) => ({
+      completedTimingKeys: completed ? Array.from(new Set([...completedTimingKeys, ...keys])) : completedTimingKeys.filter((key) => !keys.includes(key)),
     }));
   };
 
@@ -1470,6 +1489,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
         subject, unitId: editingLearning?.unitId, lectureId, createdAt, title: editingLearning?.title || "",
         text: String(form.get("text") ?? editingLearning?.text ?? "").trim(),
         completed: editingLearning ? editingLearning.completed : false,
+        understandingLevelId: editingLearning?.understandingLevelId,
         completedTimingKeys: receivedDate === reportDate ? editingLearning?.completedTimingKeys : moveReviewTimingKeys(editingLearning?.completedTimingKeys, receivedDate),
       };
       const oldLectureId = editingLearning?.lectureId;
@@ -2231,7 +2251,19 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     <StudyReflectionNavPortal active={section === "reflection"} />
     <StudyLectureNavPortal active={section === "lectures"} />
     {reviewPickerOpen && <ScheduledReviewPicker dates={reviewDates} onClose={() => setReviewPickerOpen(false)} onSelect={(date) => { setReviewSessionDate(date); setReviewPickerOpen(false); }} />}
-    {reviewSessionDate && <ScheduledReviewWizard sessionDate={reviewSessionDate} lectures={reviewSessionLectures} entries={dueReviewItems} getUnitName={getUnitName} getLectureName={getLectureName} getUnitNotes={getReviewUnitNotes} onComplete={(entry, keys) => updateScheduledReview(entry, keys, true)} onUncomplete={(entry, keys) => updateScheduledReview(entry, keys, false)} onClose={() => setReviewSessionDate("")} />}
+    {reviewSessionDate && <ScheduledReviewWizard
+      sessionDate={reviewSessionDate}
+      lectures={reviewSessionLectures}
+      entries={dueReviewItems}
+      levels={state.understandingLevels}
+      getUnitName={getUnitName}
+      getLectureName={getLectureName}
+      getUnitNotes={getReviewUnitNotes}
+      onComplete={(entry, keys) => setScheduledReviewCompletion(entry, keys, true)}
+      onUncomplete={(entry, keys) => setScheduledReviewCompletion(entry, keys, false)}
+      onUnderstandingChange={(entry, understandingLevelId) => updateScheduledReview(entry, () => ({ understandingLevelId }))}
+      onClose={() => setReviewSessionDate("")}
+    />}
     {section === "units" && selectedUnit && <UnitDetailPortal tab={unitDetailTab} unit={selectedUnit} summary={selectedUnit.summary} onReorder={reorderUnitReviews} items={(unitDetailTab === "learning" ? unitLearningItems : unitDetailTab === "review" ? unitReviewItems : unitDetailTab === "doubts" ? unitDoubtItems : unitDetailTab === "mistakes" ? unitProblemItems : []) as UnitReportListItem[]} levels={state.understandingLevels} onSummaryChange={(summary) => setState((current) => ({ ...current, units: current.units.map((unit) => unit.id === selectedUnit.id ? { ...unit, summary } : unit) }))} onAdd={openReportEntry} onOpen={(type, item) => { setViewingReviewContent(false); setViewingReportEntry({ type, index: item.itemIndex, date: item.date, item }); }} />}
     {viewingReportEntry && viewingReportItem && <ReportViewCopyPortal text={viewingReportCopyText} />}
     {viewingReportEntry && viewingReportItem && <ReportViewEditPortal onEdit={() => { const entry = viewingReportEntry; if (entry.date) handleReportDateChange(entry.date); setModalSubject(viewingReportItem.subject || ""); setModalMistakeReason(viewingReportItem.reason || ""); setModalMistakeReasonDetail(viewingReportItem.reasonDetail || ""); setProblemAnswerMode(viewingReportItem.answerMode === "journal" ? "journal" : "text"); setProblemAnswerJournalRows(viewingReportItem.answerJournalRows?.length ? viewingReportItem.answerJournalRows : [emptyJournalRow()]); setViewingReportEntry(null); setReportEntryModal(entry.type); setReportEntryIndex(entry.index); }} />}

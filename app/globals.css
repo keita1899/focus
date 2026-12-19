@@ -920,6 +920,12 @@ article.reviewMissingContent::after { content: "内容未入力"; border: 1px so
 .studyScheduledReviewLectures article > small { color: #3159a7; font-weight: 900; }
 .studyScheduledReviewLectures article + article { margin-top: 2px; }
 .studyScheduledReviewCurrent > small { color: #3159a7; font-weight: 900; }
+.studyScheduledReviewTiming { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; }
+.studyScheduledReviewTiming > div { display: flex; align-items: baseline; gap: 6px; }
+.studyScheduledReviewTiming dt, .studyScheduledReviewLevel { color: var(--muted); font-size: .85rem; font-weight: 800; }
+.studyScheduledReviewTiming dd { margin: 0; color: #3159a7; font-size: .85rem; font-weight: 900; }
+.studyScheduledReviewLevel { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.studyScheduledReviewLevel select { min-height: 36px; min-width: 140px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--ink); padding: 6px 8px; }
 .studyScheduledReviewCurrent h3 { margin: 0; font-size: 1.3rem; }
 .studyScheduledReviewReveal { justify-self: start; border: 0; border-radius: 999px; background: #e9efff; color: #3159a7; padding: 7px 12px; font-weight: 900; }
 .studyScheduledReviewCurrent > p { margin: 0; border-radius: 10px; background: #f3f6fc; padding: 16px; white-space: pre-wrap; line-height: 1.7; }
