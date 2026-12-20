@@ -794,10 +794,13 @@ function normalizePlanner(value: StoredPlannerState): PlannerState {
   const fallbackMonthDay = new Date().getDate();
   const currentPeriodInfo = getPeriodInfo({ year: 0, month: 0, week: 0 });
   const storedGoalsByPeriod = value.goalsByPeriod || initialState.goalsByPeriod;
+  const obsoleteWeeklyGoal = "核となる画面と保存機能を完成させる";
   const goalsByPeriod: PeriodGoalMap = {
     year: { ...storedGoalsByPeriod.year },
     month: { ...storedGoalsByPeriod.month },
-    week: { ...storedGoalsByPeriod.week },
+    week: Object.fromEntries(
+      Object.entries(storedGoalsByPeriod.week || {}).filter(([, goal]) => goal !== obsoleteWeeklyGoal),
+    ),
   };
   const storedAnnualGoals =
     value.annualGoalsByPeriod && typeof value.annualGoalsByPeriod === "object"
@@ -831,7 +834,7 @@ function normalizePlanner(value: StoredPlannerState): PlannerState {
     ]),
   );
 
-  (Object.keys(initialState.goals) as GoalKey[]).forEach((key) => {
+  (["year", "month"] as const).forEach((key) => {
     const periodKey = currentPeriodInfo.keys[key];
     if (!goalsByPeriod[key][periodKey]) {
       goalsByPeriod[key][periodKey] =
@@ -853,6 +856,7 @@ function normalizePlanner(value: StoredPlannerState): PlannerState {
     goals: {
       ...initialState.goals,
       ...value.goals,
+      week: value.goals?.week === obsoleteWeeklyGoal ? "" : value.goals?.week ?? "",
     },
     goalsByPeriod,
     annualGoalsByPeriod,
