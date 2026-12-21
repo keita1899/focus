@@ -78,16 +78,18 @@ export function StudyEnglishPage({ subjects, lectures, entries, onAdd }: {
       {Array.from(entriesByLecture, ([id, group]) => {
         const lecture = lectures.find((item) => item.id === id);
         return <li className="studyCard" key={id}>
-          <h3>{lecture?.subject ?? group[0].subject} / {lecture?.name ?? group[0].lectureName}</h3>
-          <ul className="studyEnglishLectureEntries">
-            {group.map((entry) => <li className="studyEnglishFields" key={entry.id}>
-              <p lang="en">{entry.english}</p>
-              <details className="studyEnglishTranslation">
-                <summary>日本語訳</summary>
-                <p lang="ja">{entry.japanese}</p>
-              </details>
-            </li>)}
-          </ul>
+          <details className="studyEnglishLecture" open>
+            <summary>{lecture?.subject ?? group[0].subject} / {lecture?.name ?? group[0].lectureName}</summary>
+            <ul className="studyEnglishLectureEntries">
+              {group.map((entry) => <li className="studyEnglishFields" key={entry.id}>
+                <p lang="en">{entry.english}</p>
+                <details className="studyEnglishTranslation">
+                  <summary>日本語訳</summary>
+                  <p lang="ja">{entry.japanese}</p>
+                </details>
+              </li>)}
+            </ul>
+          </details>
         </li>;
       })}
     </ul>}
