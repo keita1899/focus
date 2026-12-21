@@ -69,7 +69,7 @@ export function StudyEnglishPage({ subjects, lectures, entries, onAdd }: {
           </select>
         </label>
         <label>英語・英文<textarea lang="en" required value={english} onChange={(event) => setEnglish(event.currentTarget.value)} /></label>
-        <label>日本語訳<textarea required value={japanese} onChange={(event) => setJapanese(event.currentTarget.value)} /></label>
+        <label>日本語訳<textarea lang="ja" required value={japanese} onChange={(event) => setJapanese(event.currentTarget.value)} /></label>
       </div>
       <button type="submit" aria-keyshortcuts="Meta+Enter" disabled={!canSave}>保存</button>
     </form>
@@ -81,7 +81,7 @@ export function StudyEnglishPage({ subjects, lectures, entries, onAdd }: {
           <ul className="studyEnglishLectureEntries">
             {group.map((entry) => <li className="studyEnglishFields" key={entry.id}>
               <p lang="en">{entry.english}</p>
-              <p>{entry.japanese}</p>
+              <p lang="ja">{entry.japanese}</p>
             </li>)}
           </ul>
         </li>;

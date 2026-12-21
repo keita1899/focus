@@ -7362,7 +7362,9 @@ body > .topbar + .travelListPage { padding-top: 4px; }
 .studyEnglishEntries { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .studyEnglishLectureEntries { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .studyEnglishLectureEntries > li + li { border-top: 1px solid var(--line); padding-top: 10px; }
-.studyEnglishEntries p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.studyEnglishEntries p { margin: 0; border-radius: 7px; padding: 9px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.studyEnglishPage .studyEnglishFields [lang="en"] { background: #e5f4ff; }
+.studyEnglishPage .studyEnglishFields [lang="ja"] { background: #fce8f1; }
 @media (max-width: 620px) {
   .studyEnglishFields { grid-template-columns: 1fr; }
 }
