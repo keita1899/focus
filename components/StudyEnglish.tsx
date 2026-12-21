@@ -27,7 +27,8 @@ export function StudyEnglishPage({ subjects, lectures, entries, onAdd }: {
   const selectedLecture = subjectLectures.find((lecture) => lecture.id === lectureId);
   const canSave = Boolean(selectedLecture && english.trim() && japanese.trim());
   const entriesByLecture = new Map<string, StudyEnglishEntry[]>();
-  for (const entry of entries) {
+  // Study state stores the newest entry first.
+  for (const entry of [...entries].reverse()) {
     const group = entriesByLecture.get(entry.lectureId);
     if (group) group.push(entry);
     else entriesByLecture.set(entry.lectureId, [entry]);
@@ -81,7 +82,10 @@ export function StudyEnglishPage({ subjects, lectures, entries, onAdd }: {
           <ul className="studyEnglishLectureEntries">
             {group.map((entry) => <li className="studyEnglishFields" key={entry.id}>
               <p lang="en">{entry.english}</p>
-              <p lang="ja">{entry.japanese}</p>
+              <details className="studyEnglishTranslation">
+                <summary>日本語訳</summary>
+                <p lang="ja">{entry.japanese}</p>
+              </details>
             </li>)}
           </ul>
         </li>;

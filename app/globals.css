@@ -7365,6 +7365,9 @@ body > .topbar + .travelListPage { padding-top: 4px; }
 .studyEnglishEntries p { margin: 0; border-radius: 7px; padding: 9px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .studyEnglishPage .studyEnglishFields [lang="en"] { background: #e5f4ff; }
 .studyEnglishPage .studyEnglishFields [lang="ja"] { background: #fce8f1; }
+.studyEnglishTranslation { align-self: start; min-width: 0; }
+.studyEnglishTranslation > summary { cursor: pointer; color: #8a315e; font-weight: 800; padding: 9px; }
+.studyEnglishTranslation[open] > summary { padding-bottom: 6px; }
 @media (max-width: 620px) {
   .studyEnglishFields { grid-template-columns: 1fr; }
 }
