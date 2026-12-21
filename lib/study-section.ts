@@ -1,4 +1,4 @@
-const studySections = ["daily", "units", "lectures", "review", "doubts", "problems", "drills", "reflection"] as const;
+const studySections = ["daily", "units", "lectures", "review", "doubts", "problems", "drills", "english", "reflection"] as const;
 
 export type StudySection = (typeof studySections)[number];
 

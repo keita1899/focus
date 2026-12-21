@@ -7353,3 +7353,15 @@ body > .topbar + .travelListPage { padding-top: 4px; }
   .topbar:not(.mobileNavOpen) .studyModeNav { display: none; }
   .topbar.mobileNavOpen .topbarLinks { grid-column: 1; grid-row: auto; }
 }
+
+.studyEnglishPage { display: grid; gap: 16px; width: min(100%, 820px); margin-inline: auto; }
+.studyEnglishPage .studyCard { border: 1px solid var(--line); background: white; }
+.studyEnglishFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.studyEnglishPage form > button { justify-self: end; padding-inline: 18px; }
+.studyEnglishPage form > button:disabled { opacity: .55; cursor: default; }
+.studyEnglishEntries { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.studyEnglishEntries small { color: var(--muted); }
+.studyEnglishEntries p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 620px) {
+  .studyEnglishFields { grid-template-columns: 1fr; }
+}

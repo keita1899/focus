@@ -11,6 +11,7 @@ import {
   normalizeOrderedListAt,
 } from "./MarkdownMemoClient";
 import { normalizeStudyDrills, StudyDrillMaster, StudyDrillsPage, type StudyDrill } from "./StudyDrills";
+import { StudyEnglishPage, type StudyEnglishEntry } from "./StudyEnglish";
 import { useStudyReviewOrder } from "./StudyReviewOrder";
 
 type Level = 0 | 1 | 2;
@@ -32,7 +33,7 @@ type ReviewSchedule = { day: number; morning: boolean };
 type ReflectionChallenge = { challenge: string; action: string };
 type StudyReflection = { key: string; type: "week" | "month"; learned: string; challenges: string; challengeActions: ReflectionChallenge[]; nextGoal: string };
 type DailyReport = { date: string; learned: string; learnedItems: ReportLearned[]; minutes: number; hours: number; reviewItems: ReportReview[]; doubtItems: ReportDoubt[]; mistakeItems: ReportMistake[]; memo: string };
-type State = { intervals: number[]; reviewSchedules: ReviewSchedule[]; reviewMorningTime: string; reviewRecalls: Record<string, string>; weekStartDay: number; weeklyLectureTarget: number | null; reflections: StudyReflection[]; studyRules: string[]; categories: string[]; subjects: string[]; materials: StudyMaterial[]; units: StudyUnit[]; lectures: StudyLecture[]; drills: StudyDrill[]; understandingLevels: UnderstandingLevel[]; mistakeReasons: string[]; journalTasks: StudyJournalTask[]; weeklyGoals: Record<string, string>; monthlyGoals: Record<string, string>; cards: Card[]; doubts: Doubt[]; reports: DailyReport[] };
+type State = { intervals: number[]; reviewSchedules: ReviewSchedule[]; reviewMorningTime: string; reviewRecalls: Record<string, string>; weekStartDay: number; weeklyLectureTarget: number | null; reflections: StudyReflection[]; studyRules: string[]; categories: string[]; subjects: string[]; materials: StudyMaterial[]; units: StudyUnit[]; lectures: StudyLecture[]; drills: StudyDrill[]; englishEntries: StudyEnglishEntry[]; understandingLevels: UnderstandingLevel[]; mistakeReasons: string[]; journalTasks: StudyJournalTask[]; weeklyGoals: Record<string, string>; monthlyGoals: Record<string, string>; cards: Card[]; doubts: Doubt[]; reports: DailyReport[] };
 type SortOrder = "newest" | "oldest";
 type LevelFilter = "all" | "0" | "1" | "2";
 type DailyTab = "report" | "review" | "doubts";
@@ -65,7 +66,7 @@ const isGeneralJournalTask = (task: StudyJournalTask) => {
 };
 const reviewDays = [0, 1, 3, 7, 14, 30];
 const defaultReviewSchedules = reviewDays.map((day) => ({ day, morning: true }));
-const defaults: State = { intervals: reviewDays, reviewSchedules: defaultReviewSchedules, reviewMorningTime: "07:00", reviewRecalls: {}, weekStartDay: 1, weeklyLectureTarget: null, reflections: [], studyRules: [], categories: defaultCategories, subjects: defaultSubjects, materials: [], units: [], lectures: [], drills: [], understandingLevels: defaultUnderstandingLevels, mistakeReasons: defaultMistakeReasons, journalTasks: defaultJournalTasks, weeklyGoals: {}, monthlyGoals: {}, cards: [], doubts: [], reports: [] };
+const defaults: State = { intervals: reviewDays, reviewSchedules: defaultReviewSchedules, reviewMorningTime: "07:00", reviewRecalls: {}, weekStartDay: 1, weeklyLectureTarget: null, reflections: [], studyRules: [], categories: defaultCategories, subjects: defaultSubjects, materials: [], units: [], lectures: [], drills: [], englishEntries: [], understandingLevels: defaultUnderstandingLevels, mistakeReasons: defaultMistakeReasons, journalTasks: defaultJournalTasks, weeklyGoals: {}, monthlyGoals: {}, cards: [], doubts: [], reports: [] };
 const levelLabels: Record<Level, string> = { 0: "要復習", 1: "理解中", 2: "定着" };
 const intervalLabel = (value: number) => value === 0 ? "当日" : value === 1 ? "1日後" : value === 3 ? "3日後" : value === 7 ? "7日後" : value === 14 ? "14日後" : "1ヶ月後";
 const date = (offset = 0) => { const value = new Date(); value.setDate(value.getDate() + offset); return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`; };
@@ -1047,6 +1048,11 @@ function normalize(value: unknown): State {
     materials: Array.isArray(source.materials) ? source.materials.filter((item): item is StudyMaterial => Boolean(item) && typeof item.id === "string" && typeof item.name === "string").map((item) => ({ ...item, subject: typeof item.subject === "string" ? item.subject : "" })) : [],
     units: Array.isArray(source.units) ? source.units.filter((item): item is StudyUnit => Boolean(item) && typeof item.id === "string" && typeof item.name === "string").map((item) => ({ ...item, subject: typeof item.subject === "string" ? item.subject : "", summary: typeof item.summary === "string" ? item.summary : "" })) : [],
     drills: normalizeStudyDrills(source.drills),
+    englishEntries: Array.isArray(source.englishEntries)
+      ? source.englishEntries.filter((entry) => entry && typeof entry.id === "string" && typeof entry.subject === "string"
+        && typeof entry.lectureId === "string" && typeof entry.lectureName === "string"
+        && typeof entry.english === "string" && typeof entry.japanese === "string")
+      : [],
     lectures: Array.isArray(source.lectures) ? source.lectures.filter((item): item is StudyLecture => Boolean(item) && typeof item.id === "string" && typeof item.name === "string").map((item, index) => ({ ...item, subject: typeof item.subject === "string" ? item.subject : "", order: Number.isFinite(item.order) ? item.order : index + 1, completedDates: Array.isArray(item.completedDates) ? item.completedDates.filter((value): value is string => typeof value === "string") : [], note: typeof item.note === "string" ? item.note : "" })) : [],
     understandingLevels: Array.isArray(source.understandingLevels) && source.understandingLevels.length ? source.understandingLevels.filter((item): item is UnderstandingLevel => Boolean(item) && typeof item.id === "string") : defaultUnderstandingLevels,
     mistakeReasons: Array.isArray(source.mistakeReasons) && source.mistakeReasons.length ? source.mistakeReasons.filter((item): item is string => typeof item === "string") : defaultMistakeReasons,
@@ -1425,7 +1431,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     if (reportTextareaRef.current) resizeTextarea(reportTextareaRef.current, 220);
   }, [section, dailyTab, reportViewMode, reportLearned, reportDate]);
   useEffect(() => {
-    if (section === "drills") return;
+    if (section === "drills" || section === "english") return;
     const hours = Math.max(0, Number(reportHours) || 0);
     const report: DailyReport = { date: reportDate, learned: reportLearnedItems.map((item) => [item.subject, item.text].filter(Boolean).join("：")).filter(Boolean).join("\n"), learnedItems: reportLearnedItems, minutes: Math.round(hours * 60), hours, reviewItems: reportReviewItems, doubtItems: reportDoubtItems, mistakeItems: reportMistakeItems, memo: reportMemo };
     setState((current) => {
@@ -2101,7 +2107,9 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
           <button type="button" onClick={() => setSaveRetry((current) => current + 1)}>再試行</button>
         </aside>}
         {monthlyReflectionPending && <aside className="studyAttentionBar" aria-label="未完了のお知らせ"><a href={`/study?page=reflection&type=month&date=${reportDate}`}>月の振り返りが残っています</a></aside>}
-        {section !== "daily" && section !== "reflection" && section !== "drills" && examCountdown}
+        {section !== "daily" && section !== "reflection" && section !== "drills" && section !== "english" && examCountdown}
+        {section === "english" && <StudyEnglishPage subjects={state.subjects} lectures={state.lectures} entries={state.englishEntries}
+          onAdd={(entry) => setState((current) => ({ ...current, englishEntries: [entry, ...current.englishEntries] }))} />}
         {section === "drills" && <StudyDrillsPage drills={state.drills} onChange={(id, changes) => {
           setState((current) => ({ ...current, drills: current.drills.map((item) => item.id === id ? { ...item, ...changes } : item) }));
         }} />}
