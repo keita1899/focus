@@ -13,6 +13,17 @@ export type StudyEnglishEntry = {
   japanese: string;
 };
 
+function EnglishTranslation({ text }: { text: string }) {
+  const [visible, setVisible] = useState(false);
+  const label = visible ? "日本語訳を隠す" : "日本語訳を表示";
+  return <div className="studyEnglishTranslation">
+    <button type="button" aria-expanded={visible} aria-label={label} title={label} onClick={() => setVisible((current) => !current)}>
+      <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M5 3h7l3 3v11H5zM12 3v4h3M8 10h4M8 13h4" /></svg>
+    </button>
+    {visible && <p lang="ja">{text}</p>}
+  </div>;
+}
+
 export function StudyEnglishPage({ subjects, lectures, entries, onAdd }: {
   subjects: string[];
   lectures: LectureOption[];
@@ -83,10 +94,7 @@ export function StudyEnglishPage({ subjects, lectures, entries, onAdd }: {
             <ul className="studyEnglishLectureEntries">
               {group.map((entry) => <li className="studyEnglishFields" key={entry.id}>
                 <p lang="en">{entry.english}</p>
-                <details className="studyEnglishTranslation">
-                  <summary>日本語訳</summary>
-                  <p lang="ja">{entry.japanese}</p>
-                </details>
+                <EnglishTranslation text={entry.japanese} />
               </li>)}
             </ul>
           </details>

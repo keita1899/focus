@@ -7367,9 +7367,11 @@ body > .topbar + .travelListPage { padding-top: 4px; }
 .studyEnglishEntries p { margin: 0; border-radius: 7px; padding: 9px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .studyEnglishPage .studyEnglishFields [lang="en"] { background: #e5f4ff; }
 .studyEnglishPage .studyEnglishFields [lang="ja"] { background: #fce8f1; }
-.studyEnglishTranslation { align-self: start; min-width: 0; }
-.studyEnglishTranslation > summary { cursor: pointer; color: #8a315e; font-weight: 800; padding: 9px; }
-.studyEnglishTranslation[open] > summary { padding-bottom: 6px; }
+.studyEnglishTranslation { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.studyEnglishTranslation > button { display: grid; flex: 0 0 36px; place-items: center; height: 36px; padding: 0; border: 1px solid #e6aac9; border-radius: 7px; background: #fce8f1; color: #8a315e; }
+.studyEnglishTranslation > button[aria-expanded="true"] { border-color: currentColor; }
+.studyEnglishTranslation svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.studyEnglishTranslation > p { flex: 1; min-width: 0; }
 @media (max-width: 620px) {
   .studyEnglishFields { grid-template-columns: 1fr; }
 }
