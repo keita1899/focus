@@ -2109,7 +2109,12 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
         {monthlyReflectionPending && <aside className="studyAttentionBar" aria-label="未完了のお知らせ"><a href={`/study?page=reflection&type=month&date=${reportDate}`}>月の振り返りが残っています</a></aside>}
         {section !== "daily" && section !== "reflection" && section !== "drills" && section !== "english" && examCountdown}
         {section === "english" && <StudyEnglishPage subjects={state.subjects} lectures={state.lectures} entries={state.englishEntries}
-          onAdd={(entry) => setState((current) => ({ ...current, englishEntries: [entry, ...current.englishEntries] }))} />}
+          onSave={(entry) => setState((current) => ({
+            ...current,
+            englishEntries: current.englishEntries.some((item) => item.id === entry.id)
+              ? current.englishEntries.map((item) => item.id === entry.id ? entry : item)
+              : [entry, ...current.englishEntries],
+          }))} />}
         {section === "drills" && <StudyDrillsPage drills={state.drills} onChange={(id, changes) => {
           setState((current) => ({ ...current, drills: current.drills.map((item) => item.id === id ? { ...item, ...changes } : item) }));
         }} />}
