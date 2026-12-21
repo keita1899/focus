@@ -26,6 +26,12 @@ export function StudyEnglishPage({ subjects, lectures, entries, onAdd }: {
   const subjectLectures = lectures.filter((lecture) => lecture.subject === subject).sort((left, right) => left.order - right.order);
   const selectedLecture = subjectLectures.find((lecture) => lecture.id === lectureId);
   const canSave = Boolean(selectedLecture && english.trim() && japanese.trim());
+  const entriesByLecture = new Map<string, StudyEnglishEntry[]>();
+  for (const entry of entries) {
+    const group = entriesByLecture.get(entry.lectureId);
+    if (group) group.push(entry);
+    else entriesByLecture.set(entry.lectureId, [entry]);
+  }
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -43,7 +49,11 @@ export function StudyEnglishPage({ subjects, lectures, entries, onAdd }: {
   };
 
   return <section className="studyEnglishPage">
-    <form className="studyCard studyAddForm" onSubmit={submit}>
+    <form className="studyCard studyAddForm" onSubmit={submit} onKeyDown={(event) => {
+      if (event.key !== "Enter" || !event.metaKey || event.repeat || event.nativeEvent.isComposing) return;
+      event.preventDefault();
+      if (canSave) event.currentTarget.requestSubmit();
+    }}>
       <h2>英語対策</h2>
       <div className="studyEnglishFields">
         <label>科目
@@ -61,17 +71,19 @@ export function StudyEnglishPage({ subjects, lectures, entries, onAdd }: {
         <label>英語・英文<textarea lang="en" required value={english} onChange={(event) => setEnglish(event.currentTarget.value)} /></label>
         <label>日本語訳<textarea required value={japanese} onChange={(event) => setJapanese(event.currentTarget.value)} /></label>
       </div>
-      <button type="submit" disabled={!canSave}>保存</button>
+      <button type="submit" aria-keyshortcuts="Meta+Enter" disabled={!canSave}>保存</button>
     </form>
     {entries.length > 0 && <ul className="studyEnglishEntries" aria-label="保存済みの英語と日本語訳">
-      {entries.map((entry) => {
-        const lecture = lectures.find((item) => item.id === entry.lectureId);
-        return <li className="studyCard" key={entry.id}>
-          <small>{lecture?.subject ?? entry.subject} / {lecture?.name ?? entry.lectureName}</small>
-          <div className="studyEnglishFields">
-            <p lang="en">{entry.english}</p>
-            <p>{entry.japanese}</p>
-          </div>
+      {Array.from(entriesByLecture, ([id, group]) => {
+        const lecture = lectures.find((item) => item.id === id);
+        return <li className="studyCard" key={id}>
+          <h3>{lecture?.subject ?? group[0].subject} / {lecture?.name ?? group[0].lectureName}</h3>
+          <ul className="studyEnglishLectureEntries">
+            {group.map((entry) => <li className="studyEnglishFields" key={entry.id}>
+              <p lang="en">{entry.english}</p>
+              <p>{entry.japanese}</p>
+            </li>)}
+          </ul>
         </li>;
       })}
     </ul>}
