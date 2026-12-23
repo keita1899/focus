@@ -40,7 +40,7 @@ type DailyTab = "report" | "review" | "doubts";
 type ReportViewMode = "editor" | "preview" | "split";
 type ReportEntryTab = "learning" | "review" | "doubts" | "mistakes";
 const journalEntryTabs: { type: ReportEntryTab; label: string }[] = [
-  { type: "learning", label: "内容" },
+  { type: "learning", label: "要約" },
   { type: "review", label: "復習" },
   { type: "doubts", label: "疑問点" },
   { type: "mistakes", label: "問題" },
