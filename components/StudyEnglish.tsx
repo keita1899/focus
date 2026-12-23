@@ -133,7 +133,7 @@ export function StudyEnglishPage({ subjects, lectures, entries, onSave }: {
     <div className="studyUnitsContent">
       <header className="studyEnglishHeader">
         <h2>英語対策</h2>
-        <button className="studyCreateLecture" type="button" onClick={() => setEditor("new")}>＋ 追加</button>
+        <button className="studyCreateLecture" type="button" aria-keyshortcuts="T" onClick={() => setEditor("new")}>＋ 追加</button>
       </header>
       {editor && <EnglishEntryModal subjects={subjects} lectures={lectures} entry={editor === "new" ? undefined : editor}
         initialSubject={selectedSubject} lastLecture={lectures.find((lecture) => lecture.id === lastLectureId && lecture.subject === selectedSubject)} onClose={() => setEditor(null)}

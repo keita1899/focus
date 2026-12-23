@@ -279,6 +279,9 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalCards, .studyJournalCardForm { display: grid; gap: 10px; }
 .studyJournalCardList { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .studyJournalCard { border: 1px solid var(--line); border-radius: 10px; background: #f8faff; padding: 12px 14px; }
+.studyJournalCardList[data-review-order-list="true"] { gap: 0; }
+.studyJournalCardList[data-review-order-list="true"] > .studyJournalCard { border: 0; border-radius: 0; }
+.studyJournalCardList[data-review-order-list="true"] > .studyJournalCard + .studyJournalCard { border-top: 1px solid var(--line); }
 .studyJournalCard:has(> .studyReviewDragHandle), .studyJournalEntries article:has(> .studyReviewDragHandle) { position: relative; padding-inline-start: 44px; }
 .studyReviewDragHandle, .studyJournalEntries article > .studyReviewDragHandle {
   position: absolute; inset: 8px auto auto 7px; display: grid; place-items: center; width: 30px; height: 36px;
@@ -748,6 +751,9 @@ article.reviewMissingContent::after { content: "内容未入力"; border: 1px so
 .studyStandalonePage > header span { color: var(--muted); font-weight: 900; }
 .studyStandalonePage > header button { min-height: 36px; border: 0; border-radius: 8px; background: #3159a7; color: white; padding: 0 14px; font-weight: 900; }
 .studyStandaloneList { display: grid; border-radius: 12px; background: white; padding-inline: 18px; }
+.study-section-review .studyStandaloneList { padding-inline: 0; overflow: hidden; }
+.study-section-review .studyStandaloneList > .studyStandaloneRow { padding-left: 18px; border-radius: 0; }
+.study-section-review .studyStandaloneList > .studyStandaloneRow > time { right: 18px; }
 .studyStandaloneList > button { display: grid; gap: 5px; border: 0; border-bottom: 1px solid #d8e1fa; background: transparent; color: var(--ink); padding: 15px 2px; text-align: left; }
 .studyStandaloneList > button:last-child { border-bottom: 0; }
 .studyStandaloneList small { color: var(--muted); }
@@ -770,6 +776,8 @@ article.reviewMissingContent::after { content: "内容未入力"; border: 1px so
 .studyDrillMasterRow { border-bottom: 1px solid var(--line); padding-block: 4px; }
 .studyDrillMasterForm, .studyDrillScoreFields { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
 .studyDrillMasterForm label, .studyDrillEditor label, .studyDrillProgress > label { display: grid; gap: 5px; min-width: 0; color: var(--muted); font-weight: 800; }
+.studyDrillReflection { display: grid; gap: 5px; color: var(--muted); font-weight: 800; }
+.studyDrillReflection textarea { width: 100%; min-height: 80px; padding: 8px; border: 1px solid var(--line); border-radius: 7px; color: var(--ink); }
 .studyDrillMasterForm input, .studyDrillMasterForm select, .studyDrillEditor input, .studyDrillEditor textarea, .studyDrillProgress input[type="date"] {
   min-width: 0; min-height: 36px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); padding: 7px 9px;
 }
@@ -967,6 +975,8 @@ article.reviewMissingContent::after { content: "内容未入力"; border: 1px so
 .studyUnitsPage { display: grid; grid-template-columns: minmax(190px, 240px) minmax(0, 1fr); align-items: start; gap: 22px; }
 .studyUnitsSidebar { border-radius: 12px; background: white; padding: 18px 12px; }
 .studyUnitsSidebar h2 { margin: 0 8px 12px; font-size: 1.25rem; }
+.studyLectureSidebarHeading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.studyLectureSidebarHeading small { color: var(--muted); font-size: .8rem; }
 .studyUnitsSidebar nav { display: grid; gap: 5px; }
 .studyUnitSubject > button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 38px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); padding: 0 10px; font-weight: 900; text-align: left; }
 .studyUnitSubject > button:hover { background: #f2f5fc; }

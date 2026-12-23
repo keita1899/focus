@@ -22,6 +22,7 @@ export type StudyDrill = {
   round: number;
   subject: string;
   result?: DrillResult;
+  reflection?: string;
   heldOn?: string;
   completedReviews?: (typeof reviewRounds)[number][];
 };
@@ -115,7 +116,7 @@ export function StudyDrillMaster({ drills, subjects, onAdd, onSave, onRemove }: 
           <div className="studyDrillActions">
             <button type="button" aria-label={`第${item.round}回 ${item.subject}を編集`} onClick={() => { setEditingId(item.id); setError(""); }}>編集</button>
             <button type="button" aria-label={`第${item.round}回 ${item.subject}を削除`} onClick={() => {
-              const hasRecord = item.result || item.heldOn || item.completedReviews?.length;
+              const hasRecord = item.result || item.heldOn || item.completedReviews?.length || item.reflection?.trim();
               if (!window.confirm(hasRecord ? "答練と保存した記録を削除しますか？" : "この答練を削除しますか？")) return;
               onRemove(item.id);
               if (editingId === item.id) setEditingId("");
@@ -212,7 +213,7 @@ function DrillResultEditor({ result, onSave, onCancel }: {
 
 export function StudyDrillsPage({ drills, onChange }: {
   drills: StudyDrill[];
-  onChange: (id: string, changes: Pick<StudyDrill, "result" | "heldOn" | "completedReviews">) => void;
+  onChange: (id: string, changes: Pick<StudyDrill, "result" | "heldOn" | "completedReviews" | "reflection">) => void;
 }) {
   const [kind, setKind] = useState<DrillKind>(() => kindOptions.find((option) => drills.some((item) => item.kind === option)) ?? "check");
   const [selectedId, setSelectedId] = useState("");
@@ -259,6 +260,10 @@ export function StudyDrillsPage({ drills, onChange }: {
                 </label>)}
               </fieldset>
             </div>
+            <label className="studyDrillReflection">振り返り
+              <textarea rows={3} value={typeof selected.reflection === "string" ? selected.reflection : ""}
+                onChange={(event) => onChange(selected.id, { reflection: event.currentTarget.value })} />
+            </label>
             {editing ? <DrillResultEditor key={selected.id} result={selected.result} onCancel={() => setEditing(false)} onSave={(result) => {
               onChange(selected.id, { result });
               setEditing(false);
