@@ -362,8 +362,9 @@ function JournalCardDelete({ label, onDelete }: { label: string; onDelete: () =>
   return <button className="studyJournalCardDelete" type="button" aria-label={`${label}を削除`} onClick={onDelete}>×</button>;
 }
 
-function JournalCardFormActions({ canSave, onCancel }: { canSave: boolean; onCancel: () => void }) {
+function JournalCardFormActions({ canSave, onCancel, children }: { canSave: boolean; onCancel: () => void; children?: ReactNode }) {
   return <div className="studyJournalCardFormActions">
+    {children}
     <button type="button" onClick={onCancel}>キャンセル</button>
     <button type="submit" disabled={!canSave}>保存</button>
   </div>;
@@ -424,12 +425,18 @@ function JournalReviewForm({ initial, levels, units, onSave, onCancel }: {
     <div className="studyJournalReviewRow">
       <textarea className="studyJournalCardQuestion" autoFocus aria-label="問い" placeholder="問い" rows={2} value={draft.cue || ""} onChange={(event) => setDraft({ ...draft, cue: event.currentTarget.value })} />
       <textarea className="studyJournalCardContent" aria-label="内容" placeholder="内容（任意）" rows={2} value={draft.text} onChange={(event) => setDraft({ ...draft, text: event.currentTarget.value })} />
-      <select aria-label="理解度" value={draft.understandingLevelId || ""} disabled={entryLevels.length === 0} onChange={(event) => setDraft({ ...draft, understandingLevelId: event.currentTarget.value })}>
-        {entryLevels.length === 0 && <option value="">理解度を選択</option>}
-        {entryLevels.map((level) => <option key={level.id} value={level.id}>{level.name}</option>)}
-      </select>
     </div>
-    <JournalCardFormActions canSave={canSave} onCancel={onCancel} />
+    <JournalCardFormActions canSave={canSave} onCancel={onCancel}>
+      {entryLevels.length > 0 && <div className="studyJournalUnderstandingChoices" role="group" aria-label="理解度">
+        {entryLevels.map((level) => <button
+          key={level.id}
+          type="button"
+          className={`studyUnderstandingLabel level-${level.id}`}
+          aria-pressed={draft.understandingLevelId === level.id}
+          onClick={() => setDraft((current) => ({ ...current, understandingLevelId: level.id }))}
+        >{level.name}</button>)}
+      </div>}
+    </JournalCardFormActions>
   </form>;
 }
 
