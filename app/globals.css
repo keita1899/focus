@@ -7354,7 +7354,8 @@ body > .topbar + .travelListPage { padding-top: 4px; }
   .topbar.mobileNavOpen .topbarLinks { grid-column: 1; grid-row: auto; }
 }
 
-.studyEnglishPage { display: grid; gap: 16px; width: min(100%, 820px); margin-inline: auto; }
+.studyEnglishPage { gap: 16px; width: min(100%, 1080px); margin-inline: auto; }
+.studyEnglishPage .studyUnitSubject > button[aria-pressed="true"] { background: #e9efff; color: #3159a7; }
 .studyEnglishPage .studyCard { border: 1px solid var(--line); background: white; }
 .studyEnglishFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .studyEnglishHeader { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

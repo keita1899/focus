@@ -24,17 +24,18 @@ function EnglishTranslation({ text }: { text: string }) {
   </div>;
 }
 
-function EnglishEntryModal({ subjects, lectures, entry, lastLecture, onSave, onClose }: {
+function EnglishEntryModal({ subjects, lectures, entry, lastLecture, initialSubject, onSave, onClose }: {
   subjects: string[];
   lectures: LectureOption[];
   entry?: StudyEnglishEntry;
   lastLecture?: LectureOption;
+  initialSubject: string;
   onSave: (entry: StudyEnglishEntry) => void;
   onClose: () => void;
 }) {
   const storedLecture = entry && { id: entry.lectureId, name: entry.lectureName, subject: entry.subject, order: 0 };
   const initialLecture = entry ? lectures.find((lecture) => lecture.id === entry.lectureId) ?? storedLecture : lastLecture;
-  const [subject, setSubject] = useState(initialLecture?.subject ?? "");
+  const [subject, setSubject] = useState(initialLecture?.subject ?? initialSubject);
   const [lectureId, setLectureId] = useState(initialLecture?.id ?? "");
   const [english, setEnglish] = useState(entry?.english ?? "");
   const [japanese, setJapanese] = useState(entry?.japanese ?? "");
@@ -47,7 +48,7 @@ function EnglishEntryModal({ subjects, lectures, entry, lastLecture, onSave, onC
 
   const availableLectures = storedLecture && !lectures.some((lecture) => lecture.id === storedLecture.id)
     ? [...lectures, storedLecture] : lectures;
-  const availableSubjects = Array.from(new Set([...subjects, initialLecture?.subject ?? ""])).filter(Boolean);
+  const availableSubjects = Array.from(new Set([...subjects, initialLecture?.subject ?? initialSubject])).filter(Boolean);
   const subjectLectures = availableLectures.filter((lecture) => lecture.subject === subject).sort((left, right) => left.order - right.order);
   const selectedLecture = subjectLectures.find((lecture) => lecture.id === lectureId);
   const canSave = Boolean(selectedLecture && english.trim() && japanese.trim());
@@ -104,44 +105,62 @@ export function StudyEnglishPage({ subjects, lectures, entries, onSave }: {
 }) {
   const [editor, setEditor] = useState<StudyEnglishEntry | "new" | null>(null);
   const [lastLectureId, setLastLectureId] = useState("");
+  const [subjectFilter, setSubjectFilter] = useState("");
+  const lecturesById = new Map(lectures.map((lecture) => [lecture.id, lecture]));
+  const entrySubject = (entry: StudyEnglishEntry) => lecturesById.get(entry.lectureId)?.subject ?? entry.subject;
+  const subjectOptions = Array.from(new Set([...subjects, ...lectures.map((lecture) => lecture.subject), ...entries.map(entrySubject)])).filter(Boolean);
+  const selectedSubject = subjectOptions.includes(subjectFilter)
+    ? subjectFilter
+    : entries[0] ? entrySubject(entries[0]) || subjectOptions[0] || "" : subjectOptions[0] || "";
   const entriesByLecture = new Map<string, StudyEnglishEntry[]>();
   // Study state stores the newest entry first.
   for (const entry of [...entries].reverse()) {
+    if (entrySubject(entry) !== selectedSubject) continue;
     const group = entriesByLecture.get(entry.lectureId);
     if (group) group.push(entry);
     else entriesByLecture.set(entry.lectureId, [entry]);
   }
 
-  return <section className="studyEnglishPage">
-    <header className="studyEnglishHeader">
-      <h2>英語対策</h2>
-      <button className="studyCreateLecture" type="button" onClick={() => setEditor("new")}>＋ 追加</button>
-    </header>
-    {editor && <EnglishEntryModal subjects={subjects} lectures={lectures} entry={editor === "new" ? undefined : editor}
-      lastLecture={lectures.find((lecture) => lecture.id === lastLectureId)} onClose={() => setEditor(null)}
-      onSave={(entry) => { onSave(entry); setLastLectureId(entry.lectureId); setEditor(null); }} />}
+  return <section className="studyUnitsPage studyEnglishPage">
+    <aside className="studyUnitsSidebar">
+      <h2>科目</h2>
+      <nav aria-label="英語対策の科目">
+        {subjectOptions.map((name) => <div className="studyUnitSubject" key={name}>
+          <button type="button" aria-pressed={selectedSubject === name} onClick={() => setSubjectFilter(name)}>{name}</button>
+        </div>)}
+      </nav>
+    </aside>
+    <div className="studyUnitsContent">
+      <header className="studyEnglishHeader">
+        <h2>英語対策</h2>
+        <button className="studyCreateLecture" type="button" onClick={() => setEditor("new")}>＋ 追加</button>
+      </header>
+      {editor && <EnglishEntryModal subjects={subjects} lectures={lectures} entry={editor === "new" ? undefined : editor}
+        initialSubject={selectedSubject} lastLecture={lectures.find((lecture) => lecture.id === lastLectureId && lecture.subject === selectedSubject)} onClose={() => setEditor(null)}
+        onSave={(entry) => { onSave(entry); setLastLectureId(entry.lectureId); setSubjectFilter(entry.subject); setEditor(null); }} />}
 
-    {entries.length > 0 && <ul className="studyEnglishEntries" aria-label="保存済みの英語と日本語訳">
-      {Array.from(entriesByLecture, ([id, group]) => {
-        const lecture = lectures.find((item) => item.id === id);
-        return <li className="studyCard" key={id}>
-          <details className="studyEnglishLecture" open>
-            <summary>{lecture?.subject ?? group[0].subject} / {lecture?.name ?? group[0].lectureName}</summary>
-            <ul className="studyEnglishLectureEntries">
-              {group.map((entry) => <li className="studyEnglishFields studyEnglishEditableEntry" key={entry.id} tabIndex={0} aria-label="ダブルクリックまたは Enter で編集"
-                onDoubleClick={(event) => { if (!(event.target instanceof Element) || !event.target.closest("button")) setEditor(entry); }}
-                onKeyDown={(event) => {
-                  if (event.target !== event.currentTarget || event.key !== "Enter") return;
-                  event.preventDefault();
-                  setEditor(entry);
-                }}>
-                <p lang="en">{entry.english}</p>
-                <EnglishTranslation text={entry.japanese} />
-              </li>)}
-            </ul>
-          </details>
-        </li>;
-      })}
-    </ul>}
+      {entriesByLecture.size > 0 ? <ul className="studyEnglishEntries" aria-label="保存済みの英語と日本語訳">
+        {Array.from(entriesByLecture, ([id, group]) => {
+          const lecture = lecturesById.get(id);
+          return <li className="studyCard" key={id}>
+            <details className="studyEnglishLecture" open>
+              <summary>{lecture?.subject ?? group[0].subject} / {lecture?.name ?? group[0].lectureName}</summary>
+              <ul className="studyEnglishLectureEntries">
+                {group.map((entry) => <li className="studyEnglishFields studyEnglishEditableEntry" key={entry.id} tabIndex={0} aria-label="ダブルクリックまたは Enter で編集"
+                  onDoubleClick={(event) => { if (!(event.target instanceof Element) || !event.target.closest("button")) setEditor(entry); }}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget || event.key !== "Enter") return;
+                    event.preventDefault();
+                    setEditor(entry);
+                  }}>
+                  <p lang="en">{entry.english}</p>
+                  <EnglishTranslation text={entry.japanese} />
+                </li>)}
+              </ul>
+            </details>
+          </li>;
+        })}
+      </ul> : <p className="emptyText">保存済みの英語データはありません。</p>}
+    </div>
   </section>;
 }
