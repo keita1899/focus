@@ -915,6 +915,11 @@ article.reviewMissingContent::after { content: "内容未入力"; border: 1px so
 .studyScheduledReviewWizard > header h2 { margin-top: 4px; }
 .studyScheduledReviewWizard > header button { border: 0; background: transparent; color: var(--muted); font-size: 1.3rem; }
 .studyScheduledReviewCurrent { display: grid; align-content: start; gap: 14px; }
+.studyScheduledReviewGroupItem { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.studyScheduledReviewGroupItem h4 { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.studyScheduledReviewAnswer { padding: 8px 12px; border-radius: 8px; background: #f3f6fc; }
+.studyScheduledReviewAnswer > summary { cursor: pointer; color: var(--accent-strong); font-weight: 800; }
+.studyScheduledReviewAnswer > p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .studyScheduledReviewLectures { display: grid; align-content: start; gap: 14px; }
 .studyScheduledReviewLectures article { display: grid; gap: 10px; border: 1px solid #dbe3ef; border-radius: 12px; background: #fbfcff; padding: 16px; }
 .studyScheduledReviewLectures article > small { color: #3159a7; font-weight: 900; }

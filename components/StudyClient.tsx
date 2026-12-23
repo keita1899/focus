@@ -741,6 +741,18 @@ function ScheduledReviewPicker({ dates, onSelect, onClose }: {
   </div>;
 }
 
+function groupScheduledReviews(entries: ScheduledReviewEntry[]) {
+  const groups = new Map<string, { entry: ScheduledReviewEntry; index: number }[]>();
+  entries.forEach((entry, index) => {
+    const { lectureId, unitId, subject } = entry.item;
+    const key = JSON.stringify(lectureId ? ["lecture", lectureId] : unitId ? ["unit", unitId] : ["subject", subject]);
+    const group = groups.get(key) ?? [];
+    group.push({ entry, index });
+    groups.set(key, group);
+  });
+  return Array.from(groups.values());
+}
+
 function ScheduledReviewWizard({ sessionDate, lectures, entries: initialEntries, levels, getUnitName, getLectureName, getUnitNotes, onComplete, onUncomplete, onUnderstandingChange, onClose }: {
   sessionDate: string;
   lectures: ReportLearned[];
@@ -755,25 +767,25 @@ function ScheduledReviewWizard({ sessionDate, lectures, entries: initialEntries,
   onClose: () => void;
 }) {
   const [entries, setEntries] = useState(initialEntries);
-  const [step, setStep] = useState(() => initialEntries.length > 0 && initialEntries.every((entry) => entry.item.unitReview) ? 0 : -1);
-  const [showContent, setShowContent] = useState(false);
+  const [firstStep] = useState(() => initialEntries.length > 0 && initialEntries.every((entry) => entry.item.unitReview) ? 0 : -1);
+  const [step, setStep] = useState(firstStep);
+  const groups = groupScheduledReviews(entries);
   const showingLectures = step === -1;
-  const current = entries[step];
-  const finished = step >= entries.length;
-  const unitNotes = showContent && current?.item.unitReview && current.item.unitId ? getUnitNotes(current.item.unitId) : [];
+  const currentGroup = groups[step];
+  const groupItem = currentGroup?.[0].entry.item;
+  const groupTitle = groupItem && [
+    groupItem.subject,
+    groupItem.lectureId ? getLectureName(groupItem.lectureId) || "講義" : getUnitName(groupItem.unitId) || "単元未設定",
+  ].filter(Boolean).join(" / ");
+  const finished = step >= groups.length;
   const timingKeys = (entry: ScheduledReviewEntry) => entry.schedules.map(({ day }) => morningReviewKey(sessionDate, day));
-  const completed = current && timingKeys(current).every((key) => current.item.completedTimingKeys?.includes(key));
-  const understandingLevelId = levels.find((level) => level.id === current?.item.understandingLevelId)?.id || "";
 
   const next = () => {
-    if (current) onComplete(current, timingKeys(current));
-    setShowContent(false);
+    currentGroup?.forEach(({ entry }) => onComplete(entry, timingKeys(entry)));
     setStep(step + 1);
   };
   const previous = () => {
-    const entry = entries[step - 1];
-    if (entry) onUncomplete(entry, timingKeys(entry));
-    setShowContent(false);
+    groups[step - 1]?.forEach(({ entry }) => onUncomplete(entry, timingKeys(entry)));
     setStep(step - 1);
   };
 
@@ -788,39 +800,46 @@ function ScheduledReviewWizard({ sessionDate, lectures, entries: initialEntries,
           <small>{[lecture.subject, getLectureName(lecture.lectureId), getUnitName(lecture.unitId)].filter(Boolean).join(" / ")}</small>
           <div className="studyLectureMarkdownBody"><MarkdownPreview markdown={lecture.text} /></div>
         </article>) : <p className="emptyText">対象日の講義はありません。</p>}
-      </div> : current ? <article className="studyScheduledReviewCurrent">
-        <small>{[current.item.subject, getUnitName(current.item.unitId)].filter(Boolean).join(" / ")}</small>
-        <dl className="studyScheduledReviewTiming">
-          <div><dt>復習タイミング</dt><dd>{current.schedules.map(({ day }) => intervalLabel(day)).join("・")}</dd></div>
-          <div><dt>記録日</dt><dd><time dateTime={current.reportDate}>{displayDate(current.reportDate)}</time></dd></div>
-        </dl>
-        <h3>{current.item.cue || "復習内容を思い出す"}</h3>
-        <button className="studyScheduledReviewReveal" type="button" onClick={() => setShowContent((value) => !value)}>{showContent ? "答えを隠す ↑" : "答えを見る ↓"}</button>
-        {showContent && <>
-          {current.item.text && <p>{current.item.text}</p>}
-          {unitNotes.length > 0 && <details className="studyScheduledReviewUnitNotes">
-            <summary>単元メモ</summary>
-            {unitNotes.map((note, index) => <article key={`${note.date}-${index}`} className="studyLectureMarkdownBody">
-              <time dateTime={note.date}>{displayDate(note.date)}</time><MarkdownPreview markdown={note.text} />
-            </article>)}
-          </details>}
-          {!current.item.text && !unitNotes.length && <p>内容は登録されていません。</p>}
-        </>}
-        <label className="studyScheduledReviewLevel">理解度
-          <select value={understandingLevelId} onChange={(event) => {
-            const nextLevelId = event.currentTarget.value;
-            onUnderstandingChange(current, nextLevelId);
-            setEntries((items) => items.map((entry, index) => index === step ? { ...entry, item: { ...entry.item, understandingLevelId: nextLevelId } } : entry));
-          }}>
-            <option value="">未設定</option>
-            {levels.map((level) => <option key={level.id} value={level.id}>{level.name}</option>)}
-          </select>
-        </label>
-        {completed && <strong className="studyScheduledReviewCompleted">完了済み</strong>}
-      </article> : <div className="studyScheduledReviewFinished"><strong>今回の復習が完了しました</strong></div>}
+      </div> : currentGroup ? <section className="studyScheduledReviewCurrent" key={step}>
+        <h3>{groupTitle}</h3>
+        {currentGroup.map(({ entry, index }) => {
+          const { item } = entry;
+          const unitNotes = item.unitReview && item.unitId ? getUnitNotes(item.unitId) : [];
+          const understandingLevelId = levels.find((level) => level.id === item.understandingLevelId)?.id || "";
+          return <article className="studyScheduledReviewGroupItem" key={index}>
+            {item.lectureId && item.unitId && <small>{getUnitName(item.unitId)}</small>}
+            <dl className="studyScheduledReviewTiming">
+              <div><dt>復習タイミング</dt><dd>{entry.schedules.map(({ day }) => intervalLabel(day)).join("・")}</dd></div>
+              <div><dt>記録日</dt><dd><time dateTime={entry.reportDate}>{displayDate(entry.reportDate)}</time></dd></div>
+            </dl>
+            <h4>{item.cue || "復習内容を思い出す"}</h4>
+            <details className="studyScheduledReviewAnswer">
+              <summary>答え</summary>
+              {item.text && <p>{item.text}</p>}
+              {unitNotes.length > 0 && <details className="studyScheduledReviewUnitNotes">
+                <summary>単元メモ</summary>
+                {unitNotes.map((note, noteIndex) => <article key={`${note.date}-${noteIndex}`} className="studyLectureMarkdownBody">
+                  <time dateTime={note.date}>{displayDate(note.date)}</time><MarkdownPreview markdown={note.text} />
+                </article>)}
+              </details>}
+              {!item.text && !unitNotes.length && <p>内容は登録されていません。</p>}
+            </details>
+            <label className="studyScheduledReviewLevel">理解度
+              <select value={understandingLevelId} onChange={(event) => {
+                const nextLevelId = event.currentTarget.value;
+                onUnderstandingChange(entry, nextLevelId);
+                setEntries((items) => items.map((value, itemIndex) => itemIndex === index ? { ...value, item: { ...value.item, understandingLevelId: nextLevelId } } : value));
+              }}>
+                <option value="">未設定</option>
+                {levels.map((level) => <option key={level.id} value={level.id}>{level.name}</option>)}
+              </select>
+            </label>
+          </article>;
+        })}
+      </section> : <div className="studyScheduledReviewFinished"><strong>今回の復習が完了しました</strong></div>}
       <footer>
-        <button type="button" disabled={showingLectures} onClick={previous}>‹ 前へ</button>
-        <span>{showingLectures ? `講義 ・ ${lectures.length}件` : finished ? "復習1回分を完了" : `${step + 1} / ${entries.length}`}</span>
+        <button type="button" disabled={step === firstStep} onClick={previous}>‹ 前へ</button>
+        <span>{showingLectures ? `講義 ・ ${lectures.length}件` : finished ? "復習1回分を完了" : `${step + 1} / ${groups.length}`}</span>
         {finished ? <button type="button" onClick={onClose}>閉じる</button> : <button type="button" onClick={next}>次へ ›</button>}
       </footer>
     </section>
