@@ -299,11 +299,11 @@ function JournalUnitNote({ item, unitName, onSave, onDelete }: {
   onSave: (value: string) => void;
   onDelete: () => void;
 }) {
-  const [draft, setDraft] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const [previewHeight, setPreviewHeight] = useState(0);
   const startEditing = (preview: HTMLDivElement) => {
     setPreviewHeight(Math.ceil(preview.getBoundingClientRect().height));
-    setDraft(item.text);
+    setEditing(true);
   };
   return <article>
     <div className="studyJournalUnitActions">
@@ -311,7 +311,7 @@ function JournalUnitNote({ item, unitName, onSave, onDelete }: {
       <button className="studyJournalUnitDelete" type="button" aria-label="単元を削除" onClick={onDelete}>×</button>
     </div>
     <strong className="studyJournalUnitTitle">{unitName || item.title || "単元"}</strong>
-    {draft === null ? <div className="studyJournalUnitText studyLectureMarkdownBody" role="button" tabIndex={0} aria-label="単元の内容を編集"
+    {!editing ? <div className="studyJournalUnitText studyLectureMarkdownBody" role="button" tabIndex={0} aria-label="単元の内容を編集"
       onDoubleClick={(event) => startEditing(event.currentTarget)}
       onKeyDown={(event) => {
         if (event.key !== "Enter" && event.key !== " ") return;
@@ -321,11 +321,10 @@ function JournalUnitNote({ item, unitName, onSave, onDelete }: {
       {item.text ? <MarkdownPreview markdown={item.text} /> : <span>ダブルクリックして内容を入力</span>}
     </div> : <form className="studyJournalUnitForm" onSubmit={(event) => {
       event.preventDefault();
-      onSave(draft.trim());
-      setDraft(null);
+      setEditing(false);
     }}>
-      <textarea autoFocus aria-label="単元の内容" value={draft} rows={1} style={{ minHeight: Math.max(70, previewHeight) }}
-        onChange={(event) => setDraft(event.currentTarget.value)}
+      <textarea autoFocus aria-label="単元の内容" value={item.text} rows={1} style={{ minHeight: Math.max(70, previewHeight) }}
+        onChange={(event) => onSave(event.currentTarget.value)}
         ref={(field) => {
           if (!field) return;
           field.style.height = "auto";
@@ -333,8 +332,7 @@ function JournalUnitNote({ item, unitName, onSave, onDelete }: {
           field.style.height = `${field.scrollHeight + borderHeight}px`;
         }} />
       <div>
-        <button type="button" onClick={() => setDraft(null)}>キャンセル</button>
-        <button type="submit">保存</button>
+        <button type="submit">完了</button>
       </div>
     </form>}
   </article>;
