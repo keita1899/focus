@@ -641,6 +641,26 @@ function LectureLearningFieldPortal({ lectures, subject, lectureId, required, lo
     document.querySelector<HTMLTextAreaElement>('.studyReportEntryModal textarea[name="text"]')?.closest("label")?.classList.add("studyLectureContentField");
   }, []);
   if (!target) return null;
+  if (required && !locked) {
+    const options = lectures.filter((lecture) => lecture.subject === subject).sort((left, right) =>
+      Number(Boolean(left.completedDates.length)) - Number(Boolean(right.completedDates.length)) || left.order - right.order);
+    const selected = options.find((lecture) => lecture.id === lectureId);
+    return createPortal(<div className="studyLectureLearningField">
+      <span>講義回</span>
+      <details className="studyLectureRoundPicker" key={subject}>
+        <summary>{selected?.completedDates.length ? <s>{selected.name}</s> : selected?.name || "講義回を選択"}</summary>
+        <div className="studyLectureRoundOptions" role="group" aria-label="講義回">
+          {options.length === 0 && <span>{subject ? "講義回がありません" : "科目を選択してください"}</span>}
+          {options.map((lecture) => <label key={lecture.id}>
+            <input type="radio" name="lectureId" value={lecture.id} checked={lecture.id === lectureId} required
+              onInvalid={(event) => { const picker = event.currentTarget.closest("details"); if (picker) picker.open = true; }}
+              onChange={() => onLectureChange(lecture.id)} />
+            {lecture.completedDates.length > 0 ? <s>{lecture.name}</s> : <span>{lecture.name}</span>}
+          </label>)}
+        </div>
+      </details>
+    </div>, target);
+  }
   return createPortal(<label className="studyLectureLearningField">講義回{locked ? <><input type="hidden" name="lectureId" value={lectureId} /><input readOnly value={lectures.find((lecture) => lecture.id === lectureId)?.name || "選択中の講義"} /></> : <select name="lectureId" value={lectureId} required={required} onChange={(event) => onLectureChange(event.currentTarget.value)}><option value="">講義回を選択</option>{lectures.filter((lecture) => lecture.subject === subject).sort((left, right) => left.order - right.order).map((lecture) => <option key={lecture.id} value={lecture.id}>{lecture.name}</option>)}</select>}</label>, target);
 }
 
@@ -2324,7 +2344,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     {viewingReportEntry?.type === "review" && viewingReportItem && hasReviewContent(viewingReportItem) && <ReviewTimingPortal item={viewingReportItem as ReportReview} registeredDate={viewingReportEntry.date || reportDate} schedules={state.reviewSchedules} />}
     {view === "settings" && <><RulesSettingsTabPortal active={studySettingsTab === "rules"} onClick={() => setStudySettingsTab("rules")} /><CalendarSettingsTabPortal active={studySettingsTab === "calendar"} onClick={() => setStudySettingsTab("calendar")} /><LectureSettingsTabPortal active={studySettingsTab === "lectures"} onClick={() => setStudySettingsTab("lectures")} /></>}
     {viewingReportEntry && viewingReportItem && <div className="studyAnswerModalBackdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setViewingReportEntry(null); }}><section className="studyReportViewModal" role="dialog" aria-modal="true"><header><div><small>{viewingReportEntry.type === "learning" && viewingReportItem.kind === "unit" ? "単元" : reportEntryLabels[viewingReportEntry.type]}</small><h2>{viewingReportEntry.type === "learning" ? viewingReportItem.kind === "unit" ? getUnitName(viewingReportItem.unitId) || "単元" : viewingReportItem.title || "学習内容" : viewingReportEntry.type === "review" ? "復習" : viewingReportItem.question}</h2></div><button type="button" onClick={() => setViewingReportEntry(null)} aria-label="閉じる">×</button></header>{(viewingReportItem.subject || getUnitName(viewingReportItem.unitId)) && <small className="studyJournalEntryMaster">{[viewingReportItem.subject, getUnitName(viewingReportItem.unitId)].filter(Boolean).join(" / ")}</small>}<div className="studyReportViewBody">{viewingReportEntry.type === "learning" && viewingReportItem.text && <div className="studyLectureMarkdownBody studyLectureMarkdownView"><MarkdownPreview markdown={viewingReportItem.text} /></div>}{viewingReportEntry.type === "review" && <button className="studyReviewReveal" type="button" onClick={() => setViewingReviewContent((current) => !current)}><strong>{viewingReportItem.cue || "復習内容を思い出す"}</strong><span>{viewingReviewContent ? "隠す" : "内容を表示"}</span>{viewingReviewContent && <p>{viewingReportItem.text}</p>}</button>}{viewingReportEntry.type === "doubts" && <>{viewingReportItem.answer && <p>A. {viewingReportItem.answer}</p>}{viewingReportItem.resolved && <span className="studyResolvedLabel">解決済</span>}</>}{viewingReportEntry.type === "mistakes" && <>{viewingReportItem.answer && <p>{viewingReportItem.answer}</p>}{(viewingReportItem.material || viewingReportItem.page || viewingReportItem.reason) && <small>{[viewingReportItem.material, viewingReportItem.page && `${viewingReportItem.page}ページ`, viewingReportItem.reason, viewingReportItem.reasonDetail].filter(Boolean).join(" ・ ")}</small>}</>}</div><footer><button type="button" onClick={() => { const entry = viewingReportEntry; if (entry.date) handleReportDateChange(entry.date); setModalSubject(viewingReportItem.subject || ""); setModalMistakeReason(viewingReportItem.reason || ""); setModalMistakeReasonDetail(viewingReportItem.reasonDetail || ""); setProblemAnswerMode(viewingReportItem.answerMode === "journal" ? "journal" : "text"); setProblemAnswerJournalRows(viewingReportItem.answerJournalRows?.length ? viewingReportItem.answerJournalRows : [emptyJournalRow()]); setViewingReportEntry(null); setReportEntryModal(entry.type); setReportEntryIndex(entry.index); }}>編集</button></footer></section></div>}
-    {reportEntryModal && !isJournalProblemModal && !editingReview?.unitReview && <LectureLearningFieldPortal lectures={state.lectures} subject={modalSubject} lectureId={modalLectureId} required={reportEntryModal === "learning"} locked={Boolean(lockedLectureId)} onLectureChange={setModalLectureId} />}
+    {reportEntryModal && !isJournalProblemModal && !editingReview?.unitReview && <LectureLearningFieldPortal lectures={lecturesWithProgress} subject={modalSubject} lectureId={modalLectureId} required={reportEntryModal === "learning"} locked={Boolean(lockedLectureId)} onLectureChange={setModalLectureId} />}
     {showLearningContent && <LectureContentMarkdownPortal initialValue={editingLearning?.text || ""} />}
     {reportEntryModal === "review" && <ReviewCuePortal defaultValue={editingReview?.cue || ""} />}
     {reportEntryModal === "mistakes" && modalMistakeReason === "ケアレスミス" && <MistakeDetailPortal value={modalMistakeReasonDetail} onChange={setModalMistakeReasonDetail} />}
