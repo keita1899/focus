@@ -40,9 +40,11 @@ function EnglishEntryModal({ subjects, lectures, entry, lastLecture, initialSubj
   const [english, setEnglish] = useState(entry?.english ?? "");
   const [japanese, setJapanese] = useState(entry?.japanese ?? "");
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const englishInputRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     const dialog = dialogRef.current;
     dialog?.showModal();
+    englishInputRef.current?.focus();
     return () => dialog?.close();
   }, []);
 
@@ -86,7 +88,7 @@ function EnglishEntryModal({ subjects, lectures, entry, lastLecture, initialSubj
             {subjectLectures.map((lecture) => <option key={lecture.id} value={lecture.id}>{lecture.name}</option>)}
           </select>
         </label>
-        <label>英語・英文<textarea lang="en" autoFocus required value={english} onChange={(event) => setEnglish(event.currentTarget.value)} /></label>
+        <label>英語・英文<textarea lang="en" ref={englishInputRef} required value={english} onChange={(event) => setEnglish(event.currentTarget.value)} /></label>
         <label>日本語訳<textarea lang="ja" required value={japanese} onChange={(event) => setJapanese(event.currentTarget.value)} /></label>
       </div>
       <div className="studyReportModalActions">
