@@ -104,6 +104,7 @@ function formatScheduleLabel(date?: string) {
 function formatDateHeading(value?: string) {
   if (!value) return "日付未設定";
   if (isTodaySchedule(value)) return "今日";
+  if (value === localDateValue(1)) return "明日";
   return new Intl.DateTimeFormat("ja-JP", { month: "long", day: "numeric", weekday: "short" }).format(new Date(`${value}T00:00:00`));
 }
 
@@ -311,6 +312,7 @@ export default function AnnualRoadmapClient({ initialValue, birthday = "", onSta
       if (targetYear === currentYear && Number(targetMonth) < currentMonth) setShowPastMonths(true);
     };
     const today = selectedYear === currentYear && Number(month) === currentMonth ? localDateValue() : undefined;
+    const tomorrow = localDateValue(1);
     const tasksByDate = new Map<string, RoadmapTask[]>();
     for (const task of tasks) {
       for (const child of task.children) {
@@ -336,16 +338,16 @@ export default function AnnualRoadmapClient({ initialValue, birthday = "", onSta
     return <section className={`annualRoadmapTaskGroup${kind === "mustDo" ? " annualRoadmapMustDoGroup" : ""}`} key={kind}>
       <h3>{taskLabels[kind]}</h3>
       {today && <>
-        <h4 className="annualRoadmapDateHeading annualRoadmapStandaloneDateHeading">今日</h4>
+        <h4 className="annualRoadmapDateHeading annualRoadmapStandaloneDateHeading" data-date-kind="today">今日</h4>
         {tasks.filter((task) => task.scheduledDate === today).map(renderTask)}
         {renderAddControl(today)}
       </>}
       {Array.from(tasksByDate.keys()).sort().map((scheduledDate) => <Fragment key={scheduledDate}>
-        <h4 className="annualRoadmapDateHeading annualRoadmapStandaloneDateHeading">{formatDateHeading(scheduledDate)}</h4>
+        <h4 className="annualRoadmapDateHeading annualRoadmapStandaloneDateHeading" data-date-kind={scheduledDate === tomorrow ? "tomorrow" : undefined}>{formatDateHeading(scheduledDate)}</h4>
         {tasksByDate.get(scheduledDate)?.map(renderTask)}
         {renderAddControl(scheduledDate)}
       </Fragment>)}
-      <h4 className="annualRoadmapDateHeading annualRoadmapStandaloneDateHeading">未定</h4>
+      <h4 className="annualRoadmapDateHeading annualRoadmapStandaloneDateHeading" data-date-kind="undated">未定</h4>
       {tasks.filter((task) => !task.scheduledDate).map(renderTask)}
       {renderAddControl(null)}
     </section>;

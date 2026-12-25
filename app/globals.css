@@ -5937,6 +5937,10 @@ body > .topbar + .travelListPage { padding-top: 4px; }
 .annualRoadmapTaskGroup h3 { margin: 0 0 3px; border-radius: 5px; background: #e8f3ec; color: var(--accent-strong); font-size: .84rem; padding: 7px 9px; }
 .annualRoadmapDateHeading { grid-column: 1 / -1; grid-row: 1; margin: 6px 0 0; border-bottom: 1px solid var(--line); color: var(--muted); padding: 0 0 5px; font-size: .74rem; font-weight: 900; }
 .annualRoadmapStandaloneDateHeading { grid-row: auto; }
+.annualRoadmapStandaloneDateHeading[data-date-kind] { border: 0; border-inline-start: 3px solid; border-radius: 4px; padding: 5px 8px; font-size: .8rem; }
+.annualRoadmapStandaloneDateHeading[data-date-kind="today"] { background: #dcefe4; color: #174f36; }
+.annualRoadmapStandaloneDateHeading[data-date-kind="tomorrow"] { background: #e8f0fc; color: #254c82; }
+.annualRoadmapStandaloneDateHeading[data-date-kind="undated"] { background: #eff1f3; color: #4b5563; }
 .annualRoadmapTask:has(> .annualRoadmapDateHeading) { grid-template-rows: auto auto; }
 .annualRoadmapTask:has(> .annualRoadmapDateHeading) > :not(.annualRoadmapDateHeading) { grid-row: 2; }
 .annualRoadmapTask { display: grid; grid-template-columns: 24px auto minmax(0, 1fr) auto; align-items: center; gap: 7px; min-height: 42px; padding-block: 4px; border-bottom: 1px solid #edf0ed; }
