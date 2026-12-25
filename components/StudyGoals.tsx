@@ -1,39 +1,81 @@
-const dateLabel = new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "numeric", day: "numeric" });
-const monthLabel = new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "long" });
+import { useState } from "react";
+import { InlineEditableText } from "./InlineEditableText";
 
-function GoalList({ goals, period }: { goals: Record<string, string>; period: "month" | "week" }) {
-  const isMonth = period === "month";
-  const entries = Object.entries(goals)
-    .flatMap(([key, goal]) => {
-      const date = new Date(`${isMonth ? `${key}-01` : key}T12:00:00`);
-      if (typeof goal !== "string" || !goal.trim() || !Number.isFinite(date.getTime())) return [];
-      const end = new Date(date);
-      end.setDate(end.getDate() + 6);
-      const label = isMonth ? monthLabel.format(date) : dateLabel.formatRange(date, end);
-      return [{ key, goal, label }];
-    })
-    .sort((left, right) => right.key.localeCompare(left.key));
+type GoalPeriod = "monthlyGoals" | "weeklyGoals";
 
-  return <section className="studyCard studyGoalList">
-    <h2>{isMonth ? "月ごとの目標" : "週ごとの目標"}</h2>
-    {entries.length ? <ul>
-      {entries.map(({ key, goal, label }) => <li key={key}>
-        <time dateTime={key}>{label}</time>
-        <p>{goal}</p>
-      </li>)}
-    </ul> : <p className="emptyText">登録済みの目標はありません。</p>}
-  </section>;
+const weekLabel = new Intl.DateTimeFormat("ja-JP", { month: "long", day: "numeric" });
+const periodKey = (year: number, month: number) =>
+  `${String(year).padStart(4, "0")}-${String(month + 1).padStart(2, "0")}`;
+
+function weeksStartingIn(year: number, month: number, weekStartDay: number) {
+  const start = new Date(`${periodKey(year, month)}-01T12:00:00`);
+  start.setDate(1 + (weekStartDay - start.getDay() + 7) % 7);
+  const keys: string[] = [];
+  while (start.getMonth() === month) {
+    keys.push(`${periodKey(year, month)}-${String(start.getDate()).padStart(2, "0")}`);
+    start.setDate(start.getDate() + 7);
+  }
+  return keys;
 }
 
-export function StudyGoalsPage({ monthlyGoals, weeklyGoals }: {
+function formatWeek(key: string) {
+  const start = new Date(`${key}T12:00:00`);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 6);
+  return `${weekLabel.format(start)} – ${weekLabel.format(end)}`;
+}
+
+export function StudyGoalsPage({ monthlyGoals, weeklyGoals, weekStartDay, today, onChange }: {
   monthlyGoals: Record<string, string>;
   weeklyGoals: Record<string, string>;
+  weekStartDay: number;
+  today: string;
+  onChange: (period: GoalPeriod, key: string, value: string) => void;
 }) {
-  return <section className="studyGoalsPage">
-    <h1>目標</h1>
-    <div className="studyGoalColumns">
-      <GoalList goals={monthlyGoals} period="month" />
-      <GoalList goals={weeklyGoals} period="week" />
-    </div>
+  const [year, setYear] = useState(() => Number(today.slice(0, 4)));
+  const [expandedMonths, setExpandedMonths] = useState(() => new Set([today.slice(0, 7)]));
+  const savedWeeks = Object.keys(weeklyGoals).filter((key) =>
+    key.startsWith(`${year}-`) && /^\d{4}-\d{2}-\d{2}$/.test(key) &&
+    Number.isFinite(new Date(`${key}T12:00:00`).getTime()) && weeklyGoals[key]?.trim());
+  return <section className="studyGoalsPage" aria-labelledby="study-goals-title">
+    <header>
+      <h1 id="study-goals-title">目標</h1>
+      <div className="studyHeaderDateControls">
+        <button type="button" aria-label="前年" disabled={year <= 1000} onClick={() => setYear(year - 1)}>‹</button>
+        <strong aria-live="polite">{year}年</strong>
+        <button type="button" aria-label="翌年" disabled={year >= 9999} onClick={() => setYear(year + 1)}>›</button>
+      </div>
+    </header>
+    {Array.from({ length: 12 }, (_, month) => {
+      const key = periodKey(year, month);
+      const label = `${month + 1}月`;
+      const weeks = [...new Set([
+        ...weeksStartingIn(year, month, weekStartDay),
+        ...savedWeeks.filter((week) => week.startsWith(`${key}-`)),
+      ])].sort();
+      return <section className="studyCard studyGoalMonth" key={key}>
+        <header>
+          <h2><button type="button" aria-expanded={expandedMonths.has(key)} aria-controls={`study-goal-weeks-${key}`}
+            onClick={() => setExpandedMonths((current) => {
+              const next = new Set(current);
+              if (next.has(key)) next.delete(key);
+              else next.add(key);
+              return next;
+            })}>{label}<span aria-hidden="true">▾</span></button></h2>
+          <InlineEditableText value={monthlyGoals[key] ?? ""} placeholder="月の目標を入力" ariaLabel={`${label}の目標`}
+            onChange={(value) => onChange("monthlyGoals", key, value)} />
+        </header>
+        <ul className="studyGoalWeeks" hidden={!expandedMonths.has(key)} id={`study-goal-weeks-${key}`}>
+          {weeks.map((week) => {
+            const label = formatWeek(week);
+            return <li key={week}>
+              <time dateTime={week}>{label}</time>
+              <InlineEditableText value={weeklyGoals[week] ?? ""} placeholder="週の目標を入力" ariaLabel={`${label}の目標`}
+                onChange={(value) => onChange("weeklyGoals", week, value)} />
+            </li>;
+          })}
+        </ul>
+      </section>;
+    })}
   </section>;
 }

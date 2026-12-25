@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 
@@ -12,6 +12,14 @@ function getTodayLabel() {
   return `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日（${weekday}）`;
 }
 
+const studyMainLinks = [
+  ["lectures", "講義"], ["review", "復習"], ["drills", "答練"], ["english", "英語対策"],
+] as const;
+const studyLinkGroups = [
+  { label: "学習記録", links: [["units", "単元"], ["doubts", "疑問点"], ["problems", "問題"]] },
+  { label: "計画", links: [["goals", "目標"], ["reflection", "振り返り"]] },
+] as const;
+
 export default function AppHeader() {
   const { data: session } = useSession();
   const pathname = usePathname();
@@ -20,20 +28,36 @@ export default function AppHeader() {
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [isStudySettingsOpen, setIsStudySettingsOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [openStudyGroup, setOpenStudyGroup] = useState<string | null>(null);
+  const studyNavRef = useRef<HTMLElement>(null);
   const [pendingStudyPage, setPendingStudyPage] = useState<string | null>(null);
   const isActivePath = (href: string) => href === "/" ? pathname === "/" : pathname.startsWith(href);
   const routeStudyPage = searchParams.get("page") || "daily";
   const studyPage = pendingStudyPage || routeStudyPage;
 
   useEffect(() => { setPendingStudyPage(null); }, [routeStudyPage]);
-  useEffect(() => { setIsMobileNavOpen(false); }, [pathname, routeStudyPage]);
+  useEffect(() => {
+    setIsMobileNavOpen(false);
+    setOpenStudyGroup(null);
+  }, [pathname, routeStudyPage]);
+  useEffect(() => {
+    if (!openStudyGroup) return;
+    const closeOutside = (event: PointerEvent) => {
+      const group = studyNavRef.current?.querySelector(".studyNavGroup.isOpen");
+      if (event.target instanceof Node && !group?.contains(event.target)) setOpenStudyGroup(null);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [openStudyGroup]);
   useEffect(() => {
     const anticipateStudyNavigation = (event: MouseEvent) => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       const link = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>(".studyModeNav a[href^='/study']");
       if (!link) return;
       const target = new URL(link.href, window.location.href);
       setPendingStudyPage(target.searchParams.get("page") || "daily");
       setIsStudySettingsOpen(false);
+      setOpenStudyGroup(null);
     };
     document.addEventListener("click", anticipateStudyNavigation, true);
     return () => document.removeEventListener("click", anticipateStudyNavigation, true);
@@ -74,11 +98,38 @@ export default function AppHeader() {
     <header className={`topbar${isMobileNavOpen ? " mobileNavOpen" : ""}`}>
       {isMobileNavOpen && <button className="mobileNavOverlay" type="button" aria-label="メニューを閉じる" onClick={() => setIsMobileNavOpen(false)} />}
       <button className="mobileNavToggle" type="button" aria-label="メニュー" aria-expanded={isMobileNavOpen} onClick={() => setIsMobileNavOpen((current) => !current)}><span /><span /><span /></button>
-      {pathname === "/study" ? <div className="studyModeHeader"><nav className="studyModeNav" aria-label="学習モードのナビゲーション"><a className={`navLink homeNavLink${!isStudySettingsOpen && studyPage === "daily" ? " active" : ""}`} href="/study" onClick={() => setIsStudySettingsOpen(false)} aria-label="日報ホーム" title="日報ホーム"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3.5 10 8.5-7 8.5 7v9.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/><path d="M9.5 21v-6h5v6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round"/></svg></a><a className={`navLink${!isStudySettingsOpen && studyPage === "units" ? " active" : ""}`} href="/study?page=units" onClick={() => setIsStudySettingsOpen(false)}>単元</a><a className={`navLink${!isStudySettingsOpen && studyPage === "review" ? " active" : ""}`} href="/study?page=review" onClick={() => setIsStudySettingsOpen(false)}>復習</a><a className={`navLink${!isStudySettingsOpen && studyPage === "doubts" ? " active" : ""}`} href="/study?page=doubts" onClick={() => setIsStudySettingsOpen(false)}>疑問点</a><a className={`navLink${!isStudySettingsOpen && studyPage === "problems" ? " active" : ""}`} href="/study?page=problems" onClick={() => setIsStudySettingsOpen(false)}>問題</a>
-        <a className={`navLink${!isStudySettingsOpen && studyPage === "drills" ? " active" : ""}`} href="/study?page=drills" onClick={() => setIsStudySettingsOpen(false)}>答練</a>
-        <a className={`navLink${!isStudySettingsOpen && studyPage === "goals" ? " active" : ""}`} href="/study?page=goals" onClick={() => setIsStudySettingsOpen(false)}>目標</a>
-        <a className={`navLink${!isStudySettingsOpen && studyPage === "english" ? " active" : ""}`} href="/study?page=english" onClick={() => setIsStudySettingsOpen(false)}>英語対策</a>
-        <button className={`settingsLink studySettingsButton${isStudySettingsOpen ? " active" : ""}`} type="button" aria-label="設定" title="設定" onClick={() => { setIsStudySettingsOpen(true); window.dispatchEvent(new CustomEvent("open-study-settings")); }}>⚙</button><a className="navLink studyNormalLink" href="/">通常</a></nav></div> : <>
+      {pathname === "/study" ? <div className="studyModeHeader">
+        <nav className="studyModeNav" ref={studyNavRef} aria-label="学習モードのナビゲーション">
+          <a className={`navLink homeNavLink${!isStudySettingsOpen && studyPage === "daily" ? " active" : ""}`} href="/study" aria-label="日報ホーム" title="日報ホーム">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="m3.5 10 8.5-7 8.5 7v9.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+              <path d="M9.5 21v-6h5v6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+            </svg>
+          </a>
+          {studyMainLinks.map(([page, label]) => <a key={page} className={`navLink${!isStudySettingsOpen && studyPage === page ? " active" : ""}`} href={`/study?page=${page}`}>{label}</a>)}
+          {studyLinkGroups.map(({ label, links }, index) => {
+            const expanded = openStudyGroup === label;
+            const active = !isStudySettingsOpen && links.some(([page]) => studyPage === page);
+            const controls = `study-nav-links-${index}`;
+            return <div key={label} className={`studyNavGroup${expanded ? " isOpen" : ""}`} onKeyDown={(event) => {
+              if (event.key !== "Escape" || !expanded) return;
+              event.preventDefault();
+              event.currentTarget.querySelector("button")?.focus();
+              setOpenStudyGroup(null);
+            }}>
+              <button className={`navLink${active ? " active" : ""}`} type="button" aria-expanded={expanded} aria-controls={controls}
+                onClick={() => setOpenStudyGroup(expanded ? null : label)}>{label}<span aria-hidden="true">▾</span></button>
+              <div id={controls} className="studyNavGroupLinks" hidden={!expanded}>
+                {links.map(([page, name]) => <a key={page} className={`navLink${!isStudySettingsOpen && studyPage === page ? " active" : ""}`}
+                  href={`/study?page=${page}`}>{name}</a>)}
+              </div>
+            </div>;
+          })}
+          <button className={`settingsLink studySettingsButton${isStudySettingsOpen ? " active" : ""}`} type="button" aria-label="設定" title="設定"
+            onClick={() => { setIsStudySettingsOpen(true); setIsMobileNavOpen(false); window.dispatchEvent(new CustomEvent("open-study-settings")); }}>⚙</button>
+          <a className="navLink studyNormalLink" href="/">通常モード</a>
+        </nav>
+      </div> : <>
       <div className="headerDateBlock">
         <time className="todayLabel" dateTime={todayLabel}>
           {todayLabel}
