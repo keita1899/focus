@@ -3,7 +3,7 @@ import { InlineEditableText } from "./InlineEditableText";
 
 type GoalPeriod = "monthlyGoals" | "weeklyGoals";
 
-const weekLabel = new Intl.DateTimeFormat("ja-JP", { month: "long", day: "numeric" });
+const weekLabel = (date: Date) => `${date.getMonth() + 1}/${date.getDate()}`;
 const periodKey = (year: number, month: number) =>
   `${String(year).padStart(4, "0")}-${String(month + 1).padStart(2, "0")}`;
 
@@ -22,7 +22,12 @@ function formatWeek(key: string) {
   const start = new Date(`${key}T12:00:00`);
   const end = new Date(start);
   end.setDate(end.getDate() + 6);
-  return `${weekLabel.format(start)} – ${weekLabel.format(end)}`;
+  return `${weekLabel(start)} – ${weekLabel(end)}`;
+}
+
+function orderedMonths(year: number, today: string) {
+  const firstMonth = year === Number(today.slice(0, 4)) ? Number(today.slice(5, 7)) - 1 : 0;
+  return Array.from({ length: 12 }, (_, index) => (firstMonth + index) % 12);
 }
 
 export function StudyGoalsPage({ monthlyGoals, weeklyGoals, weekStartDay, today, onChange }: {
@@ -46,14 +51,15 @@ export function StudyGoalsPage({ monthlyGoals, weeklyGoals, weekStartDay, today,
         <button type="button" aria-label="翌年" disabled={year >= 9999} onClick={() => setYear(year + 1)}>›</button>
       </div>
     </header>
-    {Array.from({ length: 12 }, (_, month) => {
+    {orderedMonths(year, today).map((month) => {
       const key = periodKey(year, month);
       const label = `${month + 1}月`;
       const weeks = [...new Set([
         ...weeksStartingIn(year, month, weekStartDay),
         ...savedWeeks.filter((week) => week.startsWith(`${key}-`)),
       ])].sort();
-      return <section className="studyCard studyGoalMonth" key={key}>
+      const isCurrentMonth = today.startsWith(key);
+      return <section className={`studyCard studyGoalMonth${isCurrentMonth ? " isCurrentMonth" : ""}`} key={key}>
         <header>
           <h2><button type="button" aria-expanded={expandedMonths.has(key)} aria-controls={`study-goal-weeks-${key}`}
             onClick={() => setExpandedMonths((current) => {

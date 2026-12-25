@@ -127,7 +127,7 @@ export default function AppHeader() {
           })}
           <button className={`settingsLink studySettingsButton${isStudySettingsOpen ? " active" : ""}`} type="button" aria-label="設定" title="設定"
             onClick={() => { setIsStudySettingsOpen(true); setIsMobileNavOpen(false); window.dispatchEvent(new CustomEvent("open-study-settings")); }}>⚙</button>
-          <a className="navLink studyNormalLink" href="/">通常モード</a>
+          <a className="navLink studyNormalLink" href="/">通常</a>
         </nav>
       </div> : <>
       <div className="headerDateBlock">

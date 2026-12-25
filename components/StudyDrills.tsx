@@ -114,14 +114,19 @@ export function StudyDrillMaster({ drills, subjects, onAdd, onSave, onRemove }: 
         {visibleDrills.map((item) => <div className="studyDrillMasterRow" key={item.id}>
           <span>第{item.round}回</span>
           <div className="studyDrillActions">
-            <button type="button" aria-label={`第${item.round}回 ${item.subject}を編集`} onClick={() => { setEditingId(item.id); setError(""); }}>編集</button>
-            <button type="button" aria-label={`第${item.round}回 ${item.subject}を削除`} onClick={() => {
+            <button className="studyDrillIconButton" type="button" title="編集" aria-label={`第${item.round}回 ${item.subject}を編集`}
+              onClick={() => { setEditingId(item.id); setError(""); }}>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L20 8l-4-4L4 16Zm10-10 4 4" /></svg>
+            </button>
+            <button className="studyDrillIconButton" type="button" title="削除" aria-label={`第${item.round}回 ${item.subject}を削除`} onClick={() => {
               const hasRecord = item.result || item.heldOn || item.completedReviews?.length || item.reflection?.trim();
               if (!window.confirm(hasRecord ? "答練と保存した記録を削除しますか？" : "この答練を削除しますか？")) return;
               onRemove(item.id);
               if (editingId === item.id) setEditingId("");
               setError("");
-            }}>削除</button>
+            }}>
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" /></svg>
+            </button>
           </div>
         </div>)}
         {editing ? <form className="studyDrillMasterForm" key={editing.id} onSubmit={saveDrill} onChange={() => setError("")}>
