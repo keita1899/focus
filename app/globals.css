@@ -232,6 +232,15 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalSideActions .studyJournalHours label { display: flex; align-items: center; width: auto; gap: 4px; white-space: nowrap; }
 .studyJournalSideActions .studyJournalHours input { width: 38px; font-size: .9rem; }
 .studyJournalSideActions .studyJournalHours > span { padding-top: 0; }
+.studyGoalsPage { display: grid; gap: 16px; }
+.studyGoalsPage > h1, .studyGoalList h2, .studyGoalList p { margin: 0; }
+.studyGoalColumns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+.studyGoalList { display: grid; gap: 12px; min-width: 0; }
+.studyGoalList ul { list-style: none; display: grid; margin: 0; padding: 0; }
+.studyGoalList li { display: grid; gap: 4px; padding: 10px 0; border-top: 1px solid var(--line); }
+.studyGoalList time { color: var(--muted); font-size: .82rem; font-weight: 800; }
+.studyGoalList li p { white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .studyGoalColumns { grid-template-columns: minmax(0, 1fr); } }
 .studyJournalLectureProgress { display: flex; align-items: center; gap: 6px; min-height: 36px; border: 1px solid #d8e1fa; border-radius: 8px; background: white; padding: 0 8px; white-space: nowrap; }
 .studyJournalLectureProgress > span { color: var(--muted); font-size: .72rem; font-weight: 800; }
 .studyJournal .studyDailyReportSimple { background: transparent; padding: 0; }
@@ -5937,7 +5946,7 @@ body > .topbar + .travelListPage { padding-top: 4px; }
 .annualRoadmapTaskGroup h3 { margin: 0 0 3px; border-radius: 5px; background: #e8f3ec; color: var(--accent-strong); font-size: .84rem; padding: 7px 9px; }
 .annualRoadmapDateHeading { grid-column: 1 / -1; grid-row: 1; margin: 6px 0 0; border-bottom: 1px solid var(--line); color: var(--muted); padding: 0 0 5px; font-size: .74rem; font-weight: 900; }
 .annualRoadmapStandaloneDateHeading { grid-row: auto; }
-.annualRoadmapStandaloneDateHeading[data-date-kind] { border: 0; border-inline-start: 3px solid; border-radius: 4px; padding: 5px 8px; font-size: .8rem; }
+.annualRoadmapStandaloneDateHeading[data-date-kind] { justify-self: start; border: 0; border-inline-start: 3px solid; border-radius: 4px; padding: 5px 8px; font-size: .8rem; }
 .annualRoadmapStandaloneDateHeading[data-date-kind="today"] { background: #dcefe4; color: #174f36; }
 .annualRoadmapStandaloneDateHeading[data-date-kind="tomorrow"] { background: #e8f0fc; color: #254c82; }
 .annualRoadmapStandaloneDateHeading[data-date-kind="undated"] { background: #eff1f3; color: #4b5563; }
