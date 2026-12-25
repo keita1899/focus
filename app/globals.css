@@ -233,7 +233,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalSideActions .studyJournalHours label { display: flex; align-items: center; width: auto; gap: 4px; white-space: nowrap; }
 .studyJournalSideActions .studyJournalHours input { width: 38px; font-size: .9rem; }
 .studyJournalSideActions .studyJournalHours > span { padding-top: 0; }
-.studyGoalsPage { display: grid; gap: 10px; }
+.studyGoalsPage, .studyPastGoalMonths:not([hidden]) { display: grid; gap: 10px; }
 .studyGoalsPage > header { display: flex; align-items: center; gap: 12px; }
 .studyGoalsPage > header { justify-content: space-between; margin-bottom: 4px; }
 .studyGoalsPage h1, .studyGoalsPage h2 { margin: 0; }
