@@ -25,6 +25,12 @@ function formatWeek(key: string) {
   return `${weekLabel(start)} – ${weekLabel(end)}`;
 }
 
+function weekStartKey(today: string, weekStartDay: number) {
+  const start = new Date(`${today}T12:00:00`);
+  start.setDate(start.getDate() - (start.getDay() - weekStartDay + 7) % 7);
+  return `${periodKey(start.getFullYear(), start.getMonth())}-${String(start.getDate()).padStart(2, "0")}`;
+}
+
 function orderedMonths(year: number, today: string) {
   const firstMonth = year === Number(today.slice(0, 4)) ? Number(today.slice(5, 7)) - 1 : 0;
   return Array.from({ length: 12 }, (_, index) => (firstMonth + index) % 12);
@@ -38,7 +44,8 @@ export function StudyGoalsPage({ monthlyGoals, weeklyGoals, weekStartDay, today,
   onChange: (period: GoalPeriod, key: string, value: string) => void;
 }) {
   const [year, setYear] = useState(() => Number(today.slice(0, 4)));
-  const [expandedMonths, setExpandedMonths] = useState(() => new Set([today.slice(0, 7)]));
+  const currentWeek = weekStartKey(today, weekStartDay);
+  const [expandedMonths, setExpandedMonths] = useState(() => new Set([today.slice(0, 7), currentWeek.slice(0, 7)]));
   const savedWeeks = Object.keys(weeklyGoals).filter((key) =>
     key.startsWith(`${year}-`) && /^\d{4}-\d{2}-\d{2}$/.test(key) &&
     Number.isFinite(new Date(`${key}T12:00:00`).getTime()) && weeklyGoals[key]?.trim());
@@ -75,7 +82,7 @@ export function StudyGoalsPage({ monthlyGoals, weeklyGoals, weekStartDay, today,
           {weeks.map((week) => {
             const label = formatWeek(week);
             return <li key={week}>
-              <time dateTime={week}>{label}</time>
+              <time dateTime={week} aria-current={week === currentWeek ? "date" : undefined}>{label}</time>
               <InlineEditableText value={weeklyGoals[week] ?? ""} placeholder="週の目標を入力" ariaLabel={`${label}の目標`}
                 onChange={(value) => onChange("weeklyGoals", week, value)} />
             </li>;

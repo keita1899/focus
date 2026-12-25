@@ -238,14 +238,15 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyGoalsPage > header { justify-content: space-between; margin-bottom: 4px; }
 .studyGoalsPage h1, .studyGoalsPage h2 { margin: 0; }
 .studyCard.studyGoalMonth { gap: 0; overflow: hidden; padding: 0; }
-.studyGoalMonth h2 > button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--line); background: #edf2fa; color: #254c82; font: inherit; font-size: 1.05rem; text-align: left; cursor: pointer; }
-.studyGoalMonth.isCurrentMonth h2 > button { background: #dbe7fb; box-shadow: inset 4px 0 #3159a7; }
-.studyGoalMonth > header > .studyInlineEditText { padding: 10px 14px; }
-.studyGoalMonth > header > .studyInlineEditInput { width: calc(100% - 28px); margin: 6px 14px; }
+.studyGoalMonth > header { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; min-height: 44px; padding: 4px 14px; border-bottom: 1px solid var(--line); background: #edf2fa; }
+.studyGoalMonth.isCurrentMonth > header { background: #dbe7fb; box-shadow: inset 4px 0 #3159a7; }
+.studyGoalMonth h2 > button { display: flex; align-items: center; gap: 8px; padding: 6px 0; border: 0; background: transparent; color: #254c82; font: inherit; font-size: 1.05rem; white-space: nowrap; cursor: pointer; }
+.studyGoalMonth > header > .studyInlineEditText { padding: 4px 8px; }
 .studyGoalMonth h2 > button[aria-expanded="false"] span { transform: rotate(-90deg); }
 .studyGoalWeeks { list-style: none; margin: 0; padding: 0 14px 4px 24px; }
 .studyGoalWeeks li { display: grid; grid-template-columns: minmax(0, 140px) minmax(0, 1fr); align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
 .studyGoalWeeks time { color: var(--muted); font-size: .82rem; font-weight: 800; }
+.studyGoalWeeks time[aria-current="date"] { justify-self: start; border-radius: 5px; background: #dbe7fb; color: #173f91; padding: 3px 7px; }
 .studyGoalMonth .studyInlineEditText { min-height: 0; font-size: .95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 540px) { .studyGoalWeeks li { grid-template-columns: minmax(0, 1fr); gap: 3px; } }
 .studyJournalLectureProgress { display: flex; align-items: center; gap: 6px; min-height: 36px; border: 1px solid #d8e1fa; border-radius: 8px; background: white; padding: 0 8px; white-space: nowrap; }
