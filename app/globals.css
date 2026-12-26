@@ -247,6 +247,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyGoalWeeks li { display: grid; grid-template-columns: minmax(0, 140px) minmax(0, 1fr); align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); }
 .studyGoalWeeks time { color: var(--muted); font-size: .82rem; font-weight: 800; }
 .studyGoalWeeks time[aria-current="date"] { justify-self: start; border-radius: 5px; background: #dbe7fb; color: #173f91; padding: 3px 7px; }
+.studyGoalWeeks time[aria-current="date"] + .studyInlineEditText { border-radius: 5px; background: #dbe7fb; color: #173f91; padding: 3px 7px; }
 .studyGoalMonth .studyInlineEditText { min-height: 0; font-size: .95rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (max-width: 540px) { .studyGoalWeeks li { grid-template-columns: minmax(0, 1fr); gap: 3px; } }
 .studyJournalLectureProgress { display: flex; align-items: center; gap: 6px; min-height: 36px; border: 1px solid #d8e1fa; border-radius: 8px; background: white; padding: 0 8px; white-space: nowrap; }
