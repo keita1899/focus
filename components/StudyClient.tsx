@@ -2137,7 +2137,8 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
       <button className="studyScheduledReviewButton" type="button" onClick={() => setReviewPickerOpen(true)}>復習する{pendingReviewCount > 0 && <span aria-label={`${pendingReviewCount}回の未消化復習タイミング`}>{pendingReviewCount > 99 ? "99+" : pendingReviewCount}</span>}</button>
       <section className="studyJournalHours"><label>学習時間<input type="number" min="0" step="0.5" value={reportHours} onChange={(event) => { setReportHours(event.currentTarget.value); setReportSaved(false); }} placeholder="0" /></label><span>h</span></section>
       <div className="studyJournalLectureProgress" aria-label={`${weekLabel}の完了コマ数 ${weeklyCompletedLectures}、ノルマ ${state.weeklyLectureQuota ?? "未設定"}、目標 ${state.weeklyLectureTarget ?? "未設定"}`}>
-        <span>週のコマ数<br />完了 / ノルマ / 目標</span><strong>{weeklyCompletedLectures}/{state.weeklyLectureQuota ?? "—"}/{state.weeklyLectureTarget ?? "—"}</strong>
+        <span>週のコマ数</span>
+        <span>完了 <strong>{weeklyCompletedLectures}</strong> / ノルマ <strong>{state.weeklyLectureQuota ?? "—"}</strong> / 目標 <strong>{state.weeklyLectureTarget ?? "—"}</strong></span>
       </div>
       <button className="studyCreateLecture" type="button" onClick={() => openReportEntry("learning")}>＋ 講義を作成</button>
     </div>}
