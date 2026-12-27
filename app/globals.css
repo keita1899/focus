@@ -257,8 +257,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 @media (max-width: 540px) { .studyGoalWeeks li { grid-template-columns: minmax(0, 1fr); gap: 3px; } }
 .studyJournalLectureProgress { display: flex; align-items: center; gap: 6px; min-height: 36px; border: 1px solid #d8e1fa; border-radius: 8px; background: white; padding: 0 8px; white-space: nowrap; }
 .studyJournalLectureProgress > span { color: var(--muted); font-size: .72rem; font-weight: 800; }
-.studyJournal .studyDailyReportSimple { background: transparent; padding: 0; }
-.studyJournal .studyDailyReportSimple.hasLecture { border-radius: 16px; background: white; padding: 20px; }
+.studyJournal .studyDailyReportFrame { min-width: 0; border-radius: 16px; background: white; padding: clamp(12px, 2vw, 20px); }
 .studyJournalListHeader { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #d8e1fa; padding-bottom: 12px; }
 .studyJournalListHeader h2 { color: #111827; font-size: 1.25rem; }
 .studyJournalListHeader span { color: var(--muted); font-weight: 800; }
