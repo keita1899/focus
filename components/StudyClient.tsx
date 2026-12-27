@@ -384,10 +384,11 @@ const getEntryUnderstandingLevels = (levels: UnderstandingLevel[], isEditing: bo
 
 type ReviewFields = Pick<ReportReview, "cue" | "text" | "understandingLevelId">;
 
-function JournalReviewForm({ initial, levels, units, onSave, onCancel }: {
+function JournalReviewForm({ initial, levels, units, initialUnitId = "", onSave, onCancel }: {
   initial?: ReviewFields;
   levels: UnderstandingLevel[];
   units?: StudyUnit[];
+  initialUnitId?: string;
   onSave: (item: ReviewFields, unit?: StudyUnit) => void;
   onCancel: () => void;
 }) {
@@ -398,11 +399,12 @@ function JournalReviewForm({ initial, levels, units, onSave, onCancel }: {
     text: initial?.text || "",
     understandingLevelId: entryLevels.find((level) => level.id === initial?.understandingLevelId)?.id || defaultLevelId,
   });
-  const [unitId, setUnitId] = useState("");
+  const defaultUnitId = units?.some((unit) => unit.id === initialUnitId) ? initialUnitId : "";
+  const [unitId, setUnitId] = useState(defaultUnitId);
   const selectedUnit = units?.find((unit) => unit.id === unitId);
   const hasContent = Boolean(draft.cue?.trim() || draft.text.trim());
   const canSave = hasContent && (!units || Boolean(selectedUnit));
-  const formRef = useCloseEmptyJournalForm(!hasContent && draft.understandingLevelId === defaultLevelId && !unitId, onCancel);
+  const formRef = useCloseEmptyJournalForm(!hasContent && draft.understandingLevelId === defaultLevelId && unitId === defaultUnitId, onCancel);
   return <form className="studyJournalCardForm" ref={formRef} onSubmit={(event) => {
     event.preventDefault();
     if (!canSave) return;
@@ -1138,6 +1140,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
       ? { lectureKey: `${reportDate}:${initialJournalSelection.lectureId}`, unitId: initialJournalSelection.unitId }
       : null,
   );
+  const [lastUnitReviewUnitId, setLastUnitReviewUnitId] = useState("");
   const [journalUnitPickerKey, setJournalUnitPickerKey] = useState<string | null>(null);
   const [viewingReportEntry, setViewingReportEntry] = useState<{ type: ReportEntryTab; index: number; date?: string; item?: ReportViewItem } | null>(null);
   const [viewingReviewContent, setViewingReviewContent] = useState(false);
@@ -2002,6 +2005,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
 
   const addUnitReview = (fields: ReviewFields, unit?: StudyUnit) => {
     if (!unit) return;
+    setLastUnitReviewUnitId(unit.id);
     const registrationDate = date();
     const item: ReportReview = { ...fields, unitReview: true, unitId: unit.id, subject: unit.subject, createdAt: now() };
     if (reportDate === registrationDate) {
@@ -2173,7 +2177,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
               <div className="studyJournalLecturePanel" id="study-journal-lecture-panel" role="tabpanel" aria-labelledby={`study-journal-lecture-tab-${selectedDailyLectureIndex}`}>
                 {isUnitReviewTab ? <>
                   <JournalCardList key={reportDate} addLabel="単元の復習を追加" reorderable
-                    renderForm={canAddUnitReview && state.units.length ? (close) => <JournalReviewForm units={state.units} levels={state.understandingLevels} onCancel={close}
+                    renderForm={canAddUnitReview && state.units.length ? (close) => <JournalReviewForm units={state.units} initialUnitId={lastUnitReviewUnitId} levels={state.understandingLevels} onCancel={close}
                       onSave={(fields, unit) => { addUnitReview(fields, unit); close(); }} /> : undefined}>
                     {orderedDailyUnitReviews.map(({ item, index }) => renderJournalReview(item, index, [item.subject, getUnitName(item.unitId)].filter(Boolean).join(" / ")))}
                   </JournalCardList>
