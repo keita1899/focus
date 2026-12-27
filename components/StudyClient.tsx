@@ -2169,6 +2169,21 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
         {section === "daily" && (
           <section className="studyDaily studyJournal">
             <header className="studyJournalDateHeader"><section className="studyJournalGoals"><label className="monthlyGoal"><span><b aria-hidden="true">⚑</b>{reportDateValue.getMonth() + 1}月の目標</span><InlineEditableText value={state.monthlyGoals[monthKey] || ""} placeholder="目標を設定" ariaLabel="月間目標" onChange={(value) => setState((current) => ({ ...current, monthlyGoals: { ...current.monthlyGoals, [monthKey]: value } }))} />{isMonthEnd && <a className="studyReflectionReminder" href={`/study?page=reflection&type=month&date=${reportDate}`}>振り返り</a>}</label><label className="weeklyGoal"><span>今週の目標 <small>{weekLabel}</small></span><InlineEditableText value={state.weeklyGoals[weekKey] || ""} placeholder="目標を設定" ariaLabel="週間目標" onChange={(value) => setState((current) => ({ ...current, weeklyGoals: { ...current.weeklyGoals, [weekKey]: value } }))} /></label></section></header>
+            <nav className="studyJournalWeekDates" aria-label="週の日報">
+              {Array.from({ length: 7 }, (_, offset) => {
+                const day = new Date(weekMonday);
+                day.setDate(day.getDate() + offset);
+                const key = localDateKey(day);
+                const selected = key === reportDate;
+                const weekday = "日月火水木金土"[day.getDay()];
+                return <button key={key} type="button" aria-current={selected ? "date" : undefined}
+                  aria-label={`${day.getFullYear()}年${day.getMonth() + 1}月${day.getDate()}日（${weekday}）の日報`}
+                  onClick={() => { if (!selected) handleReportDateChange(key); }}>
+                  <time dateTime={key}>{day.getMonth() + 1}/{day.getDate()}</time>
+                  <small>{weekday}</small>
+                </button>;
+              })}
+            </nav>
             {reportDateControls}
             {dailyLectureTabs.length > 0 && <section className={`studyCard studyDailyReportForm studyDailyReportSimple${hasDailyLecture || isUnitReviewTab ? " hasLecture" : ""}`}>
               <header className="studyJournalListHeader">

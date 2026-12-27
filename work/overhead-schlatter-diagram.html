@@ -1,0 +1,39 @@
+<div id="overhead-schlatter">
+  <style>
+    #overhead-schlatter svg { display: block; width: 100%; }
+    #overhead-schlatter text { fill: var(--foreground); }
+  </style>
+  <svg height="248" role="img" aria-label="予算線は0時間で1,600円、予定配賦線は0時間で0円から始まる。実際12時間の縦線上に、実際発生額3,000円、予算許容額2,800円、予定配賦額2,400円が並ぶ。２本の線は基準16時間、3,200円で交わる。">
+    <text x="6%" y="17" class="text-small">製造間接費（円）</text>
+    <g stroke="var(--muted-foreground)">
+      <line x1="7%" y1="192" x2="96%" y2="192"/>
+      <line x1="7%" y1="192" x2="7%" y2="26"/>
+      <g stroke-opacity=".65" stroke-dasharray="3 4">
+        <line x1="58%" y1="48" x2="58%" y2="192"/>
+        <line x1="75%" y1="38.4" x2="75%" y2="192"/>
+        <line x1="7%" y1="115.2" x2="58%" y2="115.2"/>
+      </g>
+    </g>
+    <line x1="7%" y1="115.2" x2="75%" y2="38.4" stroke="var(--viz-series-1)" stroke-width="2"/>
+    <line x1="7%" y1="192" x2="75%" y2="38.4" stroke="var(--viz-series-2)" stroke-width="2"/>
+    <text x="10%" y="86" class="text-small">予算線</text>
+    <text x="12%" y="106" class="text-small">固定費 1,600</text>
+    <text x="20%" y="175" class="text-small">予定配賦線</text>
+    <circle cx="58%" cy="48" r="3.5" fill="var(--foreground)"/>
+    <circle cx="58%" cy="57.6" r="3.5" fill="var(--viz-series-1)"/>
+    <circle cx="58%" cy="76.8" r="3.5" fill="var(--viz-series-2)"/>
+    <circle cx="75%" cy="38.4" r="3.5" fill="var(--foreground)"/>
+    <text x="76%" y="30" class="text-small">3,200</text>
+    <g class="text-small" text-anchor="end">
+      <text x="55%" y="40">実際 3,000</text>
+      <text x="55%" y="61">予算 2,800</text>
+      <text x="60%" y="105" text-anchor="start">配賦 2,400</text>
+    </g>
+    <g class="text-small" text-anchor="middle">
+      <text x="7%" y="214">0</text>
+      <text x="56%" y="214">実際 12</text>
+      <text x="78%" y="214">基準 16</text>
+    </g>
+    <text x="96%" y="236" text-anchor="end" class="text-small">操業度（時間）</text>
+  </svg>
+</div>
