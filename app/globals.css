@@ -200,10 +200,11 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDaily { display: grid; gap: 16px; }
 .studyJournal { gap: 15px; }
 .studyJournalDateHeader { padding: 4px 2px; }
-.studyJournalWeekDates { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.studyJournalWeekDates { display: grid; grid-template-columns: clamp(24px, 6vw, 36px) repeat(7, minmax(0, 1fr)) clamp(24px, 6vw, 36px); gap: 4px; }
 .studyJournalWeekDates button { display: grid; place-items: center; align-content: center; min-height: 44px; padding: 3px 0; border: 0; border-bottom: 2px solid transparent; border-radius: 6px 6px 0 0; background: transparent; color: #254c82; font-size: .85rem; font-weight: 800; cursor: pointer; }
 .studyJournalWeekDates button:hover, .studyJournalWeekDates button[aria-current="date"] { background: #d3e1fa; }
 .studyJournalWeekDates button[aria-current="date"] { border-bottom-color: #3159a7; }
+.studyJournalWeekDates .studyJournalWeekArrow { font-size: 1.5rem; line-height: 1; }
 .studyJournalWeekDates small { font-size: .7rem; }
 .studyShell .studyJournalDateHeader h1 { display: inline; color: #111827; font-size: clamp(1.9rem, 4vw, 2.7rem); letter-spacing: -.04em; }
 .studyJournalDateSummary { display: none; }

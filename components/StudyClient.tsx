@@ -2170,6 +2170,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
           <section className="studyDaily studyJournal">
             <header className="studyJournalDateHeader"><section className="studyJournalGoals"><label className="monthlyGoal"><span><b aria-hidden="true">⚑</b>{reportDateValue.getMonth() + 1}月の目標</span><InlineEditableText value={state.monthlyGoals[monthKey] || ""} placeholder="目標を設定" ariaLabel="月間目標" onChange={(value) => setState((current) => ({ ...current, monthlyGoals: { ...current.monthlyGoals, [monthKey]: value } }))} />{isMonthEnd && <a className="studyReflectionReminder" href={`/study?page=reflection&type=month&date=${reportDate}`}>振り返り</a>}</label><label className="weeklyGoal"><span>今週の目標 <small>{weekLabel}</small></span><InlineEditableText value={state.weeklyGoals[weekKey] || ""} placeholder="目標を設定" ariaLabel="週間目標" onChange={(value) => setState((current) => ({ ...current, weeklyGoals: { ...current.weeklyGoals, [weekKey]: value } }))} /></label></section></header>
             <nav className="studyJournalWeekDates" aria-label="週の日報">
+              <button className="studyJournalWeekArrow" type="button" aria-label="前の週へ" onClick={() => moveReportDate(-7)}>‹</button>
               {Array.from({ length: 7 }, (_, offset) => {
                 const day = new Date(weekMonday);
                 day.setDate(day.getDate() + offset);
@@ -2183,6 +2184,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
                   <small>{weekday}</small>
                 </button>;
               })}
+              <button className="studyJournalWeekArrow" type="button" aria-label="次の週へ" onClick={() => moveReportDate(7)}>›</button>
             </nav>
             <section className="studyCard studyDailyReportForm studyDailyReportFrame" aria-label="日報">
               {reportDateControls}
