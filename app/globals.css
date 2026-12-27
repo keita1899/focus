@@ -788,6 +788,7 @@ article.reviewMissingContent::after { content: "内容未入力"; border: 1px so
 .studyStandaloneList > button { display: grid; gap: 5px; border: 0; border-bottom: 1px solid #d8e1fa; background: transparent; color: var(--ink); padding: 15px 2px; text-align: left; }
 .studyStandaloneList > button:last-child { border-bottom: 0; }
 .studyStandaloneList small { color: var(--muted); }
+.studyReviewHistoryLinks { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 10px 0; }
 .studyDrillsPage, .studyDrillMaster, .studyDrillList, .studyDrillDetail, .studyDrillEditor { display: grid; align-content: start; gap: 16px; min-width: 0; }
 .studyDrillLayout { display: grid; grid-template-columns: minmax(190px, 260px) minmax(0, 1fr); align-items: start; gap: 16px; }
 .studyDrillKinds, .studyDrillActions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }

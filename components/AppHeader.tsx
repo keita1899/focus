@@ -13,10 +13,9 @@ function getTodayLabel() {
 }
 
 const studyMainLinks = [
-  ["lectures", "講義"], ["review", "復習"], ["drills", "答練"], ["english", "英語対策"],
+  ["lectures", "講義"], ["units", "単元"], ["review", "復習"], ["drills", "答練"], ["english", "英語対策"],
 ] as const;
 const studyLinkGroups = [
-  { label: "学習記録", links: [["units", "単元"], ["doubts", "疑問点"], ["problems", "問題"]] },
   { label: "計画", links: [["goals", "目標"], ["reflection", "振り返り"]] },
 ] as const;
 
