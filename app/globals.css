@@ -289,7 +289,8 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 @media (hover: none) { .studyJournalUnitActions .studyJournalUnitDelete { opacity: 1; } }
 .studyJournalUnitTitle { padding-right: 32px; font-size: 1.15rem; }
 .studyJournalUnitOneLine { display: grid; gap: 4px; margin-block: 6px; color: var(--muted); font-size: .82rem; font-weight: 800; }
-.studyDailyReportSimple .studyJournalUnitOneLine input { font-size: .95rem; font-weight: 500; }
+.studyDailyReportSimple .studyJournalUnitOneLine input { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding-inline: 0; font-size: .95rem; font-weight: 500; }
+.studyDailyReportSimple .studyJournalUnitOneLine input:focus { outline: none; border-bottom-color: #3159a7; box-shadow: 0 1px #3159a7; }
 .studyJournalUnitText > span { color: var(--muted); }
 .studyJournalUnitPicker { width: min(100% - 32px, 440px); border: 0; border-radius: 14px; padding: 0; box-shadow: 0 24px 70px rgba(22,38,72,.28); }
 .studyJournalUnitPicker::backdrop { background: rgba(19, 31, 57, .52); }
