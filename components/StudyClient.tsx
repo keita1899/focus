@@ -291,6 +291,7 @@ function JournalUnitNote({ item, unitName, onSave, onDelete }: {
   onSave: (fields: Partial<Pick<ReportLearned, "text" | "oneLineSummary">>) => void;
   onDelete: () => void;
 }) {
+  const [bodyMode, setBodyMode] = useState<ReportViewMode>("editor");
   return <article>
     <div className="studyJournalUnitActions">
       {item.text.trim() && <StudyCopyButton className="studyJournalUnitCopy" label="単元の内容をコピー" text={item.text} />}
@@ -301,9 +302,19 @@ function JournalUnitNote({ item, unitName, onSave, onDelete }: {
       この講義の単元を一言でまとめると
       <input type="text" value={item.oneLineSummary ?? ""} onChange={(event) => onSave({ oneLineSummary: event.currentTarget.value })} />
     </label>
-    <textarea className="studyJournalUnitBody" aria-label="単元の本文" placeholder="本文を入力" value={item.text} rows={1}
-      onChange={(event) => onSave({ text: event.currentTarget.value })}
-      ref={(field) => { if (field) resizeTextarea(field); }} />
+    <div className="studyJournalMarkdownTabs" role="group" aria-label="本文の表示切り替え">
+      {reportViewModeOptions.map(({ mode, label, icon }) => <button key={mode} type="button"
+        className={bodyMode === mode ? "active" : undefined} aria-pressed={bodyMode === mode}
+        aria-label={label} title={label} onClick={() => setBodyMode(mode)}>{icon}</button>)}
+    </div>
+    <div className={`studyJournalUnitBodyPanes${bodyMode === "split" ? " split" : ""}`}>
+      {bodyMode !== "preview" && <textarea className="studyJournalUnitBody" aria-label="単元の本文" placeholder="本文を入力" value={item.text} rows={1}
+        onChange={(event) => onSave({ text: event.currentTarget.value })}
+        ref={(field) => { if (field) resizeTextarea(field); }} />}
+      {bodyMode !== "editor" && <div className="studyLectureMarkdownBody studyJournalUnitBodyPreview" role="region" aria-label="本文のプレビュー">
+        {item.text.trim() ? <MarkdownPreview markdown={item.text} /> : <p className="emptyText">本文はまだありません。</p>}
+      </div>}
+    </div>
   </article>;
 }
 
