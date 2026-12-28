@@ -291,12 +291,6 @@ function JournalUnitNote({ item, unitName, onSave, onDelete }: {
   onSave: (fields: Partial<Pick<ReportLearned, "text" | "oneLineSummary">>) => void;
   onDelete: () => void;
 }) {
-  const [editing, setEditing] = useState(false);
-  const [previewHeight, setPreviewHeight] = useState(0);
-  const startEditing = (preview: HTMLDivElement) => {
-    setPreviewHeight(Math.ceil(preview.getBoundingClientRect().height));
-    setEditing(true);
-  };
   return <article>
     <div className="studyJournalUnitActions">
       {item.text.trim() && <StudyCopyButton className="studyJournalUnitCopy" label="単元の内容をコピー" text={item.text} />}
@@ -307,30 +301,9 @@ function JournalUnitNote({ item, unitName, onSave, onDelete }: {
       この講義の単元を一言でまとめると
       <input type="text" value={item.oneLineSummary ?? ""} onChange={(event) => onSave({ oneLineSummary: event.currentTarget.value })} />
     </label>
-    {!editing ? <div className="studyJournalUnitText studyLectureMarkdownBody" role="button" tabIndex={0} aria-label="単元の内容を編集"
-      onDoubleClick={(event) => startEditing(event.currentTarget)}
-      onKeyDown={(event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        startEditing(event.currentTarget);
-      }}>
-      {item.text ? <MarkdownPreview markdown={item.text} /> : <span>ダブルクリックして内容を入力</span>}
-    </div> : <form className="studyJournalUnitForm" onSubmit={(event) => {
-      event.preventDefault();
-      setEditing(false);
-    }}>
-      <textarea autoFocus aria-label="単元の内容" value={item.text} rows={1} style={{ minHeight: Math.max(70, previewHeight) }}
-        onChange={(event) => onSave({ text: event.currentTarget.value })}
-        ref={(field) => {
-          if (!field) return;
-          field.style.height = "auto";
-          const borderHeight = field.offsetHeight - field.clientHeight;
-          field.style.height = `${field.scrollHeight + borderHeight}px`;
-        }} />
-      <div>
-        <button type="submit">完了</button>
-      </div>
-    </form>}
+    <textarea className="studyJournalUnitBody" aria-label="単元の本文" placeholder="本文を入力" value={item.text} rows={1}
+      onChange={(event) => onSave({ text: event.currentTarget.value })}
+      ref={(field) => { if (field) resizeTextarea(field); }} />
   </article>;
 }
 
@@ -1327,7 +1300,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     const submitStudyForm = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.repeat || !(event.metaKey || event.ctrlKey) || event.key !== "Enter") return;
       const focusedForm = event.target instanceof HTMLElement
-        ? event.target.closest<HTMLFormElement>(".studyJournalCardForm, .studyJournalUnitForm")
+        ? event.target.closest<HTMLFormElement>(".studyJournalCardForm")
         : null;
       const form = document.querySelector<HTMLFormElement>(".studyAnswerModalBackdrop form") || focusedForm;
       const submitButton = form?.querySelector<HTMLButtonElement>('button[type="submit"]:not(:disabled)');
