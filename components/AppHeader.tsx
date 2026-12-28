@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 
+import { appSaveStatusEvent } from "../lib/app-state-saver";
 import { SignOutButton } from "./AuthControls";
 
 function getTodayLabel() {
@@ -24,6 +25,21 @@ export default function AppHeader() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [todayLabel, setTodayLabel] = useState(() => getTodayLabel());
+  const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const showSaveError = ({ detail }: Event & { detail?: { path: string; error: string | null } }) => {
+      if (!detail) return;
+      const { path, error } = detail;
+      setSaveErrors((current) => {
+        const next = { ...current };
+        if (error) next[path] = error;
+        else delete next[path];
+        return next;
+      });
+    };
+    window.addEventListener(appSaveStatusEvent, showSaveError);
+    return () => window.removeEventListener(appSaveStatusEvent, showSaveError);
+  }, []);
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
   const [isStudySettingsOpen, setIsStudySettingsOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
@@ -93,7 +109,7 @@ export default function AppHeader() {
     return () => window.removeEventListener("keydown", goHome);
   }, [pathname]);
 
-  return (
+  return (<>
     <header className={`topbar${isMobileNavOpen ? " mobileNavOpen" : ""}`}>
       {isMobileNavOpen && <button className="mobileNavOverlay" type="button" aria-label="メニューを閉じる" onClick={() => setIsMobileNavOpen(false)} />}
       <button className="mobileNavToggle" type="button" aria-label="メニュー" aria-expanded={isMobileNavOpen} onClick={() => setIsMobileNavOpen((current) => !current)}><span /><span /><span /></button>
@@ -161,5 +177,10 @@ export default function AppHeader() {
       </div>
       </>}
     </header>
-  );
+    {Object.keys(saveErrors).length > 0 && <aside className="appSaveError" role="alert">
+      {Object.values(saveErrors).includes("conflict")
+        ? "別のタブで同じデータが更新されたため保存できませんでした。入力内容を控えて、ページを再読み込みしてください。"
+        : "変更を保存できませんでした。入力内容を控えて、接続を確認してください。"}
+    </aside>}
+  </>);
 }

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getUserId } from "../../../lib/auth-user";
+import { saveAppState } from "../../../lib/save-app-state";
 import { prisma } from "../../../lib/prisma";
 
 const plannerKey = "focus-planner-state-v1";
@@ -31,51 +32,32 @@ export async function GET() {
   });
 }
 
-export async function PUT(request: Request) {
-  const userId = await getUserId();
+export const PUT = saveAppState(plannerKey, async (tx, userId, previous, next) => {
+  const readGoals = (value: unknown): Record<string, unknown> =>
+    value && typeof value === "object" ? value as Record<string, unknown> : {};
+  const annualGoalsByPeriod = Object.entries(readGoals(next.annualGoalsByPeriod)).filter(([key, goals]) =>
+    JSON.stringify(goals) !== JSON.stringify(readGoals(previous.annualGoalsByPeriod)[key]));
+  const monthGoals = Object.entries(readGoals(readGoals(next.goalsByPeriod).month)).filter(([key, goal]) =>
+    goal !== readGoals(readGoals(previous.goalsByPeriod).month)[key]);
+  if (!annualGoalsByPeriod.length && !monthGoals.length) return;
 
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const value = await request.json();
-  const key = getPlannerKey(userId);
-
-  await prisma.appState.upsert({
-    where: { key },
-    create: {
-      key,
-      userId,
-      value: JSON.stringify(value),
-    },
-    update: {
-      value: JSON.stringify(value),
-    },
-  });
-
-  const roadmapState = await prisma.appState.findUnique({
+  const roadmapState = await tx.appState.findUnique({
     where: { key: getRoadmap2Key(userId) },
   });
   const roadmap = roadmapState ? JSON.parse(roadmapState.value) as Record<string, unknown> : {};
   const existingYears = roadmap.years && typeof roadmap.years === "object"
     ? roadmap.years as Record<string, { annualGoals?: unknown; months?: unknown }>
     : {};
-  const annualGoalsByPeriod = value.annualGoalsByPeriod && typeof value.annualGoalsByPeriod === "object"
-    ? value.annualGoalsByPeriod as Record<string, unknown>
-    : {};
-  const monthGoals = value.goalsByPeriod?.month && typeof value.goalsByPeriod.month === "object"
-    ? value.goalsByPeriod.month as Record<string, unknown>
-    : {};
   const years = { ...existingYears };
 
-  Object.entries(annualGoalsByPeriod).forEach(([year, goals]) => {
+  annualGoalsByPeriod.forEach(([year, goals]) => {
     const current = years[year] || { annualGoals: [""], months: [] };
     years[year] = {
       ...current,
       annualGoals: Array.isArray(goals) ? goals.filter((goal): goal is string => typeof goal === "string").slice(0, 5) : [""],
     };
   });
-  Object.entries(monthGoals).forEach(([monthKey, goal]) => {
+  monthGoals.forEach(([monthKey, goal]) => {
     const [year, rawMonth] = monthKey.split("-");
     const month = Number(rawMonth);
     if (!Number.isInteger(month) || month < 1 || month > 12) return;
@@ -90,7 +72,7 @@ export async function PUT(request: Request) {
     };
   });
 
-  await prisma.appState.upsert({
+  await tx.appState.upsert({
     where: { key: getRoadmap2Key(userId) },
     create: {
       key: getRoadmap2Key(userId),
@@ -100,5 +82,4 @@ export async function PUT(request: Request) {
     update: { value: JSON.stringify({ ...roadmap, years }) },
   });
 
-  return NextResponse.json({ ok: true });
-}
+});

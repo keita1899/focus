@@ -1,26 +1,10 @@
 "use client";
 
+import { createAppStateSaver } from "../lib/app-state-saver";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 
-type Roadmap2Month = {
-  month: number;
-  goal: string;
-};
-
-type Roadmap2Year = {
-  annualGoals: string[];
-  months: Roadmap2Month[];
-};
-
-type Roadmap2State = {
-  selectedYear: number;
-  years: Record<string, Roadmap2Year>;
-};
-
-type PlannerGoals = {
-  goalsByPeriod?: { month?: Record<string, string> };
-  annualGoalsByPeriod?: Record<string, string[]>;
-};
+import { createMonth, createYearPlan, monthLabels, normalizeRoadmap2State, type Roadmap2State, type Roadmap2Year } from "../lib/roadmap2-state";
 
 type Roadmap2ClientProps = {
   initialValue: unknown;
@@ -28,86 +12,9 @@ type Roadmap2ClientProps = {
   embedded?: boolean;
 };
 
-const monthLabels = Array.from({ length: 12 }, (_, index) => `${index + 1}月`);
-
-function createMonth(month: number): Roadmap2Month {
-  return { month, goal: "" };
-}
-
-function createYearPlan(): Roadmap2Year {
-  return {
-    annualGoals: [""],
-    months: Array.from({ length: 12 }, (_, index) => createMonth(index + 1)),
-  };
-}
-
-function createInitialRoadmap2State(): Roadmap2State {
-  const year = new Date().getFullYear();
-  return { selectedYear: year, years: { [String(year)]: createYearPlan() } };
-}
-
-function normalizeMonth(value: unknown, month: number): Roadmap2Month {
-  const source = value && typeof value === "object" ? (value as Partial<Roadmap2Month>) : {};
-  return {
-    month,
-    goal: typeof source.goal === "string" ? source.goal : "",
-  };
-}
-
-function normalizeYearPlan(value: unknown): Roadmap2Year {
-  const source = value && typeof value === "object" ? (value as { annualGoals?: unknown; annualGoal?: unknown; months?: unknown }) : {};
-  const rawGoals = Array.isArray(source.annualGoals)
-    ? source.annualGoals.filter((goal): goal is string => typeof goal === "string")
-    : typeof source.annualGoal === "string"
-      ? [source.annualGoal]
-      : [];
-  const rawMonths = Array.isArray(source.months) ? source.months : [];
-
-  return {
-    annualGoals: (rawGoals.length ? rawGoals : [""]).slice(0, 5),
-    months: Array.from({ length: 12 }, (_, index) => {
-      const month = index + 1;
-      const existing = rawMonths.find(
-        (item) => item && typeof item === "object" && (item as Partial<Roadmap2Month>).month === month,
-      );
-      return normalizeMonth(existing, month);
-    }),
-  };
-}
-
-function normalizeRoadmap2State(value: unknown, plannerValue: unknown): Roadmap2State {
-  const fallback = createInitialRoadmap2State();
-  const source = value && typeof value === "object" ? (value as Partial<Roadmap2State>) : {};
-  const selectedYear = typeof source.selectedYear === "number" && Number.isInteger(source.selectedYear)
-    ? source.selectedYear
-    : fallback.selectedYear;
-  const rawYears = source.years && typeof source.years === "object" ? source.years : {};
-  const years = Object.fromEntries(
-    Object.entries(rawYears).map(([year, plan]) => [year, normalizeYearPlan(plan)]),
-  );
-  const planner = plannerValue && typeof plannerValue === "object" ? plannerValue as PlannerGoals : {};
-
-  Object.entries(planner.annualGoalsByPeriod || {}).forEach(([year, goals]) => {
-    const plan = years[year] || createYearPlan();
-    years[year] = { ...plan, annualGoals: (goals.length ? goals : [""]).slice(0, 5) };
-  });
-  Object.entries(planner.goalsByPeriod?.month || {}).forEach(([monthKey, goal]) => {
-    const [year, monthValue] = monthKey.split("-");
-    const month = Number(monthValue);
-    if (!Number.isInteger(month) || month < 1 || month > 12) return;
-    const plan = years[year] || createYearPlan();
-    years[year] = {
-      ...plan,
-      months: plan.months.map((item) => item.month === month ? { ...item, goal } : item),
-    };
-  });
-
-  if (!years[String(selectedYear)]) years[String(selectedYear)] = createYearPlan();
-  return { selectedYear, years };
-}
-
 export default function Roadmap2Client({ initialValue, initialPlannerValue, embedded = false }: Roadmap2ClientProps) {
   const [roadmap, setRoadmap] = useState<Roadmap2State>(() => normalizeRoadmap2State(initialValue, initialPlannerValue));
+  const [saver] = useState(() => createAppStateSaver("/api/roadmap2", roadmap));
   const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth() + 1);
   const [isComposing, setIsComposing] = useState(false);
   const hasMountedRef = useRef(false);
@@ -136,7 +43,7 @@ export default function Roadmap2Client({ initialValue, initialPlannerValue, embe
       while (pendingSaveRef.current) {
         const value = pendingSaveRef.current;
         pendingSaveRef.current = null;
-        await fetch("/api/roadmap2", { method: "PUT", headers: { "Content-Type": "application/json" }, body: value, keepalive: true }).catch(() => undefined);
+        await saver.save(JSON.parse(value));
       }
       isSavingRef.current = false;
     })();

@@ -2,7 +2,7 @@
 
 import { FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactElement, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { getStudyStateChanges, StudyStateConflict } from "../lib/study-state-changes";
+import { getStateChanges, StateConflict } from "../lib/state-changes";
 import { nextStudyRounds } from "../lib/study-rounds";
 import { getStudySection, type StudySection } from "../lib/study-section";
 import {
@@ -1049,7 +1049,7 @@ function normalize(value: unknown): State {
 }
 
 async function save(before: State, after: State) {
-  const changes = getStudyStateChanges(JSON.parse(JSON.stringify(before)), JSON.parse(JSON.stringify(after)));
+  const changes = getStateChanges(JSON.parse(JSON.stringify(before)), JSON.parse(JSON.stringify(after)));
   if (!changes.length) return;
   const body = JSON.stringify({ changes });
   const response = await fetch("/api/study", {
@@ -1058,7 +1058,7 @@ async function save(before: State, after: State) {
     body,
     keepalive: new Blob([body]).size <= 60 * 1024,
   });
-  if (response.status === 409) throw new StudyStateConflict();
+  if (response.status === 409) throw new StateConflict();
   if (!response.ok) throw new Error(`Study save failed: ${response.status}`);
 }
 
@@ -1311,7 +1311,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
         } catch (error) {
           if (pendingSave.current) continue;
           saving.current = false;
-          setSaveStatus(error instanceof StudyStateConflict ? "conflict" : "failed");
+          setSaveStatus(error instanceof StateConflict ? "conflict" : "failed");
           return;
         }
       }

@@ -1,6 +1,8 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { createAppStateSaver } from "../lib/app-state-saver";
+
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type ShoppingCategory = { id: string; name: string; color: string };
 type ShoppingItem = { id: string; categoryId: string; title: string; price?: number; done: boolean; scheduledYear?: number; scheduledMonth?: number };
@@ -15,9 +17,7 @@ function createId(prefix: string) { return `${prefix}-${Date.now()}-${Math.rando
 function createDefaultState(): ShoppingState { return { categories: [{ id: "shopping-category-default", name: "買い物", color: defaultCategoryColor }], items: [] }; }
 function createItemDraft(categoryId: string): ItemDraft { return { categoryId, title: "", done: false }; }
 
-function saveShoppingList(value: string) {
-  return fetch("/api/shopping-list", { method: "PUT", headers: { "Content-Type": "application/json" }, body: value, keepalive: true }).catch(() => undefined);
-}
+
 
 function normalizeState(value: unknown): ShoppingState {
   if (!value || typeof value !== "object") return createDefaultState();
@@ -43,6 +43,7 @@ function normalizeState(value: unknown): ShoppingState {
 
 export default function ShoppingListClient({ initialValue }: ShoppingListClientProps) {
   const [shopping, setShopping] = useState<ShoppingState>(() => normalizeState(initialValue));
+  const [saver] = useState(() => createAppStateSaver("/api/shopping-list", shopping));
   const [itemEditor, setItemEditor] = useState<{ id: string | null; draft: ItemDraft } | null>(null);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
@@ -50,8 +51,6 @@ export default function ShoppingListClient({ initialValue }: ShoppingListClientP
   const [selectedCategoryId, setSelectedCategoryId] = useState("all");
   const [sortDirections, setSortDirections] = useState<Record<ShoppingSortKey, "asc" | "desc">>({ year: "asc", month: "asc" });
   const [categorySortMode, setCategorySortMode] = useState<"grouped" | "created">("grouped");
-  const hasMountedRef = useRef(false);
-  const pendingSaveRef = useRef<string | null>(null);
 
   const sortedItems = useMemo(() => {
     const filteredItems = selectedCategoryId === "all" ? shopping.items : shopping.items.filter((item) => item.categoryId === selectedCategoryId);
@@ -72,18 +71,7 @@ export default function ShoppingListClient({ initialValue }: ShoppingListClientP
     });
   }, [categorySortMode, selectedCategoryId, shopping.categories, shopping.items, sortDirections]);
 
-  useEffect(() => {
-    if (!hasMountedRef.current) { hasMountedRef.current = true; return; }
-    const value = JSON.stringify(shopping);
-    pendingSaveRef.current = value;
-    void saveShoppingList(value).then(() => {
-      if (pendingSaveRef.current === value) pendingSaveRef.current = null;
-    });
-  }, [shopping]);
-
-  useEffect(() => () => {
-    if (pendingSaveRef.current) void saveShoppingList(pendingSaveRef.current);
-  }, []);
+  useEffect(() => { void saver.save(shopping); }, [saver, shopping]);
 
   function openNewItem() {
     const categoryId = selectedCategoryId !== "all" && shopping.categories.some((category) => category.id === selectedCategoryId)

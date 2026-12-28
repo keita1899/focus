@@ -1,6 +1,8 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { createAppStateSaver } from "../lib/app-state-saver";
+
+import { FormEvent, useEffect, useState } from "react";
 
 type FixedCost = { id: string; name: string; amount: number; isSubscription: boolean; isActive: boolean };
 type FixedCostsState = { items: FixedCost[] };
@@ -12,25 +14,19 @@ function normalizeState(value: unknown): FixedCostsState {
   return { items: Array.isArray(source.items) ? source.items.filter((item): item is FixedCost => Boolean(item) && typeof item.id === "string" && typeof item.name === "string" && typeof item.amount === "number").map((item) => ({ ...item, amount: Math.max(0, item.amount), isSubscription: Boolean(item.isSubscription), isActive: item.isActive !== false })) : [] };
 }
 
-function save(value: string) { return fetch("/api/fixed-costs", { method: "PUT", headers: { "Content-Type": "application/json" }, body: value, keepalive: true }).catch(() => undefined); }
+
 
 export default function FixedCostsClient({ initialValue }: { initialValue: unknown }) {
   const [state, setState] = useState(() => normalizeState(initialValue));
+  const [saver] = useState(() => createAppStateSaver("/api/fixed-costs", state));
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [isSubscription, setIsSubscription] = useState(false);
-  const hasMounted = useRef(false);
-  const pending = useRef<string | null>(null);
   const activeItems = state.items.filter((item) => item.isActive);
   const inactiveItems = state.items.filter((item) => !item.isActive);
   const total = activeItems.reduce((sum, item) => sum + item.amount, 0);
 
-  useEffect(() => {
-    if (!hasMounted.current) { hasMounted.current = true; return; }
-    const value = JSON.stringify(state); pending.current = value;
-    void save(value).then(() => { if (pending.current === value) pending.current = null; });
-  }, [state]);
-  useEffect(() => () => { if (pending.current) void save(pending.current); }, []);
+  useEffect(() => { void saver.save(state); }, [saver, state]);
 
   function update(id: string, value: Partial<FixedCost>) { setState((current) => ({ items: current.items.map((item) => item.id === id ? { ...item, ...value } : item) })); }
   function add(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (!name.trim()) return; setState((current) => ({ items: [...current.items, { id: createId(), name: name.trim(), amount: Math.max(0, Number(amount) || 0), isSubscription, isActive: true }] })); setName(""); setAmount(""); setIsSubscription(false); }

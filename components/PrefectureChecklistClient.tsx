@@ -1,6 +1,8 @@
 "use client";
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { createAppStateSaver } from "../lib/app-state-saver";
+
+import { FormEvent, useEffect, useState } from "react";
 
 type ChecklistKind = "place" | "food" | "activity" | "other";
 type ChecklistItem = { id: string; title: string; kind: ChecklistKind; done: boolean };
@@ -41,25 +43,19 @@ function normalizeState(value: unknown): PrefectureState {
   };
 }
 
-function save(value: string) { return fetch("/api/prefecture-list", { method: "PUT", headers: { "Content-Type": "application/json" }, body: value, keepalive: true }).catch(() => undefined); }
+
 
 export default function PrefectureChecklistClient({ initialValue }: { initialValue: unknown }) {
   const [state, setState] = useState(() => normalizeState(initialValue));
+  const [saver] = useState(() => createAppStateSaver("/api/prefecture-list", state));
   const [selectedPrefecture, setSelectedPrefecture] = useState<string>(prefectureNames[0]);
   const [kind, setKind] = useState<ChecklistKind>("place");
   const [title, setTitle] = useState("");
-  const hasMounted = useRef(false);
-  const pending = useRef<string | null>(null);
   const entry = state.prefectures[selectedPrefecture] || emptyEntry();
   const visitedCount = prefectureNames.filter((name) => state.prefectures[name]?.visited).length;
   const sortedItems = [...entry.items].sort((left, right) => Number(left.done) - Number(right.done));
 
-  useEffect(() => {
-    if (!hasMounted.current) { hasMounted.current = true; return; }
-    const value = JSON.stringify(state); pending.current = value;
-    void save(value).then(() => { if (pending.current === value) pending.current = null; });
-  }, [state]);
-  useEffect(() => () => { if (pending.current) void save(pending.current); }, []);
+  useEffect(() => { void saver.save(state); }, [saver, state]);
 
   function updateEntry(updater: (current: PrefectureEntry) => PrefectureEntry) {
     setState((current) => ({ ...current, prefectures: { ...current.prefectures, [selectedPrefecture]: updater(current.prefectures[selectedPrefecture] || emptyEntry()) } }));

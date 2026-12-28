@@ -1,6 +1,8 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { createAppStateSaver } from "../lib/app-state-saver";
+
+import { FormEvent, useEffect, useMemo, useState } from "react";
 
 type WantCategory = { id: string; name: string; color: string };
 type WantItem = { id: string; categoryId: string; title: string; done: boolean; scheduledYear?: number; scheduledMonth?: number };
@@ -15,14 +17,7 @@ function createId(prefix: string) { return `${prefix}-${Date.now()}-${Math.rando
 function createDefaultState(): WantsState { return { categories: [{ id: "want-category-default", name: "やりたいこと", color: defaultCategoryColor }], items: [] }; }
 function createItemDraft(categoryId: string): ItemDraft { return { categoryId, title: "", done: false }; }
 
-function saveWants(value: string) {
-  return fetch("/api/wants", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: value,
-    keepalive: true,
-  }).catch(() => undefined);
-}
+
 
 function normalizeState(value: unknown): WantsState {
   if (!value || typeof value !== "object") return createDefaultState();
@@ -46,6 +41,7 @@ function normalizeState(value: unknown): WantsState {
 
 export default function WantsClient({ initialValue }: WantsClientProps) {
   const [wants, setWants] = useState<WantsState>(() => normalizeState(initialValue));
+  const [saver] = useState(() => createAppStateSaver("/api/wants", wants));
   const [itemEditor, setItemEditor] = useState<{ id: string | null; draft: ItemDraft } | null>(null);
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState("");
@@ -53,8 +49,6 @@ export default function WantsClient({ initialValue }: WantsClientProps) {
   const [selectedCategoryId, setSelectedCategoryId] = useState("all");
   const [sortDirections, setSortDirections] = useState<Record<WantsSortKey, "asc" | "desc">>({ year: "asc", month: "asc" });
   const [categorySortMode, setCategorySortMode] = useState<"grouped" | "created">("grouped");
-  const hasMountedRef = useRef(false);
-  const pendingSaveRef = useRef<string | null>(null);
   const sortedItems = useMemo(() => {
     const filteredItems = selectedCategoryId === "all" ? wants.items : wants.items.filter((item) => item.categoryId === selectedCategoryId);
     if (categorySortMode === "created") return [...filteredItems].sort((left, right) => Number(left.done) - Number(right.done));
@@ -74,18 +68,7 @@ export default function WantsClient({ initialValue }: WantsClientProps) {
     });
   }, [categorySortMode, selectedCategoryId, sortDirections, wants.categories, wants.items]);
 
-  useEffect(() => {
-    if (!hasMountedRef.current) { hasMountedRef.current = true; return; }
-    const value = JSON.stringify(wants);
-    pendingSaveRef.current = value;
-    void saveWants(value).then(() => {
-      if (pendingSaveRef.current === value) pendingSaveRef.current = null;
-    });
-  }, [wants]);
-
-  useEffect(() => () => {
-    if (pendingSaveRef.current) void saveWants(pendingSaveRef.current);
-  }, []);
+  useEffect(() => { void saver.save(wants); }, [saver, wants]);
 
   function openNewItem() {
     const categoryId = selectedCategoryId !== "all" && wants.categories.some((category) => category.id === selectedCategoryId)

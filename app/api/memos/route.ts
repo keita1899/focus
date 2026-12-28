@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { getUserId } from "../../../lib/auth-user";
+import { readStateChanges, saveStateTransaction } from "../../../lib/save-app-state";
+import { applyStateChanges, StateConflict } from "../../../lib/state-changes";
 import { prisma } from "../../../lib/prisma";
 
 type MemoPayload = {
@@ -39,27 +41,35 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const value = (await request.json()) as MemoPayload[];
-  const memos = Array.isArray(value) ? value : [];
+  let changes;
+  try {
+    changes = await readStateChanges(request);
+  } catch (error) {
+    if (!(error instanceof StateConflict)) throw error;
+    return NextResponse.json({ error: "Reload the page before saving" }, { status: 409 });
+  }
 
-  await prisma.$transaction([
-    prisma.memoBlock.deleteMany({ where: { userId } }),
-    prisma.memoBlock.createMany({
-      data: memos.map((memo, index) => ({
-        id: memo.id,
-        userId,
+  return saveStateTransaction(async (tx) => {
+    const current = await tx.memoBlock.findMany({
+      where: { userId },
+      orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      select: { id: true, title: true, markdown: true, viewMode: true },
+    });
+    const { blocks } = applyStateChanges({ blocks: current }, changes);
+    if (!Array.isArray(blocks)) throw new StateConflict();
+    const memos = blocks as MemoPayload[];
+    const ids = memos.flatMap((memo) => memo.id ? [memo.id] : []);
+    await tx.memoBlock.deleteMany({ where: { userId, id: { notIn: ids } } });
+    const existing = new Set(current.map((memo) => memo.id));
+    for (const [index, memo] of memos.entries()) {
+      const data = {
         title: memo.title || "ロードマップ",
         markdown: memo.markdown || "",
-        viewMode:
-          memo.viewMode === "split" ||
-          memo.viewMode === "preview" ||
-          memo.viewMode === "memo"
-            ? memo.viewMode
-            : "preview",
+        viewMode: memo.viewMode === "split" || memo.viewMode === "memo" ? memo.viewMode : "preview",
         sortOrder: index,
-      })),
-    }),
-  ]);
-
-  return NextResponse.json({ ok: true });
+      };
+      if (memo.id && existing.has(memo.id)) await tx.memoBlock.updateMany({ where: { userId, id: memo.id }, data });
+      else await tx.memoBlock.create({ data: { ...data, id: memo.id, userId } });
+    }
+  });
 }

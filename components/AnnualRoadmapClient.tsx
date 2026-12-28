@@ -1,46 +1,13 @@
 "use client";
 
+import { createAppStateSaver } from "../lib/app-state-saver";
+
 import { FormEvent, Fragment, useEffect, useRef, useState } from "react";
 import { withTaskDateWeekday } from "../lib/task-date";
 
-type RoadmapTask = { id: string; title: string; children: RoadmapTask[]; scheduledDate?: string; scheduledTime?: string; done?: boolean };
-type MonthPlan = { theme: string; mustDo: RoadmapTask[]; chores: RoadmapTask[]; other: RoadmapTask[] };
-type YearPlan = { title: string; themes: string[]; months: Record<string, MonthPlan> };
-type RoadmapState = { years: Record<string, YearPlan> };
-type TaskKind = "mustDo" | "chores" | "other";
+import { createTask, createYearPlan, monthLabels, normalizeAnnualRoadmap, type MonthPlan, type RoadmapState, type RoadmapTask, type TaskKind, type YearPlan } from "../lib/annual-roadmap";
 
-const monthLabels = Array.from({ length: 12 }, (_, index) => `${index + 1}月`);
 const taskLabels: Record<TaskKind, string> = { mustDo: "やるべきこと", chores: "その他のタスク", other: "その他" };
-
-function createTask(title = ""): RoadmapTask { return { id: `roadmap-task-${Date.now()}-${Math.random().toString(16).slice(2)}`, title, children: [] }; }
-function createMonthPlan(): MonthPlan { return { theme: "", mustDo: [createTask()], chores: [createTask()], other: [createTask()] }; }
-function createYearPlan(): YearPlan { return { title: "", themes: ["", "", ""], months: Object.fromEntries(monthLabels.map((_, index) => [String(index + 1), createMonthPlan()])) }; }
-function normalizeState(value: unknown, currentYear: number): RoadmapState {
-  const source = value && typeof value === "object" ? value as Partial<RoadmapState> : {};
-  const years: Record<string, YearPlan> = {};
-  Object.entries(source.years || {}).forEach(([year, raw]) => {
-    const plan = raw && typeof raw === "object" ? raw as Partial<YearPlan> : {};
-    const rawMonths = plan.months && typeof plan.months === "object" ? plan.months : {};
-    years[year] = {
-      title: typeof plan.title === "string" ? plan.title : "",
-      themes: Array.from({ length: 3 }, (_, index) => Array.isArray(plan.themes) && typeof plan.themes[index] === "string" ? plan.themes[index] : ""),
-      months: Object.fromEntries(monthLabels.map((_, index) => {
-        const rawMonth = rawMonths[String(index + 1)] as Partial<MonthPlan> | undefined;
-        const tasks = (kind: TaskKind) => Array.isArray(rawMonth?.[kind]) ? rawMonth![kind]!.map((task, taskIndex) => {
-          if (typeof task === "string") return { id: `legacy-${year}-${index}-${taskIndex}`, title: task, children: [] };
-          const item = task as Partial<RoadmapTask>;
-          return { id: typeof item.id === "string" ? item.id : `task-${year}-${index}-${taskIndex}`, title: typeof item.title === "string" ? item.title : "", scheduledDate: typeof item.scheduledDate === "string" ? item.scheduledDate : undefined, scheduledTime: typeof item.scheduledTime === "string" ? item.scheduledTime : undefined, done: Boolean(item.done), children: Array.isArray(item.children) ? item.children.map((child, childIndex) => { const childItem = child as Partial<RoadmapTask>; return { id: typeof childItem.id === "string" ? childItem.id : `child-${year}-${index}-${taskIndex}-${childIndex}`, title: typeof childItem.title === "string" ? childItem.title : "", scheduledDate: typeof childItem.scheduledDate === "string" ? childItem.scheduledDate : undefined, scheduledTime: typeof childItem.scheduledTime === "string" ? childItem.scheduledTime : undefined, done: Boolean(childItem.done), children: [] }; }) : [] };
-        }) : [createTask()];
-        const mustDo = tasks("mustDo"); const chores = tasks("chores"); const other = tasks("other");
-        return [String(index + 1), { theme: typeof rawMonth?.theme === "string" ? rawMonth.theme : "", mustDo: mustDo.length ? mustDo : [createTask()], chores: chores.length ? chores : [createTask()], other: other.length ? other : [createTask()] }];
-      })),
-    };
-  });
-  if (!years[String(currentYear)]) years[String(currentYear)] = createYearPlan();
-  return { years };
-}
-
-function saveRoadmap(value: string) { return fetch("/api/annual-roadmap", { method: "PUT", headers: { "Content-Type": "application/json" }, body: value, keepalive: true }).catch(() => undefined); }
 
 function sortTasksBySchedule(tasks: RoadmapTask[]) {
   return [...tasks].sort((left, right) => {
@@ -161,7 +128,8 @@ function TaskSchedulePicker({ task, groupedDate, isOpen, onOpenChange, onChange 
 export default function AnnualRoadmapClient({ initialValue, birthday = "", onStateChange }: { initialValue: unknown; birthday?: string; onStateChange?: (value: unknown) => void }) {
   const currentYear = new Date().getFullYear();
   const [selectedYear, setSelectedYear] = useState(currentYear);
-  const [roadmap, setRoadmap] = useState(() => normalizeState(initialValue, currentYear));
+  const [roadmap, setRoadmap] = useState(() => normalizeAnnualRoadmap(initialValue, currentYear));
+  const [saver] = useState(() => createAppStateSaver("/api/annual-roadmap", roadmap));
   const [openMonths, setOpenMonths] = useState<Record<string, boolean>>(() => ({ [String(new Date().getMonth() + 1)]: true }));
   const [editingThemeMonth, setEditingThemeMonth] = useState<string | null>(null);
   const [showPastMonths, setShowPastMonths] = useState(false);
@@ -219,15 +187,15 @@ export default function AnnualRoadmapClient({ initialValue, birthday = "", onSta
       while (pendingRef.current) {
         const nextValue = pendingRef.current;
         pendingRef.current = null;
-        await saveRoadmap(nextValue);
+        await saver.save(JSON.parse(nextValue));
       }
       isSavingRef.current = false;
     })();
   }
   function update(updater: (current: RoadmapState) => RoadmapState) {
-    const next = updater(roadmapRef.current); roadmapRef.current = next; setRoadmap(next); onStateChange?.(next); enqueue(JSON.stringify(next));
+    const next = updater(roadmapRef.current); roadmapRef.current = next; setRoadmap(next); if (onStateChange) onStateChange(next); else enqueue(JSON.stringify(next));
   }
-  useEffect(() => () => enqueue(JSON.stringify(roadmapRef.current)), []);
+  useEffect(() => () => { if (!onStateChange) enqueue(JSON.stringify(roadmapRef.current)); }, []);
   function changeYear(direction: -1 | 1) {
     const nextYear = selectedYear + direction; setSelectedYear(nextYear);
     setOpenMonths(nextYear === currentYear ? { [String(currentMonth)]: true } : {});
@@ -261,7 +229,7 @@ export default function AnnualRoadmapClient({ initialValue, birthday = "", onSta
         ...sourceYear,
         months: {
           ...sourceYear.months,
-          [month]: { ...sourceYear.months[month], [kind]: nextSourceTasks.length ? nextSourceTasks : [createTask()] },
+          [month]: { ...sourceYear.months[month], [kind]: nextSourceTasks },
         },
       };
       years[sourceYearKey] = nextSourceYear;
@@ -286,8 +254,8 @@ export default function AnnualRoadmapClient({ initialValue, birthday = "", onSta
       setShowPastMonths(true);
     }
   }
-  function removeTask(month: string, kind: Exclude<TaskKind, "mustDo">, id: string) { const tasks = yearPlan.months[month][kind].filter((task) => task.id !== id); updateMonth(month, { [kind]: tasks.length ? tasks : [createTask()] }); }
-  function removeMustDo(month: string, id: string, parentId?: string) { const tasks = parentId ? yearPlan.months[month].mustDo.map((task) => task.id === parentId ? { ...task, children: task.children.filter((child) => child.id !== id) } : task) : yearPlan.months[month].mustDo.filter((task) => task.id !== id); updateMonth(month, { mustDo: tasks.length ? tasks : [createTask()] }); }
+  function removeTask(month: string, kind: Exclude<TaskKind, "mustDo">, id: string) { const tasks = yearPlan.months[month][kind].filter((task) => task.id !== id); updateMonth(month, { [kind]: tasks }); }
+  function removeMustDo(month: string, id: string, parentId?: string) { const tasks = parentId ? yearPlan.months[month].mustDo.map((task) => task.id === parentId ? { ...task, children: task.children.filter((child) => child.id !== id) } : task) : yearPlan.months[month].mustDo.filter((task) => task.id !== id); updateMonth(month, { mustDo: tasks }); }
   function updateChildTask(month: string, kind: TaskKind, parentId: string, id: string, value: Partial<RoadmapTask>) { const tasks = yearPlan.months[month][kind].map((task) => task.id === parentId ? { ...task, children: task.children.map((child) => child.id === id ? { ...child, ...value } : child) } : task); updateMonth(month, { [kind]: tasks }); }
   function addChildTask(month: string, kind: TaskKind, parentId: string, title: string, schedule: Pick<RoadmapTask, "scheduledDate" | "scheduledTime"> = {}) { const nextTask = { ...createTask(title), ...schedule }; const tasks = yearPlan.months[month][kind].map((task) => task.id === parentId ? { ...task, children: [...task.children, nextTask] } : task); updateMonth(month, { [kind]: tasks }); }
   function removeChildTask(month: string, kind: TaskKind, parentId: string, id: string) { const tasks = yearPlan.months[month][kind].map((task) => task.id === parentId ? { ...task, children: task.children.filter((child) => child.id !== id) } : task); updateMonth(month, { [kind]: tasks }); }

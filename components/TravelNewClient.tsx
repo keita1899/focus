@@ -1,10 +1,13 @@
 "use client";
 
+import { createAppStateSaver } from "../lib/app-state-saver";
+
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createTravelDays, normalizeTravelState, Trip } from "../lib/travel";
 
 export default function TravelNewClient({ initialValue }: { initialValue: unknown }) {
+  const [saver] = useState(() => createAppStateSaver("/api/travel", normalizeTravelState(initialValue)));
   const router = useRouter();
   const [mode, setMode] = useState<"daytrip" | "stay">("daytrip");
   const [saving, setSaving] = useState(false);
@@ -19,7 +22,10 @@ export default function TravelNewClient({ initialValue }: { initialValue: unknow
     setSaving(true);
     const trip: Trip = { id: `trip-${Date.now()}`, title, startDate, mode, nights, days: createTravelDays(startDate, mode === "daytrip" ? 1 : nights + 1), checklist: [], createdAt: new Date().toISOString() };
     const current = normalizeTravelState(initialValue);
-    await fetch("/api/travel", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trips: [...current.trips, trip] }) });
+    if (!await saver.save({ trips: [...current.trips, trip] })) {
+      setSaving(false);
+      return;
+    }
     router.push(`/travel/${trip.id}`);
     router.refresh();
   };

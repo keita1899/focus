@@ -1,6 +1,8 @@
+import { normalizeRoadmap2State } from "../../../lib/roadmap2-state";
 import { NextResponse } from "next/server";
 
 import { getUserId } from "../../../lib/auth-user";
+import { saveAppState } from "../../../lib/save-app-state";
 import { prisma } from "../../../lib/prisma";
 
 const roadmap2Key = "roadmap-2-v1";
@@ -30,55 +32,44 @@ export async function GET() {
   });
 }
 
-export async function PUT(request: Request) {
-  const userId = await getUserId();
+type GoalMonth = { month?: number; goal?: unknown };
+type GoalYear = { annualGoals?: unknown; months?: GoalMonth[] };
 
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+export const PUT = saveAppState(roadmap2Key, async (tx, userId, previous, next) => {
+  const readYears = (value: unknown) => value && typeof value === "object" ? value as Record<string, GoalYear> : {};
+  const years = readYears(next.years);
+  const previousYears = readYears(previous.years);
+  const annualChanges: Record<string, string[]> = {};
+  const monthChanges: Record<string, string> = {};
+  for (const [year, plan] of Object.entries(years)) {
+    if (!plan || typeof plan !== "object") continue;
+    const older = previousYears[year];
+    if (JSON.stringify(plan.annualGoals) !== JSON.stringify(older?.annualGoals)) {
+      const goals = Array.isArray(plan.annualGoals) ? plan.annualGoals.filter((goal): goal is string => typeof goal === "string").slice(0, 5) : [];
+      annualChanges[year] = goals.length ? goals : [""];
+    }
+    if (!Array.isArray(plan.months)) continue;
+    const oldMonths = new Map(Array.isArray(older?.months) ? older.months.filter(Boolean).map((month) => [month.month, month.goal]) : []);
+    for (const item of plan.months) {
+      if (!item || typeof item.month !== "number" || item.month < 1 || item.month > 12 || item.goal === oldMonths.get(item.month)) continue;
+      monthChanges[`${year}-${String(item.month).padStart(2, "0")}`] = typeof item.goal === "string" ? item.goal : "";
+    }
   }
+  if (!Object.keys(annualChanges).length && !Object.keys(monthChanges).length) return;
 
-  const value = await request.json();
-
-  await prisma.appState.upsert({
-    where: { key: getRoadmap2Key(userId) },
-    create: {
-      key: getRoadmap2Key(userId),
-      userId,
-      value: JSON.stringify(value),
-    },
-    update: {
-      value: JSON.stringify(value),
-    },
-  });
-
-  const plannerState = await prisma.appState.findUnique({
+  const plannerState = await tx.appState.findUnique({
     where: { key: getPlannerKey(userId) },
   });
   const planner = plannerState ? JSON.parse(plannerState.value) as Record<string, unknown> : {};
   const goalsByPeriod = (planner.goalsByPeriod && typeof planner.goalsByPeriod === "object" ? planner.goalsByPeriod : {}) as Record<string, Record<string, string>>;
-  const yearlyGoals = { ...(goalsByPeriod.year || {}) };
-  const monthlyGoals = { ...(goalsByPeriod.month || {}) };
-  const annualGoalsByPeriod: Record<string, string[]> = {};
-  const years = value && typeof value === "object" && value.years && typeof value.years === "object"
-    ? value.years as Record<string, { annualGoals?: unknown; months?: unknown }>
-    : {};
+  const yearlyGoals = { ...(goalsByPeriod.year || {}), ...Object.fromEntries(Object.entries(annualChanges).map(([year, goals]) => [year, goals.filter(Boolean).join("\n")])) };
+  const monthlyGoals = { ...(goalsByPeriod.month || {}), ...monthChanges };
+  const annualGoalsByPeriod = {
+    ...(planner.annualGoalsByPeriod && typeof planner.annualGoalsByPeriod === "object" ? planner.annualGoalsByPeriod : {}),
+    ...annualChanges,
+  };
 
-  Object.entries(years).forEach(([year, plan]) => {
-    const annualGoals = Array.isArray(plan.annualGoals)
-      ? plan.annualGoals.filter((goal): goal is string => typeof goal === "string").slice(0, 5)
-      : [];
-    annualGoalsByPeriod[year] = annualGoals.length ? annualGoals : [""];
-    yearlyGoals[year] = annualGoals.filter(Boolean).join("\n");
-    if (!Array.isArray(plan.months)) return;
-    plan.months.forEach((month) => {
-      if (!month || typeof month !== "object") return;
-      const item = month as { month?: unknown; goal?: unknown };
-      if (typeof item.month !== "number" || item.month < 1 || item.month > 12) return;
-      monthlyGoals[`${year}-${String(item.month).padStart(2, "0")}`] = typeof item.goal === "string" ? item.goal : "";
-    });
-  });
-
-  await prisma.appState.upsert({
+  await tx.appState.upsert({
     where: { key: getPlannerKey(userId) },
     create: {
       key: getPlannerKey(userId),
@@ -97,5 +88,4 @@ export async function PUT(request: Request) {
     },
   });
 
-  return NextResponse.json({ ok: true });
-}
+}, (value) => normalizeRoadmap2State(value, null));

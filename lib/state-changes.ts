@@ -1,7 +1,7 @@
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type RecordValue = { [key: string]: Json };
 
-export type StudyStateChange = { key: string; before: Json; after: Json };
+export type StateChange = { key: string; before: Json; after: Json };
 
 function isRecord(value: Json | undefined): value is RecordValue {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -17,11 +17,11 @@ function equal(left: Json | undefined, right: Json | undefined): boolean {
   return keys.length === Object.keys(right).length && keys.every((key) => equal(left[key], right[key]));
 }
 
-export function getStudyStateChanges(before: RecordValue, after: RecordValue): StudyStateChange[] {
+export function getStateChanges(before: RecordValue, after: RecordValue): StateChange[] {
   return Object.keys(after).flatMap((key) => equal(before[key], after[key]) ? [] : [{ key, before: before[key] ?? null, after: after[key] }]);
 }
 
-export class StudyStateConflict extends Error {}
+export class StateConflict extends Error {}
 
 function mergeValue(before: Json | undefined, after: Json | undefined, current: Json | undefined): Json | undefined {
   if (equal(before, after) || equal(after, current)) return current;
@@ -40,19 +40,19 @@ function mergeValue(before: Json | undefined, after: Json | undefined, current: 
   if (Array.isArray(before) && Array.isArray(after) && Array.isArray(current)) {
     return mergeList(before, after, current);
   }
-  throw new StudyStateConflict();
+  throw new StateConflict();
 }
 
 function mergeList(before: Json[], after: Json[], current: Json[]): Json[] {
   const lists = [before, after, current];
-  const identity = ["id", "date", "createdAt"].find((key) => lists.every((list) => {
+  const identity = ["id", "date", "createdAt", "month"].find((key) => lists.every((list) => {
     const ids = list.map((entry) => isRecord(entry) ? entry[key] : undefined);
-    return ids.every((id) => typeof id === "string" && id.length > 0) && new Set(ids).size === ids.length;
+    return ids.every((id) => (typeof id === "string" && id.length > 0) || typeof id === "number") && new Set(ids).size === ids.length;
   }));
-  if (!identity) throw new StudyStateConflict();
+  if (!identity) throw new StateConflict();
 
   const [base, proposed, saved] = lists.map((list) =>
-    new Map(list.map((entry) => [(entry as RecordValue)[identity] as string, entry])));
+    new Map(list.map((entry) => [(entry as RecordValue)[identity] as string | number, entry])));
   const merged = new Map(saved);
   for (const id of new Set([...base.keys(), ...proposed.keys()])) {
     const value = mergeValue(base.get(id), proposed.get(id), saved.get(id));
@@ -60,12 +60,12 @@ function mergeList(before: Json[], after: Json[], current: Json[]): Json[] {
     else merged.set(id, value);
   }
 
-  const shared = (list: Map<string, Json>) => [...list.keys()].filter((key) => base.has(key) && proposed.has(key) && saved.has(key));
+  const shared = (list: Map<string | number, Json>) => [...list.keys()].filter((key) => base.has(key) && proposed.has(key) && saved.has(key));
   const baseOrder = shared(base);
   const proposedOrder = shared(proposed);
   const savedOrder = shared(saved);
   const reorders = !equal(baseOrder, proposedOrder);
-  if (reorders && !equal(baseOrder, savedOrder) && !equal(proposedOrder, savedOrder)) throw new StudyStateConflict();
+  if (reorders && !equal(baseOrder, savedOrder) && !equal(proposedOrder, savedOrder)) throw new StateConflict();
 
   const primary = reorders ? proposed : saved;
   const secondary = reorders ? saved : proposed;
@@ -83,7 +83,7 @@ function mergeList(before: Json[], after: Json[], current: Json[]): Json[] {
   return order.map((id) => merged.get(id)!);
 }
 
-export function applyStudyStateChanges(state: RecordValue, changes: StudyStateChange[]): RecordValue {
+export function applyStateChanges(state: RecordValue, changes: StateChange[]): RecordValue {
   const next = new Map(Object.entries(state));
   for (const { key, before, after } of changes) {
     // Older states may omit fields that the client fills with defaults when loading.

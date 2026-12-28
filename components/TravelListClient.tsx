@@ -1,14 +1,17 @@
 "use client";
 
+import { createAppStateSaver } from "../lib/app-state-saver";
+
 import { useState } from "react";
 import { formatTravelDateWithYear, normalizeTravelState } from "../lib/travel";
 
 export default function TravelListClient({ initialValue }: { initialValue: unknown }) {
   const [state, setState] = useState(() => normalizeTravelState(initialValue));
+  const [saver] = useState(() => createAppStateSaver("/api/travel", state));
   const removeTrip = async (id: string) => {
     const next = { trips: state.trips.filter((trip) => trip.id !== id) };
     setState(next);
-    await fetch("/api/travel", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next) });
+    await saver.save(next);
   };
 
   const todayKey = new Date().toISOString().slice(0, 10);

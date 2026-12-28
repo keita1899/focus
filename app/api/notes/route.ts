@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { getUserId } from "../../../lib/auth-user";
+import { saveAppState } from "../../../lib/save-app-state";
 import { prisma } from "../../../lib/prisma";
 
 const notesKey = "simple-notes-v1";
@@ -25,26 +26,4 @@ export async function GET() {
   });
 }
 
-export async function PUT(request: Request) {
-  const userId = await getUserId();
-
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const value = await request.json();
-
-  await prisma.appState.upsert({
-    where: { key: getNotesKey(userId) },
-    create: {
-      key: getNotesKey(userId),
-      userId,
-      value: JSON.stringify(value),
-    },
-    update: {
-      value: JSON.stringify(value),
-    },
-  });
-
-  return NextResponse.json({ ok: true });
-}
+export const PUT = saveAppState(notesKey);

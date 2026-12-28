@@ -1,5 +1,7 @@
 "use client";
 
+import { createAppStateSaver } from "../lib/app-state-saver";
+
 import { useEffect, useState } from "react";
 
 import { SignOutButton } from "./AuthControls";
@@ -31,6 +33,7 @@ export default function SettingsClient({ initialPlannerValue }: SettingsClientPr
   const [planner, setPlanner] = useState<PlannerLike>(() =>
     normalizePlanner(initialPlannerValue),
   );
+  const [saver] = useState(() => createAppStateSaver("/api/planner", planner));
   const [isReady, setIsReady] = useState(initialPlannerValue !== null);
 
   useEffect(() => {
@@ -41,7 +44,9 @@ export default function SettingsClient({ initialPlannerValue }: SettingsClientPr
         const response = await fetch("/api/planner", { cache: "no-store" });
         const data = (await response.json()) as { value: unknown };
         if (data.value) {
-          setPlanner(normalizePlanner(data.value));
+          const loaded = normalizePlanner(data.value);
+          saver.reset(loaded);
+          setPlanner(loaded);
           return;
         }
 
@@ -49,12 +54,7 @@ export default function SettingsClient({ initialPlannerValue }: SettingsClientPr
         if (!stored) return;
         const nextPlanner = normalizePlanner(JSON.parse(stored));
         setPlanner(nextPlanner);
-        await fetch("/api/planner", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(nextPlanner),
-        });
-        window.localStorage.removeItem(storageKey);
+        if (await saver.save(nextPlanner)) window.localStorage.removeItem(storageKey);
       } catch {
         const stored = window.localStorage.getItem(storageKey);
         if (!stored) {
@@ -74,11 +74,7 @@ export default function SettingsClient({ initialPlannerValue }: SettingsClientPr
 
   useEffect(() => {
     if (isReady) {
-      fetch("/api/planner", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(planner),
-      }).catch(() => undefined);
+      void saver.save(planner);
     }
   }, [isReady, planner]);
 

@@ -1,14 +1,4 @@
-import { NextResponse } from "next/server";
-import { getUserId } from "../../../lib/auth-user";
-import { prisma } from "../../../lib/prisma";
+import { normalizeAnnualRoadmap } from "../../../lib/annual-roadmap";
+import { saveAppState } from "../../../lib/save-app-state";
 
-const keyName = "annual-roadmap-v1";
-
-export async function PUT(request: Request) {
-  const userId = await getUserId();
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  const value = await request.json();
-  const key = `${userId}:${keyName}`;
-  await prisma.appState.upsert({ where: { key }, create: { key, userId, value: JSON.stringify(value) }, update: { value: JSON.stringify(value) } });
-  return NextResponse.json({ ok: true });
-}
+export const PUT = saveAppState("annual-roadmap-v1", undefined, normalizeAnnualRoadmap);

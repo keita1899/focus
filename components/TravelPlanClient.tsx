@@ -1,12 +1,15 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { createAppStateSaver } from "../lib/app-state-saver";
+
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { createTravelDays, entryTypeLabels, formatTravelDate, normalizeTravelState, transportModeIcons, transportModes, TravelChecklistCategory, TravelEntry, TravelEntryType, travelTotal } from "../lib/travel";
 
 type EditTarget = { dayIndex: number; entry: TravelEntry } | null;
 
 export default function TravelPlanClient({ initialValue, tripId }: { initialValue: unknown; tripId: string }) {
   const [state, setState] = useState(() => normalizeTravelState(initialValue));
+  const [saver] = useState(() => createAppStateSaver("/api/travel", state));
   const [entryTypes, setEntryTypes] = useState<Record<number, TravelEntryType>>({});
   const [activeDayIndex, setActiveDayIndex] = useState(0);
   const [showChecklist, setShowChecklist] = useState(false);
@@ -16,8 +19,7 @@ export default function TravelPlanClient({ initialValue, tripId }: { initialValu
   const [editType, setEditType] = useState<TravelEntryType>("activity");
   const [isEditingSchedule, setIsEditingSchedule] = useState(false);
   const [scheduleMode, setScheduleMode] = useState<"daytrip" | "stay">("daytrip");
-  const pendingSave = useRef<typeof state | null>(null);
-  const isSaving = useRef(false);
+  useEffect(() => { void saver.save(state); }, [saver, state]);
   const trip = state.trips.find((item) => item.id === tripId);
   const total = useMemo(() => trip ? travelTotal(trip) : 0, [trip]);
 
@@ -38,24 +40,7 @@ export default function TravelPlanClient({ initialValue, tripId }: { initialValu
     };
   }, [openChecklistForm]);
 
-  const update = (updater: (current: typeof state) => typeof state) => {
-    setState((current) => {
-      const next = updater(current);
-      pendingSave.current = next;
-      if (!isSaving.current) {
-        isSaving.current = true;
-        void (async () => {
-          while (pendingSave.current) {
-            const value = pendingSave.current;
-            pendingSave.current = null;
-            await fetch("/api/travel", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(value), keepalive: true }).catch(() => undefined);
-          }
-          isSaving.current = false;
-        })();
-      }
-      return next;
-    });
-  };
+  const update = (updater: (current: typeof state) => typeof state) => setState(updater);
   const updateTrip = (updater: (current: NonNullable<typeof trip>) => NonNullable<typeof trip>) => update((current) => ({ ...current, trips: current.trips.map((item) => item.id === tripId ? updater(item) : item) }));
   const entryFromForm = (form: FormData, id: string): TravelEntry | null => {
     const type = String(form.get("type")) as TravelEntryType;

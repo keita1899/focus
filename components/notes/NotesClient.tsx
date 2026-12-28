@@ -1,5 +1,7 @@
 "use client";
 
+import { createAppStateSaver } from "../../lib/app-state-saver";
+
 import {
   KeyboardEvent,
   ReactElement,
@@ -300,6 +302,7 @@ export default function NotesClient({ initialValue }: NotesClientProps) {
     () => initialNotesState.folders,
   );
   const [notes, setNotes] = useState<Note[]>(() => initialNotesState.notes);
+  const [saver] = useState(() => createAppStateSaver("/api/notes", initialNotesState));
   const [activeFolderId, setActiveFolderId] = useState(allFoldersId);
   const [newFolderName, setNewFolderName] = useState("");
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
@@ -436,7 +439,9 @@ export default function NotesClient({ initialValue }: NotesClientProps) {
         const response = await fetch("/api/notes", { cache: "no-store" });
         const data = (await response.json()) as { value: unknown };
         if (data.value) {
-          applyLoadedState(normalizeNotesState(data.value));
+          const loaded = normalizeNotesState(data.value);
+          saver.reset(loaded);
+          applyLoadedState(loaded);
           return;
         }
 
@@ -445,12 +450,7 @@ export default function NotesClient({ initialValue }: NotesClientProps) {
 
         const loadedState = normalizeNotesState(JSON.parse(stored));
         applyLoadedState(loadedState);
-        await fetch("/api/notes", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(loadedState),
-        });
-        window.localStorage.removeItem(storageKey);
+        if (await saver.save(loadedState)) window.localStorage.removeItem(storageKey);
       } catch {
         const stored = window.localStorage.getItem(storageKey);
         if (!stored) return;
@@ -468,11 +468,7 @@ export default function NotesClient({ initialValue }: NotesClientProps) {
   useEffect(() => {
     if (!isReady) return;
 
-    fetch("/api/notes", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ folders, notes }),
-      }).catch(() => undefined);
+    void saver.save({ folders, notes });
   }, [folders, isReady, notes]);
 
   function resizeMemoTextarea(

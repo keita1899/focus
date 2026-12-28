@@ -1,5 +1,8 @@
 "use client";
 
+import { normalizeAnnualRoadmap } from "../lib/annual-roadmap";
+import { createAppStateSaver } from "../lib/app-state-saver";
+
 import {
   useEffect,
   useMemo,
@@ -186,15 +189,6 @@ const defaultEssayExamDate = "2028-08-18";
 function resizeVisionTextarea(textarea: HTMLTextAreaElement) {
   textarea.style.height = "auto";
   textarea.style.height = `${textarea.scrollHeight}px`;
-}
-
-function savePlanner(value: string) {
-  return fetch("/api/planner", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: value,
-    keepalive: true,
-  }).catch(() => undefined);
 }
 
 function getDailyGroupPatternKey(pattern: DailyPattern, key: DailyGroupKey) {
@@ -1008,7 +1002,9 @@ export default function HomeClient({
   initialPlannerValue,
   initialAnnualRoadmapValue,
 }: HomeClientProps) {
-  const [annualRoadmapValue, setAnnualRoadmapValue] = useState<unknown>(initialAnnualRoadmapValue);
+  const [annualRoadmapValue, setAnnualRoadmapValue] = useState<unknown>(() => normalizeAnnualRoadmap(initialAnnualRoadmapValue));
+  const [roadmapSaver] = useState(() => createAppStateSaver("/api/annual-roadmap", annualRoadmapValue));
+  useEffect(() => { void roadmapSaver.save(annualRoadmapValue); }, [roadmapSaver, annualRoadmapValue]);
   const [roadmapTaskModalId, setRoadmapTaskModalId] = useState<string | null>(null);
   const [roadmapChildDraft, setRoadmapChildDraft] = useState("");
   const [roadmapChildFormOpen, setRoadmapChildFormOpen] = useState(false);
@@ -1022,7 +1018,6 @@ export default function HomeClient({
       month.chores = removeCompleted(month.chores);
       month.other = removeCompleted(month.other);
     }));
-    void fetch("/api/annual-roadmap", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next), keepalive: true });
     return next;
   });
   const toggleRoadmapTaskDone = (id: string) => setAnnualRoadmapValue((current: unknown) => {
@@ -1037,7 +1032,6 @@ export default function HomeClient({
       month.chores = toggleTasks(month.chores);
       month.other = toggleTasks(month.other);
     }));
-    void fetch("/api/annual-roadmap", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next), keepalive: true });
     return next;
   });
   const updateRoadmapTaskSchedule = (id: string, scheduledDate: string) => setAnnualRoadmapValue((current: unknown) => {
@@ -1052,7 +1046,6 @@ export default function HomeClient({
       month.chores = updateTasks(month.chores);
       month.other = updateTasks(month.other);
     }));
-    void fetch("/api/annual-roadmap", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next), keepalive: true });
     return next;
   });
   const updateRoadmapTaskTime = (id: string, scheduledTime: string) => setAnnualRoadmapValue((current: unknown) => {
@@ -1067,7 +1060,6 @@ export default function HomeClient({
       month.chores = updateTasks(month.chores);
       month.other = updateTasks(month.other);
     }));
-    void fetch("/api/annual-roadmap", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next), keepalive: true });
     return next;
   });
   const updateRoadmapTaskTitle = (id: string, title: string) => setAnnualRoadmapValue((current: unknown) => {
@@ -1082,7 +1074,6 @@ export default function HomeClient({
       month.chores = updateTasks(month.chores);
       month.other = updateTasks(month.other);
     }));
-    void fetch("/api/annual-roadmap", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next), keepalive: true });
     return next;
   });
   const addRoadmapChildTask = (parentId: string, title: string) => setAnnualRoadmapValue((current: unknown) => {
@@ -1097,13 +1088,13 @@ export default function HomeClient({
       month.chores = addChild(month.chores);
       month.other = addChild(month.other);
     }));
-    void fetch("/api/annual-roadmap", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next), keepalive: true });
     return next;
   });
   const [todayKey, setTodayKey] = useState(() => formatDateKey(new Date()));
   const [planner, setPlanner] = useState<PlannerState>(() =>
     initialPlannerValue ? normalizePlanner(initialPlannerValue) : initialState,
   );
+  const [plannerSaver] = useState(() => createAppStateSaver("/api/planner", planner));
   const [isReady, setIsReady] = useState(Boolean(initialPlannerValue));
   const hasStartedPlannerSavingRef = useRef(false);
   const isPlannerSavingRef = useRef(false);
@@ -1357,12 +1348,7 @@ export default function HomeClient({
           JSON.parse(stored) as StoredPlannerState,
         );
         setPlanner(nextPlanner);
-        await fetch("/api/planner", {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(nextPlanner),
-        });
-        window.localStorage.removeItem(plannerStorageKey);
+        if (await plannerSaver.save(nextPlanner)) window.localStorage.removeItem(plannerStorageKey);
       } catch {
         setPlanner(initialState);
       }
@@ -1386,14 +1372,14 @@ export default function HomeClient({
       while (pendingPlannerSaveRef.current) {
         const nextValue = pendingPlannerSaveRef.current;
         pendingPlannerSaveRef.current = null;
-        await savePlanner(nextValue);
+        await plannerSaver.save(JSON.parse(nextValue));
       }
       isPlannerSavingRef.current = false;
     })();
   }, [isReady, planner]);
 
   useEffect(() => () => {
-    if (pendingPlannerSaveRef.current) void savePlanner(pendingPlannerSaveRef.current);
+    if (pendingPlannerSaveRef.current) void plannerSaver.save(JSON.parse(pendingPlannerSaveRef.current));
   }, []);
 
   useEffect(() => {

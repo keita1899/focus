@@ -1,5 +1,7 @@
 "use client";
 
+import { createAppStateSaver } from "../lib/app-state-saver";
+
 import {
   Children,
   KeyboardEvent,
@@ -702,15 +704,6 @@ type MarkdownMemoPageProps = {
   birthday?: string;
 };
 
-function saveRoadmap(apiPath: string, value: string) {
-  return fetch(apiPath, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: value,
-    keepalive: true,
-  }).catch(() => undefined);
-}
-
 export function MarkdownMemoPage({
   apiPath,
   ariaLabel,
@@ -732,6 +725,7 @@ export function MarkdownMemoPage({
       idPrefix,
     ),
   );
+  const [saver] = useState(() => createAppStateSaver(apiPath, Array.isArray(initialValue) && initialValue.length ? roadmapBlocks : []));
   const isSavingRef = useRef(false);
   const pendingSaveRef = useRef<string | null>(null);
   const roadmapBlocksRef = useRef(roadmapBlocks);
@@ -748,6 +742,7 @@ export function MarkdownMemoPage({
         const hasDbBlocks = Array.isArray(data.value) && data.value.length > 0;
 
         if (hasDbBlocks) {
+          saver.reset(dbBlocks);
           setRoadmapBlocks(dbBlocks);
           return;
         }
@@ -759,12 +754,7 @@ export function MarkdownMemoPage({
         }
         const migratedBlocks = normalizeAnnualRoadmapBlocks(normalizeRoadmapBlocks(stored, defaultMarkdown, defaultTitle, idPrefix), currentYear, defaultMarkdown, idPrefix);
         setRoadmapBlocks(migratedBlocks);
-        await fetch(apiPath, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(migratedBlocks),
-        });
-        window.localStorage.removeItem(storageKey);
+        if (await saver.save(migratedBlocks)) window.localStorage.removeItem(storageKey);
       } catch {
         const stored = window.localStorage.getItem(storageKey);
         setRoadmapBlocks(
@@ -785,7 +775,7 @@ export function MarkdownMemoPage({
       while (pendingSaveRef.current) {
         const nextValue = pendingSaveRef.current;
         pendingSaveRef.current = null;
-        await saveRoadmap(apiPath, nextValue);
+        await saver.save(JSON.parse(nextValue));
       }
       isSavingRef.current = false;
     })();
