@@ -285,17 +285,15 @@ function JournalUnitPicker({ units, onAdd, onClose }: {
   </dialog>;
 }
 
-function JournalUnitNote({ item, unitName, onSave, onDelete }: {
+function JournalUnitNote({ item, unitName, onSave }: {
   item: ReportLearned;
   unitName: string;
   onSave: (fields: Partial<Pick<ReportLearned, "text" | "oneLineSummary">>) => void;
-  onDelete: () => void;
 }) {
   const [bodyMode, setBodyMode] = useState<ReportViewMode>("editor");
-  return <article>
+  return <article className="studyJournalUnitNote">
     <div className="studyJournalUnitActions">
       {item.text.trim() && <StudyCopyButton className="studyJournalUnitCopy" label="単元の内容をコピー" text={item.text} />}
-      <button className="studyJournalUnitDelete" type="button" aria-label="単元を削除" onClick={onDelete}>×</button>
     </div>
     <strong className="studyJournalUnitTitle">{unitName || item.title || "単元"}</strong>
     <label className="studyJournalUnitOneLine">
@@ -316,6 +314,27 @@ function JournalUnitNote({ item, unitName, onSave, onDelete }: {
       </div>}
     </div>
   </article>;
+}
+
+function JournalUnitActions({ unitName, linked, onRemove }: { unitName: string; linked: boolean; onRemove: () => void }) {
+  const popoverRef = useRef<HTMLDivElement>(null);
+  return <>
+    <button className="studyJournalUnitMenuTrigger" type="button" popoverTarget="study-journal-unit-actions" aria-label={`${unitName}の操作`}
+      onClick={(event) => {
+        const menu = popoverRef.current;
+        if (!menu) return;
+        const { left, top, bottom } = event.currentTarget.getBoundingClientRect();
+        menu.style.left = `${Math.max(8, Math.min(left, window.innerWidth - 228))}px`;
+        const placeAbove = window.innerHeight - bottom < 65;
+        menu.style.top = placeAbove ? "auto" : `${bottom + 4}px`;
+        menu.style.bottom = placeAbove ? `${window.innerHeight - top + 4}px` : "auto";
+      }}>⋯</button>
+    <div ref={popoverRef} id="study-journal-unit-actions" className="studyJournalUnitMenu" popover="auto">
+      <button type="button" onClick={() => { popoverRef.current?.hidePopover(); onRemove(); }}>
+        {linked ? "この講義から単元を外す" : "単元の記録を削除"}
+      </button>
+    </div>
+  </>;
 }
 
 function JournalCardAddButton({ label, onClick }: { label: string; onClick: () => void }) {
@@ -2020,6 +2039,16 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   const showJournalUnitContent = selectedJournalUnitId !== undefined;
   const canAddJournalEntry = Boolean(journalLecture && selectedJournalUnitId);
   const journalUnitEntries = lectureEntries.filter((entry) => (entry.item.unitId || "") === selectedJournalUnitId);
+  const removeJournalUnit = () => {
+    const notes = new Set(journalUnitEntries.filter((entry) => entry.type === "learning").map((entry) => entry.index));
+    setReportLearnedItems((current) => current.filter((_, index) => !notes.has(index)));
+    if (selectedDailyLectureId !== "unlinked" && selectedJournalUnitId) {
+      setReportReviewItems((current) => current.map((item) => item.lectureId === selectedDailyLectureId && item.unitId === selectedJournalUnitId
+        ? { ...item, lectureId: undefined, unitReview: true }
+        : item));
+    }
+    setJournalUnitSelection(null);
+  };
   const journalEntryCounts = journalUnitEntries.reduce<Record<JournalEntryTab, number>>((counts, entry) => {
     counts[entry.type] += 1;
     return counts;
@@ -2160,10 +2189,16 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
                   </> : <>
                     {(journalUnitIds.length > 0 || journalLecture) && <div className="studyJournalEntryToolbar">
                       <div className="studyDailyReportTabs studyJournalUnitTabs" role="group" aria-label="講義の単元">
-                        {journalUnitIds.map((unitId) => <button key={unitId} className={selectedJournalUnitId === unitId ? "active" : undefined}
-                          type="button" aria-pressed={selectedJournalUnitId === unitId}
-                          onClick={() => setJournalUnitSelection({ lectureKey: journalLectureKey, unitId })}
-                        >{unitId ? getUnitName(unitId) || "単元" : "単元未設定"}</button>)}
+                        {journalUnitIds.map((unitId) => {
+                          const unitName = unitId ? getUnitName(unitId) || "単元" : "単元未設定";
+                          const selected = selectedJournalUnitId === unitId;
+                          return <div className="studyJournalUnitTab" key={unitId}>
+                            <button className={selected ? "active" : undefined} type="button" aria-pressed={selected}
+                              onClick={() => setJournalUnitSelection({ lectureKey: journalLectureKey, unitId })}>{unitName}</button>
+                            {selected && (selectedDailyLectureId !== "unlinked" && unitId || journalUnitEntries.some((entry) => entry.type === "learning")) &&
+                              <JournalUnitActions key={journalLectureKey} unitName={unitName} linked={selectedDailyLectureId !== "unlinked"} onRemove={removeJournalUnit} />}
+                          </div>;
+                        })}
                       </div>
                       {journalLecture && availableJournalUnits.length > 0 && <button className="studyJournalCreateEntry" type="button" onClick={() => setJournalUnitPickerKey(journalLectureKey)}>＋ 単元を追加</button>}
                     </div>}
@@ -2191,7 +2226,6 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
                             item={entry.item}
                             unitName={getUnitName(entry.item.unitId)}
                             onSave={(fields) => setReportLearnedItems((current) => current.map((item, index) => index === entry.index ? { ...item, ...fields } : item))}
-                            onDelete={() => setReportLearnedItems((current) => current.filter((_, index) => index !== entry.index))}
                           />)}
                         </div>}
                         {reportDetailTab === "review" && <JournalCardList key={`review:${journalLectureKey}:${selectedJournalUnitId}`} addLabel="復習を追加" reorderable

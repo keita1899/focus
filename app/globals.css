@@ -284,9 +284,6 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalCreateEntry { min-height: 32px; border: 0; border-radius: 8px; background: #3159a7; color: white; padding: 0 11px; font-weight: 900; }
 .studyJournalCreateEntry { margin-left: auto; }
 .studyJournalUnitActions { position: absolute; top: 9px; right: 10px; display: flex; align-items: center; gap: 4px; }
-.studyJournalUnitActions .studyJournalUnitDelete { width: 28px; height: 28px; border: 0; padding: 0; background: transparent; color: var(--danger); opacity: 0; }
-.studyJournalEntries article:hover .studyJournalUnitDelete, .studyJournalUnitActions .studyJournalUnitDelete:focus-visible { opacity: 1; }
-@media (hover: none) { .studyJournalUnitActions .studyJournalUnitDelete { opacity: 1; } }
 .studyJournalUnitTitle { padding-right: 32px; font-size: 1.15rem; }
 .studyJournalUnitOneLine { display: grid; gap: 4px; margin-block: 6px; color: var(--muted); font-size: .82rem; font-weight: 800; }
 .studyDailyReportSimple .studyJournalUnitOneLine input, .studyDailyReportSimple .studyJournalUnitBody { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding-inline: 0; font-size: .95rem; font-weight: 500; }
@@ -299,6 +296,12 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalUnitPicker::backdrop { background: rgba(19, 31, 57, .52); }
 .studyJournalUnitTabs button { border-radius: 8px; background: #f8faff; font-size: 1rem; }
 .studyJournalUnitTabs button.active { background: #e9efff; }
+.studyJournalUnitTab { display: inline-flex; align-items: center; flex: 0 0 auto; gap: 2px; }
+.studyJournalUnitTabs .studyJournalUnitMenuTrigger { min-width: 30px; padding: 0 5px; background: transparent; }
+.studyJournalUnitTabs .studyJournalUnitMenuTrigger:hover, .studyJournalUnitTabs .studyJournalUnitMenuTrigger:focus-visible { background: #e9efff; }
+.studyJournalUnitMenu { position: fixed; inset: auto; width: min(220px, calc(100vw - 16px)); margin: 0; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: white; box-shadow: 0 6px 16px #172f5630; }
+.studyJournalUnitTabs .studyJournalUnitMenu button { width: 100%; background: transparent; color: var(--danger); font-size: .85rem; text-align: left; }
+.studyJournalUnitTabs .studyJournalUnitMenu button:hover, .studyJournalUnitTabs .studyJournalUnitMenu button:focus-visible { background: #fdf0f0; }
 .studyJournalCardFormActions button { min-height: 32px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--accent-strong); padding: 0 10px; font-weight: 800; }
 .studyJournalCardFormActions button[type="submit"], .studyJournalCardAdd { border-color: #3159a7; background: #3159a7; color: white; }
 .studyJournalCardFormActions button:disabled { opacity: .5; }
@@ -356,6 +359,10 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalReviewSummary > .studyJournalCardDelete { grid-area: 1 / 3; }
 .studyJournalReviewCopy { grid-area: 2 / 3; }
 .studyJournalReviewCopy, .studyJournalUnitCopy { display: grid; place-items: center; width: 28px; height: 28px; border: 0; padding: 0; border-radius: 7px; background: transparent; color: var(--accent-strong); }
+@media (hover: hover) {
+  .studyJournalUnitCopy { opacity: 0; }
+  .studyJournalUnitNote:hover .studyJournalUnitCopy, .studyJournalUnitCopy:focus-visible { opacity: 1; }
+}
 .studyJournalReviewCopy svg, .studyJournalUnitCopy svg { width: 17px; height: 17px; }
 .studyJournalReviewCopy.copied, .studyJournalUnitCopy.copied { background: #e3f3e9; color: #176b55; }
 .studyJournalCardDelete { grid-column: 4; width: 28px; height: 28px; border: 0; padding: 0; background: transparent; color: var(--danger); font-size: 1rem; }
@@ -380,7 +387,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalEmptyAdd strong { color: #3159a7; }
 .studyJournalEntries article { position: relative; display: grid; gap: 7px; border: 0; padding: 15px 42px 15px 4px; cursor: pointer; }
 .studyJournalEntries article[hidden] { display: none; }
-.studyJournalEntries article:hover { border-radius: 8px; background: #f3f4f6; }
+.studyJournalEntries article:not(.studyJournalUnitNote):hover { border-radius: 8px; background: #f3f4f6; }
 .studyJournalEntries article + article { border-top: 1px solid #d5dce7; }
 .studyJournalEntries article > button { position: absolute; top: 9px; right: 10px; opacity: 0; border: 0; background: transparent; color: var(--danger); font-size: 1rem; transition: opacity 120ms ease; }
 .studyJournalEntries article:hover > button, .studyJournalEntries article:focus-within > button { opacity: 1; }
