@@ -294,11 +294,12 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDailyReportSimple .studyJournalUnitOneLine input:focus, .studyDailyReportSimple .studyJournalUnitBody:focus { outline: none; border-bottom-color: #3159a7; box-shadow: 0 1px #3159a7; }
 .studyJournalUnitPicker { width: min(100% - 32px, 440px); border: 0; border-radius: 14px; padding: 0; box-shadow: 0 24px 70px rgba(22,38,72,.28); }
 .studyJournalUnitPicker::backdrop { background: rgba(19, 31, 57, .52); }
-.studyJournalUnitTabs button { border-radius: 8px; background: #f8faff; font-size: 1rem; }
-.studyJournalUnitTabs button.active { background: #e9efff; }
-.studyJournalUnitTab { display: inline-flex; align-items: center; flex: 0 0 auto; gap: 2px; }
-.studyJournalUnitTabs .studyJournalUnitMenuTrigger { min-width: 30px; padding: 0 5px; background: transparent; }
-.studyJournalUnitTabs .studyJournalUnitMenuTrigger:hover, .studyJournalUnitTabs .studyJournalUnitMenuTrigger:focus-visible { background: #e9efff; }
+.studyJournalUnitTab { display: inline-flex; align-items: center; flex: 0 0 auto; border-bottom: 3px solid transparent; border-radius: 8px; background: #f8faff; }
+.studyJournalUnitTab:has(> button.active) { border-bottom-color: #3159a7; background: #e9efff; }
+.studyJournalUnitTabs .studyJournalUnitTab > button { min-height: 35px; border: 0; border-radius: 6px; background: transparent; font-size: 1rem; }
+.studyJournalUnitTab:has(> .studyJournalUnitMenuTrigger) > button:first-child { padding-inline-end: 4px; }
+.studyJournalUnitTabs .studyJournalUnitTab > .studyJournalUnitMenuTrigger { min-width: 30px; padding-inline: 5px; color: #3159a7; }
+.studyJournalUnitTabs .studyJournalUnitTab > .studyJournalUnitMenuTrigger:hover, .studyJournalUnitTabs .studyJournalUnitTab > .studyJournalUnitMenuTrigger:focus-visible { background: #d3e1fa; }
 .studyJournalUnitMenu { position: fixed; inset: auto; width: min(220px, calc(100vw - 16px)); margin: 0; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: white; box-shadow: 0 6px 16px #172f5630; }
 .studyJournalUnitTabs .studyJournalUnitMenu button { width: 100%; background: transparent; color: var(--danger); font-size: .85rem; text-align: left; }
 .studyJournalUnitTabs .studyJournalUnitMenu button:hover, .studyJournalUnitTabs .studyJournalUnitMenu button:focus-visible { background: #fdf0f0; }
