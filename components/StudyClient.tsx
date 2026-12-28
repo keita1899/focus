@@ -2,6 +2,7 @@
 
 import { FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactElement, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { getStudyStateChanges, StudyStateConflict } from "../lib/study-state-changes";
 import { nextStudyRounds } from "../lib/study-rounds";
 import { getStudySection, type StudySection } from "../lib/study-section";
 import {
@@ -1047,14 +1048,17 @@ function normalize(value: unknown): State {
   };
 }
 
-async function save(value: State) {
-  const body = JSON.stringify(value);
+async function save(before: State, after: State) {
+  const changes = getStudyStateChanges(JSON.parse(JSON.stringify(before)), JSON.parse(JSON.stringify(after)));
+  if (!changes.length) return;
+  const body = JSON.stringify({ changes });
   const response = await fetch("/api/study", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body,
     keepalive: new Blob([body]).size <= 60 * 1024,
   });
+  if (response.status === 409) throw new StudyStateConflict();
   if (!response.ok) throw new Error(`Study save failed: ${response.status}`);
 }
 
@@ -1283,9 +1287,10 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     }));
   };
 
+  const savedState = useRef(state);
   const pendingSave = useRef<State | null>(null);
   const saving = useRef(false);
-  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "failed">("idle");
+  const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "failed" | "conflict">("idle");
   const [saveRetry, setSaveRetry] = useState(0);
   useEffect(() => {
     if (!mounted.current) {
@@ -1301,11 +1306,12 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
         const next = pendingSave.current;
         pendingSave.current = null;
         try {
-          await save(next);
-        } catch {
+          await save(savedState.current, next);
+          savedState.current = next;
+        } catch (error) {
           if (pendingSave.current) continue;
           saving.current = false;
-          setSaveStatus("failed");
+          setSaveStatus(error instanceof StudyStateConflict ? "conflict" : "failed");
           return;
         }
       }
@@ -2112,6 +2118,9 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     <div className="studyLayout">
       <div className="studyMain">
         {saveStatus === "saving" && <small role="status">保存中…</small>}
+        {saveStatus === "conflict" && <aside className="studyAttentionBar" role="alert">
+          <span>別のタブで更新されたため保存できませんでした。必要な入力内容を控えてから、ページを再読み込みしてください。</span>
+        </aside>}
         {saveStatus === "failed" && <aside className="studyAttentionBar" role="alert">
           <span>学習記録を保存できませんでした。</span>
           <button type="button" onClick={() => setSaveRetry((current) => current + 1)}>再試行</button>
