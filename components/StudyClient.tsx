@@ -26,7 +26,7 @@ type StudyUnit = { id: string; name: string; subject: string; summary: string };
 type StudyLecture = { id: string; name: string; subject: string; order: number; completedDates: string[]; note: string };
 type UnderstandingLevel = { id: string; level: number; name: string; description: string };
 type ReportDoubt = { subject?: string; unitId?: string; lectureId?: string; createdAt?: string; question: string; answer: string; resolved: boolean };
-type ReportLearned = { subject: string; unitId?: string; lectureId?: string; createdAt?: string; title?: string; text: string; kind?: "unit"; completed?: boolean; completedTimingKeys?: string[]; understandingLevelId?: string };
+type ReportLearned = { subject: string; unitId?: string; lectureId?: string; createdAt?: string; title?: string; oneLineSummary?: string; text: string; kind?: "unit"; completed?: boolean; completedTimingKeys?: string[]; understandingLevelId?: string };
 type ReportReview = { subject: string; unitReview?: true; unitId?: string; unitOrder?: number; lectureId?: string; createdAt?: string; understandingLevelId?: string; cue?: string; text: string; completedTimingKeys?: string[] };
 type ReportMistake = { subject?: string; unitId?: string; lectureId?: string; createdAt?: string; material?: string; page?: string; reason?: string; reasonDetail?: string; understandingLevelId?: string; answerMode?: "text" | "journal"; answerJournalRows?: JournalRow[]; question: string; answer: string };
 type ReportViewItem = Partial<ReportDoubt & ReportLearned & ReportReview & ReportMistake> & { subject?: string; unitId?: string; lectureId?: string };
@@ -287,7 +287,7 @@ function JournalUnitPicker({ units, onAdd, onClose }: {
 function JournalUnitNote({ item, unitName, onSave, onDelete }: {
   item: ReportLearned;
   unitName: string;
-  onSave: (value: string) => void;
+  onSave: (fields: Partial<Pick<ReportLearned, "text" | "oneLineSummary">>) => void;
   onDelete: () => void;
 }) {
   const [editing, setEditing] = useState(false);
@@ -302,6 +302,10 @@ function JournalUnitNote({ item, unitName, onSave, onDelete }: {
       <button className="studyJournalUnitDelete" type="button" aria-label="単元を削除" onClick={onDelete}>×</button>
     </div>
     <strong className="studyJournalUnitTitle">{unitName || item.title || "単元"}</strong>
+    <label className="studyJournalUnitOneLine">
+      この講義の単元を一言でまとめると
+      <input type="text" value={item.oneLineSummary ?? ""} onChange={(event) => onSave({ oneLineSummary: event.currentTarget.value })} />
+    </label>
     {!editing ? <div className="studyJournalUnitText studyLectureMarkdownBody" role="button" tabIndex={0} aria-label="単元の内容を編集"
       onDoubleClick={(event) => startEditing(event.currentTarget)}
       onKeyDown={(event) => {
@@ -315,7 +319,7 @@ function JournalUnitNote({ item, unitName, onSave, onDelete }: {
       setEditing(false);
     }}>
       <textarea autoFocus aria-label="単元の内容" value={item.text} rows={1} style={{ minHeight: Math.max(70, previewHeight) }}
-        onChange={(event) => onSave(event.currentTarget.value)}
+        onChange={(event) => onSave({ text: event.currentTarget.value })}
         ref={(field) => {
           if (!field) return;
           field.style.height = "auto";
@@ -986,7 +990,7 @@ function normalize(value: unknown): State {
     return {
       date: item.date.slice(0, 10),
       learned: typeof item.learned === "string" ? item.learned : "",
-      learnedItems: Array.isArray(item.learnedItems) ? item.learnedItems.map((value) => value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", unitId: typeof value.unitId === "string" ? value.unitId : "", lectureId: typeof value.lectureId === "string" ? value.lectureId : "", createdAt: typeof value.createdAt === "string" ? value.createdAt : "", title: typeof value.title === "string" ? value.title : "", text: typeof value.text === "string" ? value.text : "", kind: value.kind === "unit" ? "unit" as const : undefined, completed: typeof value.completed === "boolean" ? value.completed : undefined, completedTimingKeys: reviewTimingKeys(value.completedTimingKeys), understandingLevelId: typeof value.understandingLevelId === "string" ? value.understandingLevelId : undefined } : { subject: "", unitId: "", lectureId: "", title: "", text: "" }) : [{ subject: "", unitId: "", lectureId: "", title: "", text: typeof item.learned === "string" ? item.learned : "" }],
+      learnedItems: Array.isArray(item.learnedItems) ? item.learnedItems.map((value) => value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", unitId: typeof value.unitId === "string" ? value.unitId : "", lectureId: typeof value.lectureId === "string" ? value.lectureId : "", createdAt: typeof value.createdAt === "string" ? value.createdAt : "", title: typeof value.title === "string" ? value.title : "", text: typeof value.text === "string" ? value.text : "", oneLineSummary: typeof value.oneLineSummary === "string" ? value.oneLineSummary : undefined, kind: value.kind === "unit" ? "unit" as const : undefined, completed: typeof value.completed === "boolean" ? value.completed : undefined, completedTimingKeys: reviewTimingKeys(value.completedTimingKeys), understandingLevelId: typeof value.understandingLevelId === "string" ? value.understandingLevelId : undefined } : { subject: "", unitId: "", lectureId: "", title: "", text: "" }) : [{ subject: "", unitId: "", lectureId: "", title: "", text: typeof item.learned === "string" ? item.learned : "" }],
       minutes: legacyMinutes,
       hours: Math.round(typeof item.hours === "number" && Number.isFinite(item.hours) ? Math.max(0, item.hours) : legacyMinutes / 60),
       reviewItems: Array.isArray(item.reviewItems) ? item.reviewItems.map((value) => typeof value === "string" ? { subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: value } : value && typeof value === "object" ? { subject: typeof value.subject === "string" ? value.subject : "", unitId: typeof value.unitId === "string" ? value.unitId : "", lectureId: typeof value.lectureId === "string" ? value.lectureId : "", createdAt: typeof value.createdAt === "string" ? value.createdAt : "", understandingLevelId: typeof value.understandingLevelId === "string" ? value.understandingLevelId : "", cue: typeof value.cue === "string" ? value.cue : "", text: typeof value.text === "string" ? value.text : "", completedTimingKeys: reviewTimingKeys(value.completedTimingKeys), unitReview: value.unitReview === true ? true as const : undefined, unitOrder: typeof value.unitOrder === "number" && Number.isSafeInteger(value.unitOrder) && value.unitOrder >= 0 ? value.unitOrder : undefined } : { subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: "" }) : [{ subject: "", unitId: "", lectureId: "", understandingLevelId: "", cue: "", text: "" }],
@@ -1485,7 +1489,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     const createdAt = reportEntryIndex === null ? new Date().toISOString() : (reportEntryModal === "learning" ? reportLearnedItems[reportEntryIndex]?.createdAt : reportEntryModal === "review" ? reportReviewItems[reportEntryIndex]?.createdAt : reportEntryModal === "doubts" ? reportDoubtItems[reportEntryIndex]?.createdAt : reportMistakeItems[reportEntryIndex]?.createdAt) || new Date().toISOString();
     if (reportEntryModal === "learning" && isUnitEntry) {
       if (!lectureId || !state.units.some((unit) => unit.id === unitId && unit.subject === subject)) return;
-      const entry: ReportLearned = { kind: "unit", subject, unitId, lectureId, createdAt, text: String(form.get("text") || "").trim() };
+      const entry: ReportLearned = { kind: "unit", subject, unitId, lectureId, createdAt, oneLineSummary: editingLearning?.oneLineSummary, text: String(form.get("text") || "").trim() };
       setReportLearnedItems((current) => reportEntryIndex === null
         ? [...current.filter((item) => item.lectureId || item.subject || item.text), entry]
         : current.map((item, index) => index === reportEntryIndex ? entry : item));
@@ -1503,6 +1507,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
       }
       const entry: ReportLearned = {
         subject, unitId: editingLearning?.unitId, lectureId, createdAt, title: editingLearning?.title || "",
+        oneLineSummary: editingLearning?.oneLineSummary,
         text: String(form.get("text") ?? editingLearning?.text ?? "").trim(),
         completed: editingLearning ? editingLearning.completed : false,
         understandingLevelId: editingLearning?.understandingLevelId,
@@ -1944,7 +1949,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   const unitReviewTabId = "unit-reviews";
   const dailyUnitReviewItems = reportReviewItems.flatMap((item, index) => item.unitReview ? [{ item, index }] : []);
   const isUnitReviewTab = selectedDailyLectureId === unitReviewTabId;
-  const hasUnlinkedDailyEntries = [...reportLearnedItems, ...reportReviewItems.filter((item) => !item.unitReview)].some((item) => !item.lectureId && Boolean(item.text || "cue" in item && item.cue));
+  const hasUnlinkedDailyEntries = [...reportLearnedItems, ...reportReviewItems.filter((item) => !item.unitReview)].some((item) => !item.lectureId && Boolean(item.text || "cue" in item && item.cue || "oneLineSummary" in item && item.oneLineSummary));
   if (hasUnlinkedDailyEntries) dailyLectureTabs.push({ id: "unlinked", label: "未紐付け", completed: false, hasLecture: false });
   const canAddUnitReview = reportDate === todayDate;
   if (canAddUnitReview || dailyUnitReviewItems.length) dailyLectureTabs.push({ id: unitReviewTabId, label: "単元の復習", completed: false, hasLecture: false });
@@ -1995,7 +2000,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   const lectureEntries = [
     ...reportLearnedItems.flatMap((item, index) => item.lectureId && item.kind !== "unit" ? [] : [{ type: "learning" as const, item, index, createdAt: item.createdAt || `0-learning-${index}` }]),
     ...reportReviewItems.flatMap((item, index) => item.unitReview ? [] : [{ type: "review" as const, item, index, createdAt: item.createdAt || `0-review-${index}` }]),
-  ].filter((entry) => (selectedDailyLectureId === "unlinked" ? !entry.item.lectureId : entry.item.lectureId === selectedDailyLectureId) && (entry.type === "learning" ? Boolean(entry.item.subject || entry.item.title || entry.item.text) : Boolean(entry.item.createdAt || entry.item.subject || entry.item.cue || entry.item.text)));
+  ].filter((entry) => (selectedDailyLectureId === "unlinked" ? !entry.item.lectureId : entry.item.lectureId === selectedDailyLectureId) && (entry.type === "learning" ? Boolean(entry.item.subject || entry.item.title || entry.item.text || entry.item.oneLineSummary) : Boolean(entry.item.createdAt || entry.item.subject || entry.item.cue || entry.item.text)));
   const journalUnitIds = Array.from(new Set(lectureEntries.map(({ item }) => item.unitId || "")));
   const availableJournalUnits = journalUnits.filter((unit) => !journalUnitIds.includes(unit.id));
   const defaultJournalUnitId = journalUnitIds.find(Boolean) ?? journalUnitIds[0];
@@ -2192,7 +2197,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
                             key={`${entry.createdAt}-${entry.index}`}
                             item={entry.item}
                             unitName={getUnitName(entry.item.unitId)}
-                            onSave={(value) => setReportLearnedItems((current) => current.map((item, index) => index === entry.index ? { ...item, text: value } : item))}
+                            onSave={(fields) => setReportLearnedItems((current) => current.map((item, index) => index === entry.index ? { ...item, ...fields } : item))}
                             onDelete={() => setReportLearnedItems((current) => current.filter((_, index) => index !== entry.index))}
                           />)}
                         </div>}
