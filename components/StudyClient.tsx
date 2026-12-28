@@ -344,8 +344,8 @@ function JournalCardList({ children, addLabel, renderForm, reorderable }: {
   const [adding, setAdding] = useState(false);
   return <div className="studyJournalCards">
     <ul className="studyJournalCardList" role="list" data-review-order-list={reorderable}>{children}</ul>
-    {renderForm && (adding ? <div className="studyJournalCard">{renderForm(() => setAdding(false))}</div>
-      : <JournalCardAddButton label={addLabel} onClick={() => setAdding(true)} />)}
+    {renderForm && <JournalCardAddButton label={addLabel} onClick={() => setAdding(true)} />}
+    {adding && renderForm?.(() => setAdding(false))}
   </div>;
 }
 
@@ -359,20 +359,6 @@ function JournalCardFormActions({ canSave, onCancel, children }: { canSave: bool
     <button type="button" onClick={onCancel}>キャンセル</button>
     <button type="submit" disabled={!canSave}>保存</button>
   </div>;
-}
-
-function useCloseEmptyJournalForm(isEmpty: boolean, onClose: () => void) {
-  const formRef = useRef<HTMLFormElement>(null);
-  useEffect(() => {
-    if (!isEmpty) return;
-    const closeOnOutside = (event: PointerEvent) => {
-      const card = formRef.current?.closest(".studyJournalCard");
-      if (card && event.target instanceof Node && !card.contains(event.target)) onClose();
-    };
-    document.addEventListener("pointerdown", closeOnOutside);
-    return () => document.removeEventListener("pointerdown", closeOnOutside);
-  }, [isEmpty, onClose]);
-  return formRef;
 }
 
 const defaultJournalUnderstanding = (levels: UnderstandingLevel[]) =>
@@ -403,34 +389,49 @@ function JournalReviewForm({ initial, levels, units, initialUnitId = "", onSave,
   const selectedUnit = units?.find((unit) => unit.id === unitId);
   const hasContent = Boolean(draft.cue?.trim() || draft.text.trim());
   const canSave = hasContent && (!units || Boolean(selectedUnit));
-  const formRef = useCloseEmptyJournalForm(!hasContent && draft.understandingLevelId === defaultLevelId && unitId === defaultUnitId, onCancel);
-  return <form className="studyJournalCardForm" ref={formRef} onSubmit={(event) => {
-    event.preventDefault();
-    if (!canSave) return;
-    onSave({ ...draft, cue: draft.cue?.trim(), text: draft.text.trim() }, selectedUnit);
-  }}>
-    {units && <div className="studyJournalReviewUnitSelect">
-      <select aria-label="単元" value={unitId} required onChange={(event) => setUnitId(event.currentTarget.value)}>
-        <option value="">単元を選択</option>
-        {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.subject} / {unit.name}</option>)}
-      </select>
-    </div>}
-    <div className="studyJournalReviewRow">
-      <textarea className="studyJournalCardQuestion" autoFocus aria-label="問い" placeholder="問い" rows={2} value={draft.cue || ""} onChange={(event) => setDraft({ ...draft, cue: event.currentTarget.value })} />
-      <textarea className="studyJournalCardContent" aria-label="内容" placeholder="内容（任意）" rows={2} value={draft.text} onChange={(event) => setDraft({ ...draft, text: event.currentTarget.value })} />
-    </div>
-    <JournalCardFormActions canSave={canSave} onCancel={onCancel}>
-      {entryLevels.length > 0 && <div className="studyJournalUnderstandingChoices" role="group" aria-label="理解度">
-        {entryLevels.map((level) => <button
-          key={level.id}
-          type="button"
-          className={`studyUnderstandingLabel level-${level.id}`}
-          aria-pressed={draft.understandingLevelId === level.id}
-          onClick={() => setDraft((current) => ({ ...current, understandingLevelId: level.id }))}
-        >{level.name}</button>)}
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const cueRef = useRef<HTMLTextAreaElement>(null);
+  const title = initial ? "復習を編集" : "復習を追加";
+  const isEmpty = !hasContent && draft.understandingLevelId === defaultLevelId && unitId === defaultUnitId;
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    cueRef.current?.focus();
+    return () => dialog?.close();
+  }, []);
+
+  return <dialog className="studyJournalReviewModal" ref={dialogRef} aria-label={title}
+    onCancel={(event) => { event.preventDefault(); onCancel(); }}
+    onClick={(event) => { if (event.target === event.currentTarget && isEmpty) onCancel(); }}>
+    <form className="studyCard studyJournalCardForm" onSubmit={(event) => {
+      event.preventDefault();
+      if (!canSave) return;
+      onSave({ ...draft, cue: draft.cue?.trim(), text: draft.text.trim() }, selectedUnit);
+    }}>
+      <h2>{title}</h2>
+      {units && <div className="studyJournalReviewUnitSelect">
+        <select aria-label="単元" value={unitId} required onChange={(event) => setUnitId(event.currentTarget.value)}>
+          <option value="">単元を選択</option>
+          {units.map((unit) => <option key={unit.id} value={unit.id}>{unit.subject} / {unit.name}</option>)}
+        </select>
       </div>}
-    </JournalCardFormActions>
-  </form>;
+      <div className="studyJournalReviewRow">
+        <textarea className="studyJournalCardQuestion" ref={cueRef} aria-label="問い" placeholder="問い" rows={2} value={draft.cue || ""} onChange={(event) => setDraft({ ...draft, cue: event.currentTarget.value })} />
+        <textarea className="studyJournalCardContent" aria-label="内容" placeholder="内容（任意）" rows={2} value={draft.text} onChange={(event) => setDraft({ ...draft, text: event.currentTarget.value })} />
+      </div>
+      <JournalCardFormActions canSave={canSave} onCancel={onCancel}>
+        {entryLevels.length > 0 && <div className="studyJournalUnderstandingChoices" role="group" aria-label="理解度">
+          {entryLevels.map((level) => <button
+            key={level.id}
+            type="button"
+            className={`studyUnderstandingLabel level-${level.id}`}
+            aria-pressed={draft.understandingLevelId === level.id}
+            onClick={() => setDraft((current) => ({ ...current, understandingLevelId: level.id }))}
+          >{level.name}</button>)}
+        </div>}
+      </JournalCardFormActions>
+    </form>
+  </dialog>;
 }
 
 function journalCardEditingHandlers(onEdit: () => void) {
@@ -464,13 +465,10 @@ function JournalReviewItem({ item, levels, unitName, orderProps, dragHandle, onS
   const [editing, setEditing] = useState(false);
   const [showContent, setShowContent] = useState(false);
   const level = levels.find((value) => value.id === item.understandingLevelId) || defaultJournalUnderstanding(levels);
-  return <li className={`studyJournalCard${!editing && !hasReviewContent(item) ? " reviewMissingContent" : ""}`} {...orderProps}>
-    {!editing && dragHandle}
+  return <li className={`studyJournalCard${!hasReviewContent(item) ? " reviewMissingContent" : ""}`} {...orderProps}>
+    {dragHandle}
     {unitName && <small className="studyJournalReviewUnitName">{unitName}</small>}
-    {editing ? <JournalReviewForm initial={item} levels={levels} onCancel={() => setEditing(false)} onSave={(fields) => {
-      onSave(fields);
-      setEditing(false);
-    }} /> : <div className="studyJournalReviewSummary" {...journalCardEditingHandlers(() => setEditing(true))}>
+    <div className="studyJournalReviewSummary" {...journalCardEditingHandlers(() => setEditing(true))}>
       {level && <span className={`studyUnderstandingLabel level-${level.id}`}>{level.name}</span>}
       <strong className="studyJournalCardQuestion">{item.cue || "問い未設定"}</strong>
       {hasReviewContent(item) && <>
@@ -483,7 +481,11 @@ function JournalReviewItem({ item, levels, unitName, orderProps, dragHandle, onS
       </>}
       <JournalCardDelete label="復習" onDelete={onDelete} />
       <StudyCopyButton className="studyJournalReviewCopy" label="問いと内容をコピー" text={reviewCopyText(item)} />
-    </div>}
+    </div>
+    {editing && <JournalReviewForm initial={item} levels={levels} onCancel={() => setEditing(false)} onSave={(fields) => {
+      onSave(fields);
+      setEditing(false);
+    }} />}
   </li>;
 }
 

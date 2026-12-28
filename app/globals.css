@@ -7419,8 +7419,10 @@ body > .topbar + .travelListPage { padding-top: 4px; }
 .studyEnglishPage .studyCard { border: 1px solid var(--line); background: white; }
 .studyEnglishFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .studyEnglishHeader { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.studyEnglishModal { width: min(100% - 32px, 720px); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: 12px; }
-.studyEnglishModal::backdrop { background: rgba(19, 31, 57, .52); }
+.studyEnglishModal, .studyJournalReviewModal { width: min(100% - 32px, 720px); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: 12px; }
+.studyEnglishModal::backdrop, .studyJournalReviewModal::backdrop { background: rgba(19, 31, 57, .52); }
+.studyJournalReviewModal h2 { margin: 0; }
+.studyJournalReviewModal textarea { width: 100%; min-width: 0; min-height: 64px; border: 1px solid var(--line); color: var(--ink); font: inherit; }
 .studyEnglishModal button[type="submit"]:disabled { opacity: .55; cursor: default; }
 .studyEnglishEditableEntry { cursor: pointer; }
 .studyEnglishEntries { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
