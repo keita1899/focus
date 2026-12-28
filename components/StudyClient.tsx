@@ -465,7 +465,7 @@ function JournalReviewItem({ item, levels, unitName, orderProps, dragHandle, onS
   const [editing, setEditing] = useState(false);
   const [showContent, setShowContent] = useState(false);
   const level = levels.find((value) => value.id === item.understandingLevelId) || defaultJournalUnderstanding(levels);
-  return <li className={`studyJournalCard${!hasReviewContent(item) ? " reviewMissingContent" : ""}`} {...orderProps}>
+  return <li className={`studyJournalCard${!hasReviewContent(item) ? " reviewMissingContent" : ""}`} data-review-created-at={item.createdAt} {...orderProps}>
     {dragHandle}
     {unitName && <small className="studyJournalReviewUnitName">{unitName}</small>}
     <div className="studyJournalReviewSummary" {...journalCardEditingHandlers(() => setEditing(true))}>
@@ -831,6 +831,7 @@ function UnitDetailPortal({ tab, unit, summary, items, levels, onSummaryChange, 
         return <article
           className={type === "review" ? reviewContentClass(item) : undefined}
           key={type === "review" ? key : `${item.date}-${item.createdAt || index}`}
+          data-review-created-at={type === "review" ? item.createdAt : undefined}
           onDoubleClick={() => onOpen(type, item)}
           {...(type === "review" ? reviewOrder.card(key) : {})}
         >
@@ -1068,6 +1069,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   const [reportLearned, setReportLearned] = useState(() => initialSelectedReport?.learned || "");
   const [reportLearnedItems, setReportLearnedItems] = useState<ReportLearned[]>(() => initialSelectedReport?.learnedItems?.length ? initialSelectedReport.learnedItems : [{ subject: "", title: "", text: "" }]);
   const [reportHours, setReportHours] = useState(() => initialSelectedReport?.hours ? String(initialSelectedReport.hours) : "");
+  const pendingReviewScroll = useRef<string | null>(null);
   const [reportReviewItems, setReportReviewItems] = useState<ReportReview[]>(() => initialSelectedReport?.reviewItems?.length ? initialSelectedReport.reviewItems : [{ subject: "", text: "" }]);
   const [reportDoubtItems, setReportDoubtItems] = useState<ReportDoubt[]>(() => initialSelectedReport?.doubtItems?.length ? initialSelectedReport.doubtItems : [{ subject: "", question: "", answer: "", resolved: false }]);
   const [reportMistakeItems, setReportMistakeItems] = useState<ReportMistake[]>(() => initialSelectedReport?.mistakeItems?.length ? initialSelectedReport.mistakeItems : [{ subject: "", question: "", answer: "" }]);
@@ -1431,6 +1433,24 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     });
   }, [section, reportDate, reportHours, reportLearnedItems, reportReviewItems, reportDoubtItems, reportMistakeItems, reportMemo]);
 
+  useEffect(() => {
+    const createdAt = pendingReviewScroll.current;
+    if (!createdAt) return;
+    const frame = requestAnimationFrame(() => {
+      const item = document.querySelector<HTMLElement>(`[data-review-created-at="${CSS.escape(createdAt)}"]`);
+      if (!item) return;
+      pendingReviewScroll.current = null;
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      item.scrollIntoView({ block: "center", behavior: reduceMotion ? "instant" : "smooth" });
+      item.animate([
+        { boxShadow: "inset 0 0 0 2px #3159a7", offset: 0 },
+        { boxShadow: "inset 0 0 0 2px #3159a7", offset: 0.8 },
+        { boxShadow: "inset 0 0 0 0 transparent", offset: 1 },
+      ], { duration: 1800, easing: reduceMotion ? "steps(1, end)" : "linear" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [section, reportReviewItems, reportEntryModal, state.reports]);
+
   const handleReportDateChange = (nextDate: string, nextReport = state.reports.find((report) => report.date === nextDate)) => {
     setReportDate(nextDate);
     setReportDetailTab("learning");
@@ -1533,6 +1553,15 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
       const cue = String(form.get("cue") || "").trim();
       if (!cue && !text) return;
       const entry: ReportReview = { subject, unitId, lectureId: editingReview?.unitReview ? undefined : lectureId, unitReview: editingReview?.unitReview, createdAt, unitOrder: editingReview?.unitId === unitId ? editingReview?.unitOrder : undefined, understandingLevelId: String(form.get("understandingLevelId") || ""), cue, text, completedTimingKeys: editingReview?.completedTimingKeys || [] };
+      if (reportEntryIndex === null) {
+        pendingReviewScroll.current = createdAt;
+        if (section === "review") {
+          if (standaloneSubjectFilter !== "all" && standaloneSubjectFilter !== subject) setStandaloneSubjectFilter("all");
+          if (standaloneUnitFilter !== "all" && standaloneUnitFilter !== unitId) setStandaloneUnitFilter("all");
+          if (standaloneUnderstandingFilter !== "all" && standaloneUnderstandingFilter !== entry.understandingLevelId) setStandaloneUnderstandingFilter("all");
+        }
+        if (section === "units" && unitId) setSelectedUnitId(unitId);
+      }
       setReportReviewItems((current) => reportEntryIndex === null ? [...current.filter((item) => item.subject || item.cue || item.text), entry] : current.map((item, index) => index === reportEntryIndex ? entry : item));
     } else if (reportEntryModal === "doubts") {
       const question = String(form.get("question") || "").trim();
@@ -1937,7 +1966,9 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   };
   const addJournalReview = (fields: ReviewFields) => {
     if (!journalLecture || !selectedJournalUnitId) return;
-    const item: ReportReview = { ...fields, lectureId: journalLecture.id, subject: journalLecture.subject, unitId: selectedJournalUnitId, createdAt: new Date().toISOString() };
+    const createdAt = now();
+    const item: ReportReview = { ...fields, lectureId: journalLecture.id, subject: journalLecture.subject, unitId: selectedJournalUnitId, createdAt };
+    pendingReviewScroll.current = createdAt;
     setReportReviewItems((current) => [...current, item]);
   };
 
@@ -1945,17 +1976,14 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     if (!unit) return;
     setLastUnitReviewUnitId(unit.id);
     const registrationDate = date();
-    const item: ReportReview = { ...fields, unitReview: true, unitId: unit.id, subject: unit.subject, createdAt: now() };
-    if (reportDate === registrationDate) {
-      setReportReviewItems((current) => [...current, item]);
-      return;
+    const createdAt = now();
+    const item: ReportReview = { ...fields, unitReview: true, unitId: unit.id, subject: unit.subject, createdAt };
+    pendingReviewScroll.current = createdAt;
+    if (reportDate !== registrationDate) {
+      handleReportDateChange(registrationDate);
+      setSelectedDailyLectureId(unitReviewTabId);
     }
-    setState((current) => {
-      const report = current.reports.find((entry) => entry.date === registrationDate);
-      if (report) return { ...current, reports: current.reports.map((entry) => entry.date === registrationDate ? { ...entry, reviewItems: [...entry.reviewItems, item] } : entry) };
-      const newReport: DailyReport = { date: registrationDate, learned: "", learnedItems: [], minutes: 0, hours: 0, reviewItems: [item], doubtItems: [], mistakeItems: [], memo: "" };
-      return { ...current, reports: [...current.reports, newReport] };
-    });
+    setReportReviewItems((current) => [...current, item]);
   };
   useEffect(() => {
     if (!dailyLectureTabs.length) {
@@ -2217,7 +2245,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
 
         {(section === "review" || section === "problems") && (
           <>
-            {view === "list" && section === "review" && <section className="studyStandalonePage"><header><h2>復習</h2><span>{allReviewItems.length}件</span></header>{standaloneFilterBar("review")}<details className="studyReflectionCollection"><summary>過去の記録</summary><nav className="studyReviewHistoryLinks" aria-label="過去の記録"><a href="/study?page=doubts">疑問点の履歴</a><a href="/study?page=problems">問題の履歴</a></nav></details>{allReviewItems.length > 0 && <div className="studyStandaloneList">{allReviewItems.map((item, index) => <article className={`studyStandaloneRow ${reviewContentClass(item)}`} key={`${item.date}-${item.createdAt || index}`} onDoubleClick={() => { setViewingReviewContent(false); setViewingReportEntry({ type: "review", index: item.itemIndex, date: item.date, item }); }}><time>{displayDate(item.date)}</time>{(item.subject || getUnitName(item.unitId)) && <small>{[item.subject, getUnitName(item.unitId)].filter(Boolean).join(" / ")}</small>}<strong>{item.cue || "復習内容を思い出す"}</strong>{getUnderstandingLabel(item.understandingLevelId) && <span className={`studyUnderstandingLabel level-${item.understandingLevelId || "none"}`}>{getUnderstandingLabel(item.understandingLevelId)}</span>}</article>)}</div>}<button className="studyJournalEmptyAdd" type="button" onClick={() => openReportEntry("review")}><strong>＋ 追加</strong></button></section>}
+            {view === "list" && section === "review" && <section className="studyStandalonePage"><header><h2>復習</h2><span>{allReviewItems.length}件</span></header>{standaloneFilterBar("review")}<details className="studyReflectionCollection"><summary>過去の記録</summary><nav className="studyReviewHistoryLinks" aria-label="過去の記録"><a href="/study?page=doubts">疑問点の履歴</a><a href="/study?page=problems">問題の履歴</a></nav></details>{allReviewItems.length > 0 && <div className="studyStandaloneList">{allReviewItems.map((item, index) => <article className={`studyStandaloneRow ${reviewContentClass(item)}`} data-review-created-at={item.createdAt} key={`${item.date}-${item.createdAt || index}`} onDoubleClick={() => { setViewingReviewContent(false); setViewingReportEntry({ type: "review", index: item.itemIndex, date: item.date, item }); }}><time>{displayDate(item.date)}</time>{(item.subject || getUnitName(item.unitId)) && <small>{[item.subject, getUnitName(item.unitId)].filter(Boolean).join(" / ")}</small>}<strong>{item.cue || "復習内容を思い出す"}</strong>{getUnderstandingLabel(item.understandingLevelId) && <span className={`studyUnderstandingLabel level-${item.understandingLevelId || "none"}`}>{getUnderstandingLabel(item.understandingLevelId)}</span>}</article>)}</div>}<button className="studyJournalEmptyAdd" type="button" onClick={() => openReportEntry("review")}><strong>＋ 追加</strong></button></section>}
             {view === "list" && section === "problems" && <section className="studyStandalonePage"><header><h2>問題の履歴</h2><span>{allProblemItems.length}件</span></header>{standaloneFilterBar("problems")}{allProblemItems.length > 0 && <div className="studyStandaloneList">{allProblemItems.map((item, index) => <article className="studyStandaloneRow" key={`${item.date}-${index}`} onDoubleClick={() => setViewingReportEntry({ type: "mistakes", index: item.itemIndex, date: item.date, item })}><time>{displayDate(item.date)}</time>{(item.subject || getUnitName(item.unitId)) && <small>{[item.subject, getUnitName(item.unitId)].filter(Boolean).join(" / ")}</small>}<strong>{item.question}</strong>{item.answer && <p>{item.answer}</p>}{(item.material || item.page || item.reason) && <small>{[item.material, item.page && `${item.page}ページ`, item.reason].filter(Boolean).join(" ・ ")}</small>}{getUnderstandingLabel(item.understandingLevelId) && <span className={`studyUnderstandingLabel level-${item.understandingLevelId || "none"}`}>{getUnderstandingLabel(item.understandingLevelId)}</span>}</article>)}</div>}</section>}
             {view === "add" && <form className="studyCard studyAddForm" onSubmit={addCard}><h2>問題を追加</h2><label>カテゴリー<select name="category" defaultValue={category === "すべて" ? state.categories[0] : category}>{state.categories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label><label>問題・論点名<input name="question" required /></label><div className="studyAnswerInput"><div className="studyReviewAnswerHeading"><strong>解答・要点</strong><div><button className={answerMode === "text" ? "active" : undefined} type="button" onClick={() => setAnswerMode("text")}>記述</button><button className={answerMode === "journal" ? "active" : undefined} type="button" onClick={() => setAnswerMode("journal")}>仕訳</button></div></div>{answerMode === "text" ? <textarea name="answer" /> : <JournalEditor rows={answerJournalRows} onChange={setAnswerJournalRows} />}</div><label>解き方・注意点<textarea name="notes" /></label><div className="studyReferenceFields"><label>教材<input name="material" /></label><label>ページ<input name="page" inputMode="numeric" /></label><label>問題番号<input name="problemNumber" /></label></div><button>追加して今日復習する</button></form>}
             {view === "settings" && <section className="studySettingsPage"><aside className="studySettingsSidebar">{([ ["frequency", "復習の頻度"], ["subjects", "科目"], ["units", "単元"], ["materials", "教材"], ["levels", "理解度"], ["reasons", "間違えた理由"], ["drills", "答練"] ] as const).map(([key, label]) => <button className={studySettingsTab === key ? "active" : undefined} type="button" key={key} onClick={() => setStudySettingsTab(key)}>{label}</button>)}</aside><div className="studySettingsContent">{studySettingsTab === "frequency" ? <><div className="studySettingsHeading"><h2>復習の頻度</h2></div><div className="studyReviewTimes"><label>朝の時間<input type="time" value={state.reviewMorningTime} onChange={(event) => { const value = event.currentTarget.value; setState((current) => ({ ...current, reviewMorningTime: value })); }} /></label></div><div className="studyIntervalList"><header><span>タイミング</span><span>朝</span></header>{state.reviewSchedules.map((schedule) => <div key={schedule.day}><strong>{intervalLabel(schedule.day)}</strong><label><input type="checkbox" aria-label={`${intervalLabel(schedule.day)}の朝`} checked={schedule.morning} onChange={(event) => { const checked = event.currentTarget.checked; setState((current) => { const reviewSchedules = current.reviewSchedules.map((item) => item.day === schedule.day ? { ...item, morning: checked } : item); return { ...current, reviewSchedules, intervals: reviewSchedules.filter((item) => item.morning).map((item) => item.day) }; }); }} /></label></div>)}</div></> : studySettingsTab === "drills" ? <StudyDrillMaster
@@ -2268,7 +2296,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
       <input type="hidden" name="subject" value={modalSubject} />
       <input type="hidden" name="lectureId" value={modalLectureId} />
       <input type="hidden" name="unitId" value={editingMistake?.unitId || lockedUnitId} />
-    </> : <div className="studyReportMasterFields"><label>科目{lockedLectureId ? <><input type="hidden" name="subject" value={modalSubject} /><input readOnly value={modalSubject} /></> : <select name="subject" value={modalSubject} onChange={(event) => setModalSubject(event.currentTarget.value)}><option value="">科目を選択</option>{state.subjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}</select>}</label>{(reportEntryModal !== "learning" || isUnitEntry) && <label>単元{lockedUnitId ? <><input type="hidden" name="unitId" value={lockedUnitId} /><input readOnly value={getUnitName(lockedUnitId)} /></> : <select name="unitId" required={isUnitEntry} defaultValue={editingUnitId} key={`${modalSubject}-${editingUnitId}`}><option value="">単元を選択</option>{state.units.filter((unit) => unit.subject === modalSubject).map((unit) => <option key={unit.id} value={unit.id}>{unit.name}</option>)}</select>}</label>}</div>}{reportEntryModal === "learning" && !isUnitEntry && <label>受講日<input type="date" name="lectureDate" defaultValue={reportDate} required /></label>}{showLearningContent && <label>内容<textarea name="text" defaultValue={editingLearning?.text || ""} onInput={(event) => resizeTextarea(event.currentTarget, 64)} /></label>}{reportEntryModal === "review" && <><label>理解度<select name="understandingLevelId" defaultValue={editingReview?.understandingLevelId || ""}><option value="">理解度を選択</option>{reportEntryLevels.map((level) => <option key={level.id} value={level.id}>{level.level}：{level.name}</option>)}</select></label><label>復習内容<textarea name="text" defaultValue={editingReview?.text || ""} required autoFocus onInput={(event) => resizeTextarea(event.currentTarget, 64)} /></label></>}{reportEntryModal === "doubts" && <><label>疑問点<textarea name="question" defaultValue={editingDoubt?.question || ""} required autoFocus onInput={(event) => resizeTextarea(event.currentTarget, 64)} /></label><label>答え<textarea name="answer" defaultValue={editingDoubt?.answer || ""} onInput={(event) => resizeTextarea(event.currentTarget, 64)} /></label><label className="studyReportResolved"><input type="checkbox" name="resolved" defaultChecked={editingDoubt?.resolved || false} />解決済</label></>}{reportEntryModal === "mistakes" && <><div className="studyReportProblemReference"><label>教材<select name="material" defaultValue={editingMaterial} key={`${modalSubject}-${editingMaterial}`}><option value="">教材を選択</option>{state.materials.filter((material) => material.subject === modalSubject).map((material) => <option key={material.id} value={material.name}>{material.name}</option>)}</select></label><label>ページ数<input name="page" inputMode="numeric" defaultValue={editingPage} placeholder="例：120" /></label></div><div className="studyReportProblemReference"><label>間違えた理由<select name="reason" defaultValue={editingMistake?.reason || ""}><option value="">理由を選択</option>{state.mistakeReasons.map((reason) => <option key={reason} value={reason}>{reason}</option>)}</select></label><label>理解度<select name="understandingLevelId" defaultValue={editingMistake?.understandingLevelId || ""}><option value="">理解度を選択</option>{reportEntryLevels.map((level) => <option key={level.id} value={level.id}>{level.level}：{level.name}</option>)}</select></label></div><label>問題<textarea name="question" defaultValue={editingMistake?.question || ""} required autoFocus onInput={(event) => resizeTextarea(event.currentTarget, 64)} /></label><div className="studyAnswerInput"><div className="studyReviewAnswerHeading"><strong>答え</strong><div><button className={problemAnswerMode === "text" ? "active" : undefined} type="button" onClick={() => setProblemAnswerMode("text")}>記述</button><button className={problemAnswerMode === "journal" ? "active" : undefined} type="button" onClick={() => setProblemAnswerMode("journal")}>仕訳</button></div></div>{problemAnswerMode === "text" ? <textarea name="answer" defaultValue={editingMistake?.answer || ""} onInput={(event) => resizeTextarea(event.currentTarget, 64)} /> : <JournalEditor rows={problemAnswerJournalRows} onChange={setProblemAnswerJournalRows} />}</div></>}<div className="studyReportModalActions">{section === "daily" && editingLearning?.lectureId && !isUnitEntry && <button className="studyLectureEditDelete" type="button" onClick={() => {
+    </> : <div className="studyReportMasterFields"><label>科目{lockedLectureId ? <><input type="hidden" name="subject" value={modalSubject} /><input readOnly value={modalSubject} /></> : <select name="subject" value={modalSubject} onChange={(event) => setModalSubject(event.currentTarget.value)}><option value="">科目を選択</option>{state.subjects.map((subject) => <option key={subject} value={subject}>{subject}</option>)}</select>}</label>{(reportEntryModal !== "learning" || isUnitEntry) && <label>単元{lockedUnitId ? <><input type="hidden" name="unitId" value={lockedUnitId} /><input readOnly value={getUnitName(lockedUnitId)} /></> : <select name="unitId" required={isUnitEntry || section === "units" && reportEntryModal === "review" && reportEntryIndex === null} defaultValue={editingUnitId} key={`${modalSubject}-${editingUnitId}`}><option value="">単元を選択</option>{state.units.filter((unit) => unit.subject === modalSubject).map((unit) => <option key={unit.id} value={unit.id}>{unit.name}</option>)}</select>}</label>}</div>}{reportEntryModal === "learning" && !isUnitEntry && <label>受講日<input type="date" name="lectureDate" defaultValue={reportDate} required /></label>}{showLearningContent && <label>内容<textarea name="text" defaultValue={editingLearning?.text || ""} onInput={(event) => resizeTextarea(event.currentTarget, 64)} /></label>}{reportEntryModal === "review" && <><label>理解度<select name="understandingLevelId" defaultValue={editingReview?.understandingLevelId || ""}><option value="">理解度を選択</option>{reportEntryLevels.map((level) => <option key={level.id} value={level.id}>{level.level}：{level.name}</option>)}</select></label><label>復習内容<textarea name="text" defaultValue={editingReview?.text || ""} required autoFocus onInput={(event) => resizeTextarea(event.currentTarget, 64)} /></label></>}{reportEntryModal === "doubts" && <><label>疑問点<textarea name="question" defaultValue={editingDoubt?.question || ""} required autoFocus onInput={(event) => resizeTextarea(event.currentTarget, 64)} /></label><label>答え<textarea name="answer" defaultValue={editingDoubt?.answer || ""} onInput={(event) => resizeTextarea(event.currentTarget, 64)} /></label><label className="studyReportResolved"><input type="checkbox" name="resolved" defaultChecked={editingDoubt?.resolved || false} />解決済</label></>}{reportEntryModal === "mistakes" && <><div className="studyReportProblemReference"><label>教材<select name="material" defaultValue={editingMaterial} key={`${modalSubject}-${editingMaterial}`}><option value="">教材を選択</option>{state.materials.filter((material) => material.subject === modalSubject).map((material) => <option key={material.id} value={material.name}>{material.name}</option>)}</select></label><label>ページ数<input name="page" inputMode="numeric" defaultValue={editingPage} placeholder="例：120" /></label></div><div className="studyReportProblemReference"><label>間違えた理由<select name="reason" defaultValue={editingMistake?.reason || ""}><option value="">理由を選択</option>{state.mistakeReasons.map((reason) => <option key={reason} value={reason}>{reason}</option>)}</select></label><label>理解度<select name="understandingLevelId" defaultValue={editingMistake?.understandingLevelId || ""}><option value="">理解度を選択</option>{reportEntryLevels.map((level) => <option key={level.id} value={level.id}>{level.level}：{level.name}</option>)}</select></label></div><label>問題<textarea name="question" defaultValue={editingMistake?.question || ""} required autoFocus onInput={(event) => resizeTextarea(event.currentTarget, 64)} /></label><div className="studyAnswerInput"><div className="studyReviewAnswerHeading"><strong>答え</strong><div><button className={problemAnswerMode === "text" ? "active" : undefined} type="button" onClick={() => setProblemAnswerMode("text")}>記述</button><button className={problemAnswerMode === "journal" ? "active" : undefined} type="button" onClick={() => setProblemAnswerMode("journal")}>仕訳</button></div></div>{problemAnswerMode === "text" ? <textarea name="answer" defaultValue={editingMistake?.answer || ""} onInput={(event) => resizeTextarea(event.currentTarget, 64)} /> : <JournalEditor rows={problemAnswerJournalRows} onChange={setProblemAnswerJournalRows} />}</div></>}<div className="studyReportModalActions">{section === "daily" && editingLearning?.lectureId && !isUnitEntry && <button className="studyLectureEditDelete" type="button" onClick={() => {
       setReportLearnedItems((current) => current.filter((_, index) => index !== reportEntryIndex));
       setReportEntryModal(null);
       setReportEntryIndex(null);
