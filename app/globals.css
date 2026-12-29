@@ -540,12 +540,15 @@ article.reviewMissingContent::after { content: "内容未入力"; border: 1px so
   .topbarLinks, .studyModeNav { display: none; }
   .topbar.mobileNavOpen .topbarLinks { position: absolute; z-index: 3; top: 64px; left: 0; right: 0; display: grid; justify-items: stretch; width: 100%; border: 1px solid var(--line); border-radius: 12px; background: white; padding: 10px; box-shadow: 0 16px 40px rgba(22,38,72,.18); }
   .topbar.mobileNavOpen .topbarNav { display: grid; width: 100%; }
+  .topbar.mobileNavOpen :is(.topbarLinks, .topbarNav, .studyModeNav, .studyNavGroupLinks) { grid-template-columns: minmax(0, 1fr); justify-content: stretch; justify-items: stretch; }
   .topbar.mobileNavOpen .topbarNav .navLink, .topbar.mobileNavOpen .studyNavLink, .topbar.mobileNavOpen .topbarLinks > *, .topbar.mobileNavOpen .studyModeNav > * { justify-content: flex-start; width: 100%; }
   .topbar.mobileNavOpen .topbarNav, .topbar.mobileNavOpen .studyModeNav { gap: 0; }
   .topbar.mobileNavOpen .topbarNav .navLink, .topbar.mobileNavOpen .studyModeNav > .navLink, .topbar.mobileNavOpen .studyModeNav > button, .topbar.mobileNavOpen .studyNavLink, .topbar.mobileNavOpen .accountMenu > button { min-height: 46px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); padding: 0 12px; text-align: left; }
   .topbar.mobileNavOpen .topbarNav .navLink.active, .topbar.mobileNavOpen .studyModeNav > .active { background: #eef3fd; color: #3159a7; }
   .topbar.mobileNavOpen .studyModeNav { position: absolute; z-index: 3; top: 64px; left: 0; right: 0; display: grid; width: 100%; border: 1px solid var(--line); border-radius: 12px; background: white; padding: 10px; box-shadow: 0 16px 40px rgba(22,38,72,.18); }
   .topbar.mobileNavOpen .accountMenu, .topbar.mobileNavOpen .accountMenu > button { width: 100%; }
+  .topbar.mobileNavOpen .accountMenu > button { justify-items: start; }
+  .topbar.mobileNavOpen .accountMenuPopup { position: static; width: 100%; min-width: 0; }
   .studyModeHeader { min-height: 42px; }
   .topbar.mobileNavOpen .studyModeNav { max-height: calc(100dvh - 76px); overflow-y: auto; }
   .topbar.mobileNavOpen .studyNavGroup { margin: 0; padding: 0; border: 0; }
