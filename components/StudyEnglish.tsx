@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+const openLecturesStorageKey = "study-english-open-lectures";
+
 type LectureOption = { id: string; name: string; subject: string; order: number };
 
 export type StudyEnglishEntry = {
@@ -108,6 +110,23 @@ export function StudyEnglishPage({ subjects, lectures, entries, onSave }: {
   const [editor, setEditor] = useState<StudyEnglishEntry | "new" | null>(null);
   const [lastLectureId, setLastLectureId] = useState("");
   const [subjectFilter, setSubjectFilter] = useState("");
+  const [openLectures, setOpenLectures] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    try {
+      const stored: unknown = JSON.parse(window.localStorage.getItem(openLecturesStorageKey) ?? "[]");
+      setOpenLectures(new Set(Array.isArray(stored) ? stored.filter((id): id is string => typeof id === "string") : []));
+    } catch {
+      setOpenLectures(new Set());
+    }
+  }, []);
+  useEffect(() => {
+    if (!openLectures) return;
+    try {
+      window.localStorage.setItem(openLecturesStorageKey, JSON.stringify([...openLectures]));
+    } catch {
+      // The accordion still works when browser storage is unavailable.
+    }
+  }, [openLectures]);
   const lecturesById = new Map(lectures.map((lecture) => [lecture.id, lecture]));
   const entrySubject = (entry: StudyEnglishEntry) => lecturesById.get(entry.lectureId)?.subject ?? entry.subject;
   const subjectOptions = Array.from(new Set([...subjects, ...lectures.map((lecture) => lecture.subject), ...entries.map(entrySubject)])).filter(Boolean);
@@ -145,7 +164,16 @@ export function StudyEnglishPage({ subjects, lectures, entries, onSave }: {
         {Array.from(entriesByLecture, ([id, group]) => {
           const lecture = lecturesById.get(id);
           return <li className="studyCard" key={id}>
-            <details className="studyEnglishLecture" open>
+            <details className="studyEnglishLecture" open={openLectures?.has(id) ?? false} onToggle={(event) => {
+              const open = event.currentTarget.open;
+              setOpenLectures((current) => {
+                if ((current?.has(id) ?? false) === open) return current;
+                const next = new Set(current);
+                if (open) next.add(id);
+                else next.delete(id);
+                return next;
+              });
+            }}>
               <summary>{lecture?.subject ?? group[0].subject} / {lecture?.name ?? group[0].lectureName}</summary>
               <ul className="studyEnglishLectureEntries">
                 {group.map((entry) => <li className="studyEnglishFields studyEnglishEditableEntry" key={entry.id} tabIndex={0} aria-label="ダブルクリックまたは Enter で編集"
