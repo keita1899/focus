@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { StudyDeleteButton } from "./StudyDeleteConfirmation";
 import { nextStudyRounds } from "../lib/study-rounds";
 
@@ -62,22 +62,26 @@ function createEmptyMistake(): DrillMistake {
   return { id: crypto.randomUUID(), problem: "", mistake: "", reason: "", action: "" };
 }
 
-export function StudyDrillMaster({ drills, subjects, onAdd, onSave, onRemove }: {
+export function StudyDrillMaster({ drills, subjects, selectedSubject, onSubjectChange, onAdd, onSave, onRemove }: {
   drills: StudyDrill[];
   subjects: string[];
+  selectedSubject: string;
+  onSubjectChange: (subject: string) => void;
   onAdd: (items: StudyDrill[]) => void;
   onSave: (item: StudyDrill) => void;
   onRemove: (id: string) => void;
 }) {
   const [kind, setKind] = useState<DrillKind>("check");
-  const [subject, setSubject] = useState("");
   const [editingId, setEditingId] = useState("");
   const [error, setError] = useState("");
   const editing = drills.find((item) => item.id === editingId);
   const bySubject = groupDrillsBySubject(drills.filter((item) => item.kind === kind));
   const availableSubjects = [...new Set([...subjects, ...bySubject.keys()].filter((name) => name.trim()))];
-  const selectedSubject = availableSubjects.includes(subject) ? subject : availableSubjects[0] ?? "";
   const visibleDrills = bySubject.get(selectedSubject) ?? [];
+  useEffect(() => {
+    setEditingId("");
+    setError("");
+  }, [selectedSubject]);
 
   function addRounds(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -105,7 +109,7 @@ export function StudyDrillMaster({ drills, subjects, onAdd, onSave, onRemove }: 
 
     onSave({ ...editing, kind: nextKind, round, subject });
     setKind(nextKind);
-    setSubject(subject);
+    if (subject !== selectedSubject) onSubjectChange(subject);
     setEditingId("");
     setError("");
   }
@@ -113,15 +117,7 @@ export function StudyDrillMaster({ drills, subjects, onAdd, onSave, onRemove }: 
   return <section className="studyDrillMaster" aria-labelledby="study-drill-master-title">
     <h3 id="study-drill-master-title">答練マスター</h3>
     <DrillKindPicker kind={kind} onSelect={(nextKind) => { setKind(nextKind); setEditingId(""); setError(""); }} />
-    {availableSubjects.length === 0 ? <p className="emptyText">先に設定の「科目」で科目を追加してください。</p> : <div className="studyMaterialMaster">
-      <nav aria-label="答練の科目">
-        {availableSubjects.map((name) => <button className={selectedSubject === name ? "active" : undefined} key={name} type="button" aria-pressed={selectedSubject === name} onClick={() => {
-          setSubject(name);
-          setEditingId("");
-          setError("");
-        }}>{name}</button>)}
-      </nav>
-      <div>
+    <div>
         {visibleDrills.map((item) => <div className="studyDrillMasterRow" key={item.id}>
           <span>第{item.round}回</span>
           <div className="studyDrillActions">
@@ -158,8 +154,7 @@ export function StudyDrillMaster({ drills, subjects, onAdd, onSave, onRemove }: 
           <label>追加する回数<input name="count" type="number" min="1" max="999" step="1" required /></label>
           <div className="studyDrillActions"><button className="studyDrillPrimary" type="submit">作成</button></div>
         </form>}
-      </div>
-    </div>}
+    </div>
   </section>;
 }
 

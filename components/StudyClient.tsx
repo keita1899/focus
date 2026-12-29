@@ -50,7 +50,17 @@ const journalEntryTabs: { type: JournalEntryTab; label: string }[] = [
   { type: "review", label: "復習" },
 ];
 type UnitDetailTab = "overview" | JournalEntryTab;
-type StudySettingsTab = "rules" | "calendar" | "frequency" | "subjects" | "materials" | "units" | "lectures" | "levels" | "reasons" | "drills";
+const studySettingsTabs = [
+  ["rules", "学習ルール"], ["calendar", "週の設定"], ["frequency", "復習の頻度"],
+  ["subjects", "科目マスター"], ["levels", "理解度"], ["reasons", "間違えた理由"],
+] as const;
+type StudySettingsTab = (typeof studySettingsTabs)[number][0];
+
+const subjectMasterTabs = [
+  ["info", "基本情報"], ["units", "単元"], ["materials", "教材"],
+  ["lectures", "講義"], ["drills", "答練"], ["tasks", "講義タスク"],
+] as const;
+type SubjectMasterTab = (typeof subjectMasterTabs)[number][0];
 
 const defaultCategories = ["未分類"];
 const defaultSubjects = ["簿記入門Ⅱ", "管理会計論入門", "財務計算", "財務理論", "管理会計論", "監査論", "企業法", "租税法", "経営学"];
@@ -187,20 +197,6 @@ function MistakeDetailPortal({ value, onChange }: { value: string; onChange: (va
   useEffect(() => { setTarget(document.querySelectorAll(".studyReportEntryModal .studyReportProblemReference")[1] || null); }, []);
   if (!target) return null;
   return createPortal(<label className="studyMistakeDetailField">ミスの種類<select value={value} onChange={(event) => onChange(event.currentTarget.value)}><option value="">選択してください</option>{carelessMistakeDetails.map((detail) => <option key={detail} value={detail}>{detail}</option>)}</select></label>, target);
-}
-
-function LectureSettingsTabPortal({ active, onClick }: { active: boolean; onClick: () => void }) {
-  const [target, setTarget] = useState<Element | null>(null);
-  useEffect(() => { setTarget(document.querySelector(".studySettingsSidebar")); }, []);
-  if (!target) return null;
-  return createPortal(<button className={`studyLectureSettingsButton${active ? " active" : ""}`} type="button" onClick={onClick}>講義</button>, target);
-}
-
-function RulesSettingsTabPortal({ active, onClick }: { active: boolean; onClick: () => void }) {
-  const [target, setTarget] = useState<Element | null>(null);
-  useEffect(() => { setTarget(document.querySelector(".studySettingsSidebar")); }, []);
-  if (!target) return null;
-  return createPortal(<button className={`studyRulesSettingsButton${active ? " active" : ""}`} type="button" onClick={onClick}>学習ルール</button>, target);
 }
 
 function navigateJournalTabs(event: ReactKeyboardEvent<HTMLDivElement>) {
@@ -537,13 +533,6 @@ function ReportViewCopyPortal({ text }: { text: string }) {
   return target ? createPortal(<StudyCopyButton className="studyReportViewCopy" label="内容をコピー" text={text} />, target) : null;
 }
 
-function CalendarSettingsTabPortal({ active, onClick }: { active: boolean; onClick: () => void }) {
-  const [target, setTarget] = useState<Element | null>(null);
-  useEffect(() => { setTarget(document.querySelector(".studySettingsSidebar")); }, []);
-  if (!target) return null;
-  return createPortal(<button className={`studyCalendarSettingsButton${active ? " active" : ""}`} type="button" onClick={onClick}>週の設定</button>, target);
-}
-
 function ReportViewNavigationPortal({ canPrevious, canNext, onPrevious, onNext }: { canPrevious: boolean; canNext: boolean; onPrevious: () => void; onNext: () => void }) {
   const [target, setTarget] = useState<Element | null>(null);
   useEffect(() => { setTarget(document.querySelector(".studyReportViewModal")); }, []);
@@ -845,15 +834,6 @@ function UnitDetailPortal({ tab, unit, summary, items, levels, onSummaryChange, 
   </section>, target);
 }
 
-function LectureSettingsPresentation({ lectures, subject }: { lectures: StudyLecture[]; subject: string }) {
-  useEffect(() => {
-    const subjectButtons = document.querySelectorAll<HTMLButtonElement>('.studyLectureMaster nav button');
-    subjectButtons.forEach((button) => { const name = button.querySelector("span")?.textContent || ""; const items = lectures.filter((lecture) => lecture.subject === name); const completed = items.filter((lecture) => lecture.completedDates.length > 0).length; const small = button.querySelector("small"); if (small) small.textContent = `${completed}/${items.length}回`; });
-    document.querySelectorAll<HTMLInputElement>('.studyLectureMaster input[aria-label="講義名"]').forEach((input, index) => { input.value = input.value.replace(/回$/, ""); const lecture = lectures.filter((item) => item.subject === subject).sort((left, right) => left.order - right.order)[index]; input.closest(".masterRow")?.classList.toggle("completed", Boolean(lecture?.completedDates.length)); });
-  }, [lectures, subject]);
-  return null;
-}
-
 function ReviewCuePortal({ defaultValue }: { defaultValue: string }) {
   const [target, setTarget] = useState<Element | null>(null);
   useEffect(() => { setTarget(document.querySelector(".studyReportEntryModal")); }, []);
@@ -861,17 +841,27 @@ function ReviewCuePortal({ defaultValue }: { defaultValue: string }) {
   return createPortal(<label className="studyReviewCueField">問い<input name="cue" defaultValue={defaultValue} placeholder="問いを入力" autoFocus /></label>, target);
 }
 
-function StudyMasterSettings({ state, section, update: commit }: { state: State; section: Exclude<StudySettingsTab, "frequency" | "drills">; update: (value: State) => void }) {
+function StudyMasterSettings({ state, section, update: commit }: { state: State; section: Exclude<StudySettingsTab, "frequency">; update: (value: State) => void }) {
   const update = (updater: (current: State) => State) => commit(updater(state));
-  const [selectedSubject, setSelectedSubject] = useState(() => state.subjects[0] || "");
-  useEffect(() => {
-    if (!state.subjects.includes(selectedSubject)) setSelectedSubject(state.subjects[0] || "");
-  }, [selectedSubject, state.subjects]);
+  const subjectNames = [...new Set([
+    ...state.subjects, ...state.units.map((item) => item.subject),
+    ...state.materials.map((item) => item.subject), ...state.lectures.map((item) => item.subject),
+    ...state.drills.map((item) => item.subject), ...Object.keys(state.subjectStudySteps),
+  ].filter(Boolean))];
+  const [subjectSelection, setSelectedSubject] = useState("");
+  const selectedSubject = subjectNames.includes(subjectSelection) ? subjectSelection : subjectNames[0] ?? "";
+  const [subjectTab, setSubjectTab] = useState<SubjectMasterTab>("info");
+  const subjectIndex = state.subjects.indexOf(selectedSubject);
+  const subjectLectures = section === "subjects" && subjectTab === "lectures"
+    ? lecturesWithCompletions(state).filter((lecture) => lecture.subject === selectedSubject).sort((left, right) => left.order - right.order)
+    : [];
   const addSubject = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const name = String(new FormData(event.currentTarget).get("subject") || "").trim();
     if (!name || state.subjects.includes(name)) return;
     update((current) => ({ ...current, subjects: [...current.subjects, name] }));
+    setSelectedSubject(name);
+    setSubjectTab("info");
     event.currentTarget.reset();
   };
   const renameSubject = (index: number, oldName: string, name: string) => {
@@ -944,22 +934,61 @@ function StudyMasterSettings({ state, section, update: commit }: { state: State;
     event.currentTarget.reset();
   };
   return <div className="studyMasterSettings">
-    {section === "lectures" && <LectureSettingsPresentation lectures={lecturesWithCompletions(state)} subject={selectedSubject} />}
-    <section className="masterSection" hidden={section !== "subjects"}><h3>科目</h3><div className="masterRows">{state.subjects.map((subject, index) => <div className="masterRow" key={index}><input value={subject} aria-label={`科目 ${index + 1}`} onChange={(event) => renameSubject(index, subject, event.currentTarget.value)} /><StudyDeleteButton message="科目を削除しますか？" onDelete={() => update((current) => ({ ...current, subjects: current.subjects.filter((_, itemIndex) => itemIndex !== index), materials: current.materials.map((material) => material.subject === subject ? { ...material, subject: "" } : material), units: current.units.map((unit) => unit.subject === subject ? { ...unit, subject: "" } : unit) }))}>削除</StudyDeleteButton></div>)}</div><MasterAddControl onSubmit={addSubject}><input name="subject" placeholder="科目名" required autoFocus /><button>追加</button></MasterAddControl>
-      {state.subjects.length > 0 && <div className="studySubjectStepsSettings">
-        <h3>科目別の学習手順</h3>
-        <label>科目<select value={selectedSubject} onChange={(event) => setSelectedSubject(event.currentTarget.value)}>
-          {state.subjects.map((subject, index) => <option key={index} value={subject}>{subject}</option>)}
-        </select></label>
-        {selectedSubject && <LectureTaskSettings key={selectedSubject} tasks={getSubjectLectureTasks(state.subjectStudySteps, selectedSubject)}
-          onChange={(tasks) => update((current) => ({ ...current, subjectStudySteps: { ...current.subjectStudySteps, [selectedSubject]: tasks } }))} />}
-      </div>}
-    </section>
-    <section className="masterSection" hidden={section !== "materials"}><h3>教材（科目に紐づく教材）</h3><div className="studyMaterialMaster"><nav aria-label="教材の科目">{state.subjects.map((subject) => <button className={selectedSubject === subject ? "active" : undefined} type="button" key={subject} onClick={() => setSelectedSubject(subject)}>{subject}</button>)}</nav><div><div className="masterRows">{state.materials.filter((material) => material.subject === selectedSubject).map((material) => <div className="masterRow" key={material.id}><input value={material.name} aria-label="教材名" onChange={(event) => update((current) => ({ ...current, materials: current.materials.map((item) => item.id === material.id ? { ...item, name: event.currentTarget.value } : item) }))} /><StudyDeleteButton message="教材を削除しますか？" onDelete={() => update((current) => ({ ...current, materials: current.materials.filter((item) => item.id !== material.id) }))}>削除</StudyDeleteButton></div>)}</div><MasterAddControl onSubmit={addMaterial}><input name="material" placeholder={`${selectedSubject || "科目"}の教材名`} required disabled={!selectedSubject} autoFocus /><button disabled={!selectedSubject}>追加</button></MasterAddControl></div></div></section>
+    {section === "subjects" && <section className="masterSection">
+      <h3>科目マスター</h3>
+      <div className="studyMaterialMaster studySubjectMaster">
+        <div className="studySubjectMasterSidebar">
+          <nav aria-label="管理する科目">
+            {subjectNames.map((subject) => <button key={subject} type="button" aria-pressed={selectedSubject === subject}
+              className={selectedSubject === subject ? "active" : undefined} onClick={() => setSelectedSubject(subject)}>
+              {subject}{!state.subjects.includes(subject) && "（未登録）"}
+            </button>)}
+          </nav>
+          <MasterAddControl onSubmit={addSubject}><input name="subject" aria-label="新しい科目名" placeholder="科目名" required autoFocus /><button>追加</button></MasterAddControl>
+        </div>
+        {selectedSubject ? <div className="studySubjectMasterContent">
+          <h4>{selectedSubject}</h4>
+          <div className="studySubjectMasterTabs" role="group" aria-label="科目の管理項目">
+            {subjectMasterTabs.map(([tab, label]) => <button key={tab} type="button" aria-pressed={subjectTab === tab}
+              onClick={() => setSubjectTab(tab)}>{label}</button>)}
+          </div>
+          {subjectTab === "info" && <section className="masterSection"><h3>基本情報</h3>
+            {subjectIndex >= 0 ? <div className="masterRow">
+              <input key={selectedSubject} defaultValue={selectedSubject} aria-label="科目名"
+                onBlur={(event) => {
+                  const name = event.currentTarget.value.trim();
+                  if (name && !subjectNames.includes(name)) renameSubject(subjectIndex, selectedSubject, name);
+                  else event.currentTarget.value = selectedSubject;
+                }}
+                onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) event.currentTarget.blur(); }} />
+              <StudyDeleteButton message="科目を削除しますか？" onDelete={() => {
+                update((current) => ({
+                  ...current,
+                  subjects: current.subjects.filter((_, index) => index !== subjectIndex),
+                  materials: current.materials.map((material) => material.subject === selectedSubject ? { ...material, subject: "" } : material),
+                  units: current.units.map((unit) => unit.subject === selectedSubject ? { ...unit, subject: "" } : unit),
+                }));
+                setSelectedSubject("");
+              }}>削除</StudyDeleteButton>
+            </div> : <p className="emptyText">科目リストに登録されていません。</p>}
+          </section>}
+            {subjectTab === "materials" && <section className="masterSection"><h3>教材</h3><div className="masterRows">{state.materials.filter((material) => material.subject === selectedSubject).map((material) => <div className="masterRow" key={material.id}><input value={material.name} aria-label="教材名" onChange={(event) => update((current) => ({ ...current, materials: current.materials.map((item) => item.id === material.id ? { ...item, name: event.currentTarget.value } : item) }))} /><StudyDeleteButton message="教材を削除しますか？" onDelete={() => update((current) => ({ ...current, materials: current.materials.filter((item) => item.id !== material.id) }))}>削除</StudyDeleteButton></div>)}</div><MasterAddControl onSubmit={addMaterial}><input name="material" placeholder={`${selectedSubject || "科目"}の教材名`} required disabled={!selectedSubject} autoFocus /><button disabled={!selectedSubject}>追加</button></MasterAddControl></section>}
+            {subjectTab === "units" && <section className="masterSection"><h3>単元</h3><div className="masterRows">{state.units.filter((unit) => unit.subject === selectedSubject).map((unit) => <div className="masterRow" key={unit.id}><input value={unit.name} aria-label="単元名" onChange={(event) => update((current) => ({ ...current, units: current.units.map((item) => item.id === unit.id ? { ...item, name: event.currentTarget.value } : item) }))} /><StudyDeleteButton message="単元を削除しますか？" onDelete={() => update((current) => ({ ...current, units: current.units.filter((item) => item.id !== unit.id) }))}>削除</StudyDeleteButton></div>)}</div><MasterAddControl onSubmit={addUnit}><input name="unit" placeholder={`${selectedSubject || "科目"}の単元名`} required disabled={!selectedSubject} autoFocus /><button disabled={!selectedSubject}>追加</button></MasterAddControl></section>}
+            {subjectTab === "lectures" && <section className="masterSection studyLectureMaster"><h3>講義 <small>{subjectLectures.filter((lecture) => lecture.completedDates.length > 0).length}/{subjectLectures.length}回完了</small></h3><div className="masterRows">{subjectLectures.map((lecture) => <div className={`masterRow${lecture.completedDates.length ? " completed" : ""}`} key={lecture.id}><input value={lecture.name.replace(/回$/, "")} aria-label="講義名" onChange={(event) => update((current) => ({ ...current, lectures: current.lectures.map((item) => item.id === lecture.id ? { ...item, name: event.currentTarget.value } : item) }))} /><StudyDeleteButton message="講義を削除しますか？" onDelete={() => update((current) => ({ ...current, lectures: current.lectures.filter((item) => item.id !== lecture.id) }))}>削除</StudyDeleteButton></div>)}</div><MasterAddControl onSubmit={addLectures}><input name="lectureCount" type="number" min="1" max="999" placeholder="追加する回数" required disabled={!selectedSubject} autoFocus /><button disabled={!selectedSubject}>作成</button></MasterAddControl></section>}
+          {subjectTab === "drills" && <StudyDrillMaster drills={state.drills} subjects={subjectNames} selectedSubject={selectedSubject}
+            onSubjectChange={setSelectedSubject}
+            onAdd={(items) => update((current) => ({ ...current, drills: [...current.drills, ...items] }))}
+            onSave={(item) => update((current) => ({ ...current, drills: current.drills.map((existing) => existing.id === item.id ? item : existing) }))}
+            onRemove={(id) => update((current) => ({ ...current, drills: current.drills.filter((item) => item.id !== id) }))} />}
+          {subjectTab === "tasks" && <section className="masterSection"><h3>講義タスク</h3>
+            <LectureTaskSettings key={selectedSubject} tasks={getSubjectLectureTasks(state.subjectStudySteps, selectedSubject)}
+              onChange={(tasks) => update((current) => ({ ...current, subjectStudySteps: { ...current.subjectStudySteps, [selectedSubject]: tasks } }))} />
+          </section>}
+        </div> : <p className="emptyText">科目を追加してください。</p>}
+      </div>
+    </section>}
     <section className="masterSection" hidden={section !== "levels"}><h3>理解度</h3><div className="masterRows">{state.understandingLevels.map((level) => <div className="masterRow masterLevelRow" key={level.id}><input type="number" min="1" value={level.level} aria-label="段階" onChange={(event) => update((current) => ({ ...current, understandingLevels: current.understandingLevels.map((item) => item.id === level.id ? { ...item, level: Number(event.currentTarget.value) } : item) }))} /><input value={level.name} aria-label="理解度名" onChange={(event) => update((current) => ({ ...current, understandingLevels: current.understandingLevels.map((item) => item.id === level.id ? { ...item, name: event.currentTarget.value } : item) }))} /><input value={level.description} aria-label="理解度の説明" onChange={(event) => update((current) => ({ ...current, understandingLevels: current.understandingLevels.map((item) => item.id === level.id ? { ...item, description: event.currentTarget.value } : item) }))} /><StudyDeleteButton message="理解度を削除しますか？" onDelete={() => update((current) => ({ ...current, understandingLevels: current.understandingLevels.filter((item) => item.id !== level.id) }))}>削除</StudyDeleteButton></div>)}</div><MasterAddControl className="masterLevelRow" onSubmit={addLevel}><input name="level" type="number" min="1" placeholder="番号" required autoFocus /><input name="name" placeholder="理解度名" required /><input name="description" placeholder="説明" /><button>追加</button></MasterAddControl></section>
-    <section className="masterSection" hidden={section !== "units"}><h3>単元（科目に紐づく単元）</h3><div className="studyMaterialMaster"><nav aria-label="単元の科目">{state.subjects.map((subject) => <button className={selectedSubject === subject ? "active" : undefined} type="button" key={subject} onClick={() => setSelectedSubject(subject)}>{subject}</button>)}</nav><div><div className="masterRows">{state.units.filter((unit) => unit.subject === selectedSubject).map((unit) => <div className="masterRow" key={unit.id}><input value={unit.name} aria-label="単元名" onChange={(event) => update((current) => ({ ...current, units: current.units.map((item) => item.id === unit.id ? { ...item, name: event.currentTarget.value } : item) }))} /><StudyDeleteButton message="単元を削除しますか？" onDelete={() => update((current) => ({ ...current, units: current.units.filter((item) => item.id !== unit.id) }))}>削除</StudyDeleteButton></div>)}</div><MasterAddControl onSubmit={addUnit}><input name="unit" placeholder={`${selectedSubject || "科目"}の単元名`} required disabled={!selectedSubject} autoFocus /><button disabled={!selectedSubject}>追加</button></MasterAddControl></div></div></section>
     <section className="masterSection" hidden={section !== "reasons"}><h3>問題の間違えた理由</h3><div className="masterRows">{state.mistakeReasons.map((reason, index) => <div className="masterRow" key={`${reason}-${index}`}><input value={reason} aria-label={`間違えた理由 ${index + 1}`} onChange={(event) => { const value = event.currentTarget.value; update((current) => ({ ...current, mistakeReasons: current.mistakeReasons.map((item, itemIndex) => itemIndex === index ? value : item) })); }} /><StudyDeleteButton message="間違えた理由を削除しますか？" onDelete={() => update((current) => ({ ...current, mistakeReasons: current.mistakeReasons.filter((_, itemIndex) => itemIndex !== index) }))}>削除</StudyDeleteButton></div>)}</div><MasterAddControl onSubmit={addMistakeReason}><input name="reason" placeholder="間違えた理由" required autoFocus /><button>追加</button></MasterAddControl></section>
-    <section className="masterSection" hidden={section !== "lectures"}><h3>講義（科目に紐づく回）</h3><div className="studyMaterialMaster studyLectureMaster"><nav aria-label="講義の科目">{state.subjects.map((subject) => { const count = state.lectures.filter((lecture) => lecture.subject === subject).length; return <button className={selectedSubject === subject ? "active" : undefined} type="button" key={subject} onClick={() => setSelectedSubject(subject)}><span>{subject}</span><small>{count}回</small></button>; })}</nav><div><div className="masterRows">{state.lectures.filter((lecture) => lecture.subject === selectedSubject).sort((left, right) => left.order - right.order).map((lecture) => <div className="masterRow" key={lecture.id}><input value={lecture.name} aria-label="講義名" onChange={(event) => update((current) => ({ ...current, lectures: current.lectures.map((item) => item.id === lecture.id ? { ...item, name: event.currentTarget.value } : item) }))} /><StudyDeleteButton message="講義を削除しますか？" onDelete={() => update((current) => ({ ...current, lectures: current.lectures.filter((item) => item.id !== lecture.id) }))}>削除</StudyDeleteButton></div>)}</div><MasterAddControl onSubmit={addLectures}><input name="lectureCount" type="number" min="1" max="999" placeholder="追加する回数" required disabled={!selectedSubject} autoFocus /><button disabled={!selectedSubject}>作成</button></MasterAddControl></div></div></section>
     <section className="masterSection" hidden={section !== "rules"}><h3>学習ルール</h3><div className="masterRows studyRuleRows">{state.studyRules.map((rule, index) => <div className="masterRow" key={index}><span aria-hidden="true">{index + 1}</span><input value={rule} aria-label={`学習ルール ${index + 1}`} onChange={(event) => update((current) => ({ ...current, studyRules: current.studyRules.map((item, itemIndex) => itemIndex === index ? event.currentTarget.value : item) }))} /><StudyDeleteButton message="学習ルールを削除しますか？" onDelete={() => update((current) => ({ ...current, studyRules: current.studyRules.filter((_, itemIndex) => itemIndex !== index) }))} aria-label={`学習ルール ${index + 1}を削除`}>×</StudyDeleteButton></div>)}</div><MasterAddControl onSubmit={addStudyRule}><input name="studyRule" placeholder="ルールを入力" required autoFocus /><button>追加</button></MasterAddControl></section>
     <section className="masterSection" hidden={section !== "calendar"}><h3>週の設定</h3><label className="studyWeekStartSetting">週の始まり<select value={state.weekStartDay} onChange={(event) => update((current) => ({ ...current, weekStartDay: Number(event.currentTarget.value) }))}>{["日曜日", "月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日"].map((label, index) => <option value={index} key={label}>{label}</option>)}</select></label>{([
       ["weeklyLectureQuota", "週のノルマコマ数"],
@@ -2080,7 +2109,7 @@ function StudyClientContent({ initialValue, initialSection = "daily", initialDat
           <button type="button" onClick={() => setSaveRetry((current) => current + 1)}>再試行</button>
         </aside>}
         {monthlyReflectionPending && <aside className="studyAttentionBar" aria-label="未完了のお知らせ"><a href={`/study?page=reflection&type=month&date=${reportDate}`}>月の振り返りが残っています</a></aside>}
-        {section !== "daily" && section !== "reflection" && section !== "drills" && section !== "english" && section !== "goals" && examCountdown}
+        {view !== "settings" && section !== "daily" && section !== "reflection" && section !== "drills" && section !== "english" && section !== "goals" && examCountdown}
         {section === "goals" && <StudyGoalsPage monthlyGoals={state.monthlyGoals} weeklyGoals={state.weeklyGoals} weekStartDay={state.weekStartDay} today={date()}
           onChange={(period, key, value) => setState((current) => ({ ...current, [period]: { ...current[period], [key]: value } }))} />}
         {section === "english" && <StudyEnglishPage subjects={state.subjects} lectures={state.lectures} entries={state.englishEntries}
@@ -2250,16 +2279,7 @@ function StudyClientContent({ initialValue, initialSection = "daily", initialDat
             {view === "list" && section === "review" && <section className="studyStandalonePage"><header><h2>復習</h2><span>{allReviewItems.length}件</span></header>{standaloneFilterBar("review")}<details className="studyReflectionCollection"><summary>過去の記録</summary><nav className="studyReviewHistoryLinks" aria-label="過去の記録"><a href="/study?page=doubts">疑問点の履歴</a><a href="/study?page=problems">問題の履歴</a></nav></details>{allReviewItems.length > 0 && <div className="studyStandaloneList">{allReviewItems.map((item, index) => <article className={`studyStandaloneRow ${reviewContentClass(item)}`} data-review-created-at={item.createdAt} key={`${item.date}-${item.createdAt || index}`} onDoubleClick={() => { setViewingReviewContent(false); setViewingReportEntry({ type: "review", index: item.itemIndex, date: item.date, item }); }}><time>{displayDate(item.date)}</time>{(item.subject || getUnitName(item.unitId)) && <small>{[item.subject, getUnitName(item.unitId)].filter(Boolean).join(" / ")}</small>}<strong>{item.cue || "復習内容を思い出す"}</strong>{getUnderstandingLabel(item.understandingLevelId) && <span className={`studyUnderstandingLabel level-${item.understandingLevelId || "none"}`}>{getUnderstandingLabel(item.understandingLevelId)}</span>}</article>)}</div>}<button className="studyJournalEmptyAdd" type="button" onClick={() => openReportEntry("review")}><strong>＋ 追加</strong></button></section>}
             {view === "list" && section === "problems" && <section className="studyStandalonePage"><header><h2>問題の履歴</h2><span>{allProblemItems.length}件</span></header>{standaloneFilterBar("problems")}{allProblemItems.length > 0 && <div className="studyStandaloneList">{allProblemItems.map((item, index) => <article className="studyStandaloneRow" key={`${item.date}-${index}`} onDoubleClick={() => setViewingReportEntry({ type: "mistakes", index: item.itemIndex, date: item.date, item })}><time>{displayDate(item.date)}</time>{(item.subject || getUnitName(item.unitId)) && <small>{[item.subject, getUnitName(item.unitId)].filter(Boolean).join(" / ")}</small>}<strong>{item.question}</strong>{item.answer && <p>{item.answer}</p>}{(item.material || item.page || item.reason) && <small>{[item.material, item.page && `${item.page}ページ`, item.reason].filter(Boolean).join(" ・ ")}</small>}{getUnderstandingLabel(item.understandingLevelId) && <span className={`studyUnderstandingLabel level-${item.understandingLevelId || "none"}`}>{getUnderstandingLabel(item.understandingLevelId)}</span>}</article>)}</div>}</section>}
             {view === "add" && <form className="studyCard studyAddForm" onSubmit={addCard}><h2>問題を追加</h2><label>カテゴリー<select name="category" defaultValue={category === "すべて" ? state.categories[0] : category}>{state.categories.map((item) => <option key={item} value={item}>{item}</option>)}</select></label><label>問題・論点名<input name="question" required /></label><div className="studyAnswerInput"><div className="studyReviewAnswerHeading"><strong>解答・要点</strong><div><button className={answerMode === "text" ? "active" : undefined} type="button" onClick={() => setAnswerMode("text")}>記述</button><button className={answerMode === "journal" ? "active" : undefined} type="button" onClick={() => setAnswerMode("journal")}>仕訳</button></div></div>{answerMode === "text" ? <textarea name="answer" /> : <JournalEditor rows={answerJournalRows} onChange={setAnswerJournalRows} />}</div><label>解き方・注意点<textarea name="notes" /></label><div className="studyReferenceFields"><label>教材<input name="material" /></label><label>ページ<input name="page" inputMode="numeric" /></label><label>問題番号<input name="problemNumber" /></label></div><button>追加して今日復習する</button></form>}
-            {view === "settings" && <section className="studySettingsPage"><aside className="studySettingsSidebar">{([ ["frequency", "復習の頻度"], ["subjects", "科目"], ["units", "単元"], ["materials", "教材"], ["levels", "理解度"], ["reasons", "間違えた理由"], ["drills", "答練"] ] as const).map(([key, label]) => <button className={studySettingsTab === key ? "active" : undefined} type="button" key={key} onClick={() => setStudySettingsTab(key)}>{label}</button>)}</aside><div className="studySettingsContent">{studySettingsTab === "frequency" ? <><div className="studySettingsHeading"><h2>復習の頻度</h2></div><div className="studyReviewTimes"><label>朝の時間<input type="time" value={state.reviewMorningTime} onChange={(event) => { const value = event.currentTarget.value; setState((current) => ({ ...current, reviewMorningTime: value })); }} /></label></div><div className="studyIntervalList"><header><span>タイミング</span><span>朝</span></header>{state.reviewSchedules.map((schedule) => <div key={schedule.day}><strong>{intervalLabel(schedule.day)}</strong><label><input type="checkbox" aria-label={`${intervalLabel(schedule.day)}の朝`} checked={schedule.morning} onChange={(event) => { const checked = event.currentTarget.checked; setState((current) => { const reviewSchedules = current.reviewSchedules.map((item) => item.day === schedule.day ? { ...item, morning: checked } : item); return { ...current, reviewSchedules, intervals: reviewSchedules.filter((item) => item.morning).map((item) => item.day) }; }); }} /></label></div>)}</div></> : studySettingsTab === "drills" ? <StudyDrillMaster
-              drills={state.drills}
-              subjects={state.subjects}
-              onAdd={(items) => setState((current) => ({ ...current, drills: [...current.drills, ...items] }))}
-              onSave={(item) => setState((current) => ({
-                ...current,
-                drills: current.drills.map((existing) => existing.id === item.id ? item : existing),
-              }))}
-              onRemove={(id) => setState((current) => ({ ...current, drills: current.drills.filter((item) => item.id !== id) }))}
-            /> : <StudyMasterSettings state={state} section={studySettingsTab} update={(value) => setState(value)} />}</div></section>}
+            {view === "settings" && <section className="studySettingsPage"><aside className="studySettingsSidebar">{studySettingsTabs.map(([key, label]) => <button className={studySettingsTab === key ? "active" : undefined} type="button" key={key} onClick={() => setStudySettingsTab(key)}>{label}</button>)}</aside><div className="studySettingsContent">{studySettingsTab === "frequency" ? <><div className="studySettingsHeading"><h2>復習の頻度</h2></div><div className="studyReviewTimes"><label>朝の時間<input type="time" value={state.reviewMorningTime} onChange={(event) => { const value = event.currentTarget.value; setState((current) => ({ ...current, reviewMorningTime: value })); }} /></label></div><div className="studyIntervalList"><header><span>タイミング</span><span>朝</span></header>{state.reviewSchedules.map((schedule) => <div key={schedule.day}><strong>{intervalLabel(schedule.day)}</strong><label><input type="checkbox" aria-label={`${intervalLabel(schedule.day)}の朝`} checked={schedule.morning} onChange={(event) => { const checked = event.currentTarget.checked; setState((current) => { const reviewSchedules = current.reviewSchedules.map((item) => item.day === schedule.day ? { ...item, morning: checked } : item); return { ...current, reviewSchedules, intervals: reviewSchedules.filter((item) => item.morning).map((item) => item.day) }; }); }} /></label></div>)}</div></> : <StudyMasterSettings state={state} section={studySettingsTab} update={(value) => setState(value)} />}</div></section>}
           </>
         )}
 
@@ -2288,7 +2308,6 @@ function StudyClientContent({ initialValue, initialSection = "daily", initialDat
     {viewingReportEntry && viewingReportItem && <ReportViewNavigationPortal canPrevious={viewingPeerIndex > 0} canNext={viewingPeerIndex >= 0 && viewingPeerIndex < viewingPeers.length - 1} onPrevious={() => moveViewingReport(-1)} onNext={() => moveViewingReport(1)} />}
     {viewingReportEntry && viewingReportItem && <ReportViewStatusPortal type={viewingReportEntry.type} item={viewingReportItem} understanding={getUnderstandingLabel(viewingReportItem.understandingLevelId)} />}
     {viewingReportEntry?.type === "review" && viewingReportItem && hasReviewContent(viewingReportItem) && <ReviewTimingPortal item={viewingReportItem as ReportReview} registeredDate={viewingReportEntry.date || reportDate} schedules={state.reviewSchedules} />}
-    {view === "settings" && <><RulesSettingsTabPortal active={studySettingsTab === "rules"} onClick={() => setStudySettingsTab("rules")} /><CalendarSettingsTabPortal active={studySettingsTab === "calendar"} onClick={() => setStudySettingsTab("calendar")} /><LectureSettingsTabPortal active={studySettingsTab === "lectures"} onClick={() => setStudySettingsTab("lectures")} /></>}
     {viewingReportEntry && viewingReportItem && <div className="studyAnswerModalBackdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setViewingReportEntry(null); }}><section className="studyReportViewModal" role="dialog" aria-modal="true"><header><div><small>{viewingReportEntry.type === "learning" && viewingReportItem.kind === "unit" ? "単元" : reportEntryLabels[viewingReportEntry.type]}</small><h2>{viewingReportEntry.type === "learning" ? viewingReportItem.kind === "unit" ? getUnitName(viewingReportItem.unitId) || "単元" : viewingReportItem.title || "学習内容" : viewingReportEntry.type === "review" ? "復習" : viewingReportItem.question}</h2></div><button type="button" onClick={() => setViewingReportEntry(null)} aria-label="閉じる">×</button></header>{(viewingReportItem.subject || getUnitName(viewingReportItem.unitId)) && <small className="studyJournalEntryMaster">{[viewingReportItem.subject, getUnitName(viewingReportItem.unitId)].filter(Boolean).join(" / ")}</small>}<div className="studyReportViewBody">{viewingReportEntry.type === "learning" && viewingReportItem.text && <div className="studyLectureMarkdownBody studyLectureMarkdownView"><MarkdownPreview markdown={viewingReportItem.text} /></div>}{viewingReportEntry.type === "review" && <button className="studyReviewReveal" type="button" onClick={() => setViewingReviewContent((current) => !current)}><strong>{viewingReportItem.cue || "復習内容を思い出す"}</strong><span>{viewingReviewContent ? "隠す" : "内容を表示"}</span>{viewingReviewContent && <p>{viewingReportItem.text}</p>}</button>}{viewingReportEntry.type === "doubts" && <>{viewingReportItem.answer && <p>A. {viewingReportItem.answer}</p>}{viewingReportItem.resolved && <span className="studyResolvedLabel">解決済</span>}</>}{viewingReportEntry.type === "mistakes" && <>{viewingReportItem.answer && <p>{viewingReportItem.answer}</p>}{(viewingReportItem.material || viewingReportItem.page || viewingReportItem.reason) && <small>{[viewingReportItem.material, viewingReportItem.page && `${viewingReportItem.page}ページ`, viewingReportItem.reason, viewingReportItem.reasonDetail].filter(Boolean).join(" ・ ")}</small>}</>}</div><footer><button type="button" onClick={() => { const entry = viewingReportEntry; if (entry.date) handleReportDateChange(entry.date); setModalSubject(viewingReportItem.subject || ""); setModalMistakeReason(viewingReportItem.reason || ""); setModalMistakeReasonDetail(viewingReportItem.reasonDetail || ""); setProblemAnswerMode(viewingReportItem.answerMode === "journal" ? "journal" : "text"); setProblemAnswerJournalRows(viewingReportItem.answerJournalRows?.length ? viewingReportItem.answerJournalRows : [emptyJournalRow()]); setViewingReportEntry(null); setReportEntryModal(entry.type); setReportEntryIndex(entry.index); }}>編集</button></footer></section></div>}
     {reportEntryModal && !isJournalProblemModal && !editingReview?.unitReview && <LectureLearningFieldPortal lectures={lecturesWithProgress} subject={modalSubject} lectureId={modalLectureId} required={reportEntryModal === "learning"} locked={Boolean(lockedLectureId)} onLectureChange={setModalLectureId} />}
     {showLearningContent && <LectureContentMarkdownPortal initialValue={editingLearning?.text || ""} />}
