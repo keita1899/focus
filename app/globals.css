@@ -289,8 +289,12 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDailyReportSimple .studyJournalUnitOneLine input, .studyDailyReportSimple .studyJournalUnitBody { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; padding-inline: 0; font-size: .95rem; font-weight: 500; }
 .studyDailyReportSimple .studyJournalUnitBody { min-height: 40px; }
 .studyJournalUnitBodyPanes { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 12px; min-width: 0; }
-.studyJournalUnitBodyPreview { min-height: 40px; overflow-x: auto; padding: 6px 10px; border-radius: 7px; background: #f7f9fd; overflow-wrap: anywhere; }
-@media (min-width: 641px) { .studyJournalUnitBodyPanes.split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.studyJournalUnitBodyPreview { min-height: 40px; overflow-x: auto; padding: 6px 10px; background: white; overflow-wrap: anywhere; }
+.studyJournalUnitBodyPanes.split .studyJournalUnitBodyPreview { border-block-start: 1px solid var(--line); }
+@media (min-width: 641px) {
+  .studyJournalUnitBodyPanes.split { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .studyJournalUnitBodyPanes.split .studyJournalUnitBodyPreview { border-block-start: 0; border-inline-start: 1px solid var(--line); }
+}
 .studyDailyReportSimple .studyJournalUnitOneLine input:focus, .studyDailyReportSimple .studyJournalUnitBody:focus { outline: none; border-bottom-color: #3159a7; box-shadow: 0 1px #3159a7; }
 .studyJournalUnitPicker { width: min(100% - 32px, 440px); border: 0; border-radius: 14px; padding: 0; box-shadow: 0 24px 70px rgba(22,38,72,.28); }
 .studyJournalUnitPicker::backdrop { background: rgba(19, 31, 57, .52); }
