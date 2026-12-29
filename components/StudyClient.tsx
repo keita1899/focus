@@ -290,7 +290,7 @@ function JournalUnitNote({ item, unitName, onSave }: {
   unitName: string;
   onSave: (fields: Partial<Pick<ReportLearned, "text" | "oneLineSummary">>) => void;
 }) {
-  const [bodyMode, setBodyMode] = useState<ReportViewMode>("editor");
+  const [bodyMode, setBodyMode] = useState<ReportViewMode>("split");
   return <article className="studyJournalUnitNote">
     <div className="studyJournalUnitActions">
       {item.text.trim() && <StudyCopyButton className="studyJournalUnitCopy" label="単元の内容をコピー" text={item.text} />}
