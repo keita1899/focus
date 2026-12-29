@@ -207,6 +207,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalWeekDates button[aria-current="date"] { border-bottom-color: #3159a7; }
 .studyJournalWeekDates .studyJournalWeekArrow { font-size: 1.5rem; line-height: 1; }
 .studyJournalWeekDates small { font-size: .7rem; }
+.studyJournalWeekDates .studyJournalWeekToday { border-radius: 4px; background: #3159a7; color: white; padding: 0 4px; line-height: 1.3; }
 .studyShell .studyJournalDateHeader h1 { display: inline; color: #111827; font-size: clamp(1.9rem, 4vw, 2.7rem); letter-spacing: -.04em; }
 .studyJournalDateSummary { display: none; }
 .studyJournalDateSummary > div { display: flex; align-items: baseline; gap: 10px; }
