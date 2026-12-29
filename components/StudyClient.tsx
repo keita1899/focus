@@ -2105,11 +2105,11 @@ function StudyClientContent({ initialValue, initialSection = "daily", initialDat
                 const selected = key === reportDate;
                 const isToday = key === todayDate;
                 const weekday = "日月火水木金土"[day.getDay()];
-                return <button key={key} type="button" aria-current={selected ? "date" : undefined}
+                return <button key={key} className={isToday ? "studyJournalWeekToday" : undefined} type="button" aria-current={selected ? "date" : undefined}
                   aria-label={`${isToday ? "今日、" : ""}${day.getFullYear()}年${day.getMonth() + 1}月${day.getDate()}日（${weekday}）の日報`}
                   onClick={() => { if (!selected) handleReportDateChange(key); }}>
                   <time dateTime={key}>{day.getMonth() + 1}/{day.getDate()}</time>
-                  <small className={isToday ? "studyJournalWeekToday" : undefined}>{isToday ? "今日" : weekday}</small>
+                  <small>{weekday}</small>
                 </button>;
               })}
               <button className="studyJournalWeekArrow" type="button" aria-label="次の週へ" onClick={() => moveReportDate(7)}>›</button>
