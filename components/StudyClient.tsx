@@ -6,10 +6,10 @@ import { getStateChanges, StateConflict } from "../lib/state-changes";
 import { nextStudyRounds } from "../lib/study-rounds";
 import { getStudySection, type StudySection } from "../lib/study-section";
 import {
-  ChecklistItem,
   MarkdownPreview,
-  normalizeOrderedListAfterDeletion,
-  normalizeOrderedListAt,
+  handleMarkdownEditorChange,
+  handleMarkdownEditorKeyDown,
+  toggleMarkdownChecklist,
 } from "./MarkdownMemoClient";
 import { normalizeStudyDrills, StudyDrillMaster, StudyDrillsPage, type StudyDrill } from "./StudyDrills";
 import { StudyEnglishPage, type StudyEnglishEntry } from "./StudyEnglish";
@@ -307,10 +307,11 @@ function JournalUnitNote({ item, unitName, onSave }: {
     </div>
     <div className={`studyJournalUnitBodyPanes${bodyMode === "split" ? " split" : ""}`}>
       {bodyMode !== "preview" && <textarea className="studyJournalUnitBody" aria-label="単元の本文" placeholder="本文を入力" value={item.text} rows={1}
-        onChange={(event) => onSave({ text: event.currentTarget.value })}
+        onKeyDown={(event) => handleMarkdownEditorKeyDown(event, (text) => onSave({ text }))}
+        onChange={(event) => handleMarkdownEditorChange(event, item.text, (text) => onSave({ text }))}
         ref={(field) => { if (field) resizeTextarea(field); }} />}
       {bodyMode !== "editor" && <div className="studyLectureMarkdownBody studyJournalUnitBodyPreview" role="region" aria-label="本文のプレビュー">
-        {item.text.trim() ? <MarkdownPreview markdown={item.text} /> : <p className="emptyText">本文はまだありません。</p>}
+        {item.text.trim() ? <MarkdownPreview markdown={item.text} onToggleChecklist={(task) => onSave({ text: toggleMarkdownChecklist(item.text, task) })} /> : <p className="emptyText">本文はまだありません。</p>}
       </div>}
     </div>
   </article>;
@@ -1595,127 +1596,6 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
     delete reportModalDrafts.current[`${reportEntryModal}:${reportEntryIndex ?? "new"}`];
     setReportEntryModal(null);
     setReportEntryIndex(null);
-  };
-
-  const handleReportMarkdownKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.nativeEvent.isComposing) return;
-    const markdown = reportLearned;
-    const textarea = event.currentTarget;
-    const cursorStart = textarea.selectionStart;
-    const cursorEnd = textarea.selectionEnd;
-    const lineStart = markdown.lastIndexOf("\n", cursorStart - 1) + 1;
-    const lineEndIndex = markdown.indexOf("\n", cursorStart);
-    const lineEnd = lineEndIndex === -1 ? markdown.length : lineEndIndex;
-    const currentLine = markdown.slice(lineStart, cursorStart);
-
-    if (event.key === "Tab") {
-      event.preventDefault();
-      const selectionStartLine = markdown.lastIndexOf("\n", cursorStart - 1) + 1;
-      const selectionEndLineEndIndex = markdown.indexOf("\n", cursorEnd);
-      const selectionEndLineEnd = selectionEndLineEndIndex === -1 ? markdown.length : selectionEndLineEndIndex;
-      const selectedBlock = markdown.slice(selectionStartLine, selectionEndLineEnd);
-      const lines = selectedBlock.split("\n");
-      const shouldHandleBlock = cursorStart !== cursorEnd || lines.length > 1;
-
-      if (shouldHandleBlock) {
-        const updatedLines = lines.map((line) => event.shiftKey ? line.replace(/^ {1,4}/, "") : `    ${line}`);
-        const nextBlock = updatedLines.join("\n");
-        let nextMarkdown = markdown.slice(0, selectionStartLine) + nextBlock + markdown.slice(selectionEndLineEnd);
-        nextMarkdown = normalizeOrderedListAt(nextMarkdown, selectionStartLine);
-        const cursorDelta = nextBlock.length - selectedBlock.length;
-        setReportLearned(nextMarkdown);
-        setReportSaved(false);
-        requestAnimationFrame(() => {
-          textarea.setSelectionRange(
-            Math.max(selectionStartLine, cursorStart + (event.shiftKey ? 0 : 4)),
-            Math.max(selectionStartLine, cursorEnd + cursorDelta),
-          );
-        });
-        return;
-      }
-
-      if (event.shiftKey) {
-        const line = markdown.slice(lineStart, lineEnd);
-        const nextLine = line.replace(/^ {1,4}/, "");
-        const removed = line.length - nextLine.length;
-        if (removed === 0) return;
-        let nextMarkdown = markdown.slice(0, lineStart) + nextLine + markdown.slice(lineEnd);
-        nextMarkdown = normalizeOrderedListAt(nextMarkdown, lineStart);
-        const nextCursor = Math.max(lineStart, cursorStart - removed);
-        setReportLearned(nextMarkdown);
-        setReportSaved(false);
-        requestAnimationFrame(() => textarea.setSelectionRange(nextCursor, nextCursor));
-        return;
-      }
-
-      const insertion = "    ";
-      let nextMarkdown = markdown.slice(0, lineStart) + insertion + markdown.slice(lineStart);
-      const nextCursor = cursorStart + insertion.length;
-      nextMarkdown = normalizeOrderedListAt(nextMarkdown, nextCursor);
-      setReportLearned(nextMarkdown);
-      setReportSaved(false);
-      requestAnimationFrame(() => textarea.setSelectionRange(nextCursor, nextCursor));
-      return;
-    }
-
-    if (event.key !== "Enter") return;
-
-    const emptyListMatch = currentLine.match(/^(\s*)([-*+]|\d+\.|[-*+]\s+\[(?: |x|X)\])\s*$/);
-    if (emptyListMatch) {
-      event.preventDefault();
-      const isEmptyOrderedListItem = /^\s*\d+\.\s*$/.test(currentLine);
-      const removalEnd = isEmptyOrderedListItem && markdown[cursorEnd] === "\n" ? cursorEnd + 1 : cursorEnd;
-      let nextMarkdown = markdown.slice(0, lineStart) + markdown.slice(removalEnd);
-      if (isEmptyOrderedListItem) nextMarkdown = normalizeOrderedListAt(nextMarkdown, lineStart);
-      setReportLearned(nextMarkdown);
-      setReportSaved(false);
-      requestAnimationFrame(() => textarea.setSelectionRange(lineStart, lineStart));
-      return;
-    }
-
-    const checklistMatch = currentLine.match(/^(\s*)[-*+]\s+\[( |x|X)\]\s+.+$/);
-    const unorderedMatch = currentLine.match(/^(\s*)([-*+])\s+.+$/);
-    const orderedMatch = currentLine.match(/^(\s*)(\d+)\.\s+.+$/);
-    let nextPrefix = "";
-
-    if (checklistMatch) nextPrefix = `${checklistMatch[1]}- [ ] `;
-    else if (orderedMatch) nextPrefix = `${orderedMatch[1]}${Number(orderedMatch[2]) + 1}. `;
-    else if (unorderedMatch) nextPrefix = `${unorderedMatch[1]}${unorderedMatch[2]} `;
-    else return;
-
-    event.preventDefault();
-    const insertion = `\n${nextPrefix}`;
-    let nextMarkdown = markdown.slice(0, cursorStart) + insertion + markdown.slice(cursorEnd);
-    const nextCursor = cursorStart + insertion.length;
-    if (orderedMatch) nextMarkdown = normalizeOrderedListAt(nextMarkdown, nextCursor);
-    setReportLearned(nextMarkdown);
-    setReportSaved(false);
-    requestAnimationFrame(() => textarea.setSelectionRange(nextCursor, nextCursor));
-  };
-
-  const toggleReportChecklist = (item: ChecklistItem) => {
-    if (item.lineNumber < 1) return;
-    const lineNumbers = new Set<number>();
-    const collectLineNumbers = (target: ChecklistItem) => {
-      lineNumbers.add(target.lineNumber);
-      target.children.forEach(collectLineNumbers);
-    };
-    collectLineNumbers(item);
-    const nextChecked = !item.checked;
-    setReportLearned((current) =>
-      current
-        .split("\n")
-        .map((line, index) => {
-          if (!lineNumbers.has(index + 1)) return line;
-          if (!/^\s*[-*+]\s+\[( |x|X)\]\s+/.test(line)) return line;
-          return line.replace(
-            /^(\s*[-*+]\s+\[)( |x|X)(\]\s+)/,
-            (_match, start: string, _marker: string, end: string) => `${start}${nextChecked ? "x" : " "}${end}`,
-          );
-        })
-        .join("\n"),
-    );
-    setReportSaved(false);
   };
 
   const openReview = (id: string) => { setReviewAnswer(""); setReviewAnswerMode("text"); setJournalRows([emptyJournalRow()]); setShowReferenceAnswer(false); setOpenAnswerCardId(id); };

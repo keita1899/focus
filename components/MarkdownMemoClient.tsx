@@ -3,6 +3,7 @@
 import { createAppStateSaver } from "../lib/app-state-saver";
 
 import {
+  ChangeEvent,
   Children,
   KeyboardEvent,
   ReactNode,
@@ -220,6 +221,158 @@ export function normalizeOrderedListAfterDeletion(
       columnOffset,
     ),
   };
+}
+
+export function handleMarkdownEditorKeyDown(event: KeyboardEvent<HTMLTextAreaElement>, onChange: (markdown: string) => void) {
+  if (event.defaultPrevented || event.nativeEvent.isComposing || event.keyCode === 229 || event.metaKey || event.ctrlKey || event.altKey) return;
+  const markdown = event.currentTarget.value;
+  const textarea = event.currentTarget;
+  const cursorStart = textarea.selectionStart;
+  const cursorEnd = textarea.selectionEnd;
+  const lineStart = markdown.lastIndexOf("\n", cursorStart - 1) + 1;
+  const lineEndIndex = markdown.indexOf("\n", cursorStart);
+  const lineEnd = lineEndIndex === -1 ? markdown.length : lineEndIndex;
+  const currentLine = markdown.slice(lineStart, cursorStart);
+
+  if (event.key === "Tab") {
+    event.preventDefault();
+    const selectionStartLine = markdown.lastIndexOf("\n", cursorStart - 1) + 1;
+    const selectionEndLineEndIndex = markdown.indexOf("\n", cursorEnd);
+    const selectionEndLineEnd =
+      selectionEndLineEndIndex === -1 ? markdown.length : selectionEndLineEndIndex;
+    const selectedBlock = markdown.slice(selectionStartLine, selectionEndLineEnd);
+    const lines = selectedBlock.split("\n");
+    const shouldHandleBlock = cursorStart !== cursorEnd || lines.length > 1;
+
+    if (shouldHandleBlock) {
+      const updatedLines = lines.map((line) =>
+        event.shiftKey ? line.replace(/^ {1,4}/, "") : `    ${line}`,
+      );
+      const nextBlock = updatedLines.join("\n");
+      let nextMarkdown =
+        markdown.slice(0, selectionStartLine) +
+        nextBlock +
+        markdown.slice(selectionEndLineEnd);
+      nextMarkdown = normalizeOrderedListAt(nextMarkdown, selectionStartLine);
+      const cursorDelta = nextBlock.length - selectedBlock.length;
+      onChange(nextMarkdown);
+      requestAnimationFrame(() => {
+        textarea.setSelectionRange(
+          Math.max(selectionStartLine, cursorStart + (event.shiftKey ? 0 : 4)),
+          Math.max(selectionStartLine, cursorEnd + cursorDelta),
+        );
+      });
+      return;
+    }
+
+    if (event.shiftKey) {
+      const line = markdown.slice(lineStart, lineEnd);
+      const nextLine = line.replace(/^ {1,4}/, "");
+      const removed = line.length - nextLine.length;
+      if (removed === 0) return;
+      let nextMarkdown =
+        markdown.slice(0, lineStart) + nextLine + markdown.slice(lineEnd);
+      nextMarkdown = normalizeOrderedListAt(nextMarkdown, lineStart);
+      const nextCursor = Math.max(lineStart, cursorStart - removed);
+      onChange(nextMarkdown);
+      requestAnimationFrame(() => {
+        textarea.setSelectionRange(nextCursor, nextCursor);
+      });
+      return;
+    }
+
+    const insertion = "    ";
+    let nextMarkdown =
+      markdown.slice(0, lineStart) +
+      insertion +
+      markdown.slice(lineStart);
+    const nextCursor = cursorStart + insertion.length;
+    nextMarkdown = normalizeOrderedListAt(nextMarkdown, nextCursor);
+    onChange(nextMarkdown);
+    requestAnimationFrame(() => {
+      textarea.setSelectionRange(nextCursor, nextCursor);
+    });
+    return;
+  }
+
+  if (event.key !== "Enter") return;
+
+  const emptyListMatch = currentLine.match(
+    /^(\s*)([-*+]|\d+\.|[-*+]\s+\[(?: |x|X)\])\s*$/,
+  );
+
+  if (emptyListMatch) {
+    event.preventDefault();
+    const isEmptyOrderedListItem = /^\s*\d+\.\s*$/.test(currentLine);
+    const removalEnd =
+      isEmptyOrderedListItem && markdown[cursorEnd] === "\n"
+        ? cursorEnd + 1
+        : cursorEnd;
+    let nextMarkdown =
+      markdown.slice(0, lineStart) + markdown.slice(removalEnd);
+    if (isEmptyOrderedListItem) {
+      nextMarkdown = normalizeOrderedListAt(nextMarkdown, lineStart);
+    }
+    onChange(nextMarkdown);
+    requestAnimationFrame(() => {
+      textarea.setSelectionRange(lineStart, lineStart);
+    });
+    return;
+  }
+
+  const checklistMatch = currentLine.match(/^(\s*)[-*+]\s+\[( |x|X)\]\s+.+$/);
+  const unorderedMatch = currentLine.match(/^(\s*)([-*+])\s+.+$/);
+  const orderedMatch = currentLine.match(/^(\s*)(\d+)\.\s+.+$/);
+  let nextPrefix = "";
+
+  if (checklistMatch) {
+    nextPrefix = `${checklistMatch[1]}- [ ] `;
+  } else if (orderedMatch) {
+    nextPrefix = `${orderedMatch[1]}${Number(orderedMatch[2]) + 1}. `;
+  } else if (unorderedMatch) {
+    nextPrefix = `${unorderedMatch[1]}${unorderedMatch[2]} `;
+  } else {
+    return;
+  }
+
+  event.preventDefault();
+  const insertion = `\n${nextPrefix}`;
+  let nextMarkdown =
+    markdown.slice(0, cursorStart) + insertion + markdown.slice(cursorEnd);
+  const nextCursor = cursorStart + insertion.length;
+  if (orderedMatch) {
+    nextMarkdown = normalizeOrderedListAt(nextMarkdown, nextCursor);
+  }
+  onChange(nextMarkdown);
+  requestAnimationFrame(() => {
+    textarea.setSelectionRange(nextCursor, nextCursor);
+  });
+}
+
+export function handleMarkdownEditorChange(event: ChangeEvent<HTMLTextAreaElement>, previous: string, onChange: (markdown: string) => void) {
+  const textarea = event.currentTarget;
+  const text = textarea.value;
+  if ((event.nativeEvent as InputEvent).isComposing) {
+    onChange(text);
+    return;
+  }
+  const { markdown, cursorPosition } = normalizeOrderedListAfterDeletion(previous, text, textarea.selectionStart);
+  onChange(markdown);
+  if (markdown !== text) requestAnimationFrame(() => textarea.setSelectionRange(cursorPosition, cursorPosition));
+}
+
+export function toggleMarkdownChecklist(markdown: string, item: ChecklistItem) {
+  if (item.lineNumber < 1) return markdown;
+  const lineNumbers = new Set<number>();
+  function collect(target: ChecklistItem) {
+    lineNumbers.add(target.lineNumber);
+    target.children.forEach(collect);
+  }
+  collect(item);
+  const marker = item.checked ? " " : "x";
+  return markdown.split("\n").map((line, index) => lineNumbers.has(index + 1)
+    ? line.replace(/^(\s*[-*+]\s+\[)( |x|X)(\]\s+)/, (_match, start, _original, end) => `${start}${marker}${end}`)
+    : line).join("\n");
 }
 
 function createRoadmapBlock(

@@ -3,7 +3,6 @@
 import { createAppStateSaver } from "../../lib/app-state-saver";
 
 import {
-  KeyboardEvent,
   ReactElement,
   useEffect,
   useMemo,
@@ -12,10 +11,10 @@ import {
 } from "react";
 
 import {
-  ChecklistItem,
   MarkdownPreview,
-  normalizeOrderedListAfterDeletion,
-  normalizeOrderedListAt,
+  handleMarkdownEditorChange,
+  handleMarkdownEditorKeyDown,
+  toggleMarkdownChecklist,
 } from "../MarkdownMemoClient";
 
 type Note = {
@@ -612,161 +611,6 @@ export default function NotesClient({ initialValue }: NotesClientProps) {
     );
   }
 
-  function handleMarkdownKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (!activeNote || event.nativeEvent.isComposing) return;
-    const markdown = activeNote.markdown;
-    const textarea = event.currentTarget;
-    const cursorStart = textarea.selectionStart;
-    const cursorEnd = textarea.selectionEnd;
-    const lineStart = markdown.lastIndexOf("\n", cursorStart - 1) + 1;
-    const lineEndIndex = markdown.indexOf("\n", cursorStart);
-    const lineEnd = lineEndIndex === -1 ? markdown.length : lineEndIndex;
-    const currentLine = markdown.slice(lineStart, cursorStart);
-
-    if (event.key === "Tab") {
-      event.preventDefault();
-      const selectionStartLine = markdown.lastIndexOf("\n", cursorStart - 1) + 1;
-      const selectionEndLineEndIndex = markdown.indexOf("\n", cursorEnd);
-      const selectionEndLineEnd =
-        selectionEndLineEndIndex === -1 ? markdown.length : selectionEndLineEndIndex;
-      const selectedBlock = markdown.slice(selectionStartLine, selectionEndLineEnd);
-      const lines = selectedBlock.split("\n");
-      const shouldHandleBlock = cursorStart !== cursorEnd || lines.length > 1;
-
-      if (shouldHandleBlock) {
-        const updatedLines = lines.map((line) =>
-          event.shiftKey ? line.replace(/^ {1,4}/, "") : `    ${line}`,
-        );
-        const nextBlock = updatedLines.join("\n");
-        let nextMarkdown =
-          markdown.slice(0, selectionStartLine) +
-          nextBlock +
-          markdown.slice(selectionEndLineEnd);
-        nextMarkdown = normalizeOrderedListAt(nextMarkdown, selectionStartLine);
-        const cursorDelta = nextBlock.length - selectedBlock.length;
-        updateActiveNote({ markdown: nextMarkdown });
-        requestAnimationFrame(() => {
-          textarea.setSelectionRange(
-            Math.max(selectionStartLine, cursorStart + (event.shiftKey ? 0 : 4)),
-            Math.max(selectionStartLine, cursorEnd + cursorDelta),
-          );
-        });
-        return;
-      }
-
-      if (event.shiftKey) {
-        const line = markdown.slice(lineStart, lineEnd);
-        const nextLine = line.replace(/^ {1,4}/, "");
-        const removed = line.length - nextLine.length;
-        if (removed === 0) return;
-        let nextMarkdown =
-          markdown.slice(0, lineStart) + nextLine + markdown.slice(lineEnd);
-        nextMarkdown = normalizeOrderedListAt(nextMarkdown, lineStart);
-        const nextCursor = Math.max(lineStart, cursorStart - removed);
-        updateActiveNote({ markdown: nextMarkdown });
-        requestAnimationFrame(() => {
-          textarea.setSelectionRange(nextCursor, nextCursor);
-        });
-        return;
-      }
-
-      const insertion = "    ";
-      let nextMarkdown =
-        markdown.slice(0, lineStart) +
-        insertion +
-        markdown.slice(lineStart);
-      const nextCursor = cursorStart + insertion.length;
-      nextMarkdown = normalizeOrderedListAt(nextMarkdown, nextCursor);
-      updateActiveNote({ markdown: nextMarkdown });
-      requestAnimationFrame(() => {
-        textarea.setSelectionRange(nextCursor, nextCursor);
-      });
-      return;
-    }
-
-    if (event.key !== "Enter") return;
-
-    const emptyListMatch = currentLine.match(
-      /^(\s*)([-*+]|\d+\.|[-*+]\s+\[(?: |x|X)\])\s*$/,
-    );
-
-    if (emptyListMatch) {
-      event.preventDefault();
-      const isEmptyOrderedListItem = /^\s*\d+\.\s*$/.test(currentLine);
-      const removalEnd =
-        isEmptyOrderedListItem && markdown[cursorEnd] === "\n"
-          ? cursorEnd + 1
-          : cursorEnd;
-      let nextMarkdown =
-        markdown.slice(0, lineStart) + markdown.slice(removalEnd);
-      if (isEmptyOrderedListItem) {
-        nextMarkdown = normalizeOrderedListAt(nextMarkdown, lineStart);
-      }
-      updateActiveNote({ markdown: nextMarkdown });
-      requestAnimationFrame(() => {
-        textarea.setSelectionRange(lineStart, lineStart);
-      });
-      return;
-    }
-
-    const checklistMatch = currentLine.match(/^(\s*)[-*+]\s+\[( |x|X)\]\s+.+$/);
-    const unorderedMatch = currentLine.match(/^(\s*)([-*+])\s+.+$/);
-    const orderedMatch = currentLine.match(/^(\s*)(\d+)\.\s+.+$/);
-    let nextPrefix = "";
-
-    if (checklistMatch) {
-      nextPrefix = `${checklistMatch[1]}- [ ] `;
-    } else if (orderedMatch) {
-      nextPrefix = `${orderedMatch[1]}${Number(orderedMatch[2]) + 1}. `;
-    } else if (unorderedMatch) {
-      nextPrefix = `${unorderedMatch[1]}${unorderedMatch[2]} `;
-    } else {
-      return;
-    }
-
-    event.preventDefault();
-    const insertion = `\n${nextPrefix}`;
-    let nextMarkdown =
-      markdown.slice(0, cursorStart) + insertion + markdown.slice(cursorEnd);
-    const nextCursor = cursorStart + insertion.length;
-    if (orderedMatch) {
-      nextMarkdown = normalizeOrderedListAt(nextMarkdown, nextCursor);
-    }
-    updateActiveNote({ markdown: nextMarkdown });
-    requestAnimationFrame(() => {
-      textarea.setSelectionRange(nextCursor, nextCursor);
-    });
-  }
-
-  function toggleChecklist(item: ChecklistItem) {
-    if (!activeNote || item.lineNumber < 1) return;
-
-    const lineNumbers = new Set<number>();
-
-    function collectLineNumbers(target: ChecklistItem) {
-      lineNumbers.add(target.lineNumber);
-      target.children.forEach(collectLineNumbers);
-    }
-
-    collectLineNumbers(item);
-    const nextChecked = !item.checked;
-
-    updateActiveNote({
-      markdown: activeNote.markdown
-        .split("\n")
-        .map((line, index) => {
-          if (!lineNumbers.has(index + 1)) return line;
-          if (!/^\s*[-*+]\s+\[( |x|X)\]\s+/.test(line)) return line;
-          return line.replace(
-            /^(\s*[-*+]\s+\[)( |x|X)(\]\s+)/,
-            (_match, start: string, _marker: string, end: string) =>
-              `${start}${nextChecked ? "x" : " "}${end}`,
-          );
-        })
-        .join("\n"),
-    });
-  }
-
   function addNote() {
     const folderId =
       activeFolderId === allFoldersId || activeFolderId === trashFolderId
@@ -1068,23 +912,10 @@ export default function NotesClient({ initialValue }: NotesClientProps) {
                       resizeMemoTextarea(node);
                     }}
                     value={activeNote.markdown}
-                    onKeyDown={handleMarkdownKeyDown}
+                    onKeyDown={(event) => handleMarkdownEditorKeyDown(event, (markdown) => updateActiveNote({ markdown }))}
                     onChange={(event) => {
                       resizeMemoTextarea(event.currentTarget, true);
-                      const normalized = normalizeOrderedListAfterDeletion(
-                        activeNote.markdown,
-                        event.target.value,
-                        event.currentTarget.selectionStart,
-                      );
-                      updateActiveNote({
-                        markdown: normalized.markdown,
-                      });
-                      requestAnimationFrame(() => {
-                        event.currentTarget.setSelectionRange(
-                          normalized.cursorPosition,
-                          normalized.cursorPosition,
-                        );
-                      });
+                      handleMarkdownEditorChange(event, activeNote.markdown, (markdown) => updateActiveNote({ markdown }));
                     }}
                   />
                 )}
@@ -1092,7 +923,7 @@ export default function NotesClient({ initialValue }: NotesClientProps) {
                   <article className="notesPreview" aria-label="プレビュー">
                     <MarkdownPreview
                       markdown={activeNote.markdown}
-                      onToggleChecklist={toggleChecklist}
+                      onToggleChecklist={(item) => updateActiveNote({ markdown: toggleMarkdownChecklist(activeNote.markdown, item) })}
                     />
                   </article>
                 )}
