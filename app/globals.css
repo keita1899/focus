@@ -929,9 +929,12 @@ article.reviewMissingContent::after { content: "内容未入力"; border: 1px so
 .studyLectureMarkdownBody { min-width: 0; width: 100%; color: var(--ink); font-weight: 400; line-height: 1.65; }
 .studyLectureMarkdownBody .roadmapMarkdown { gap: 13px; }
 .studyLectureMarkdownBody .roadmapMarkdownSection, .studyLectureMarkdownBody .roadmapSectionBody { gap: 10px; }
-.studyLectureMarkdownBody .roadmapMarkdown h1 { font-size: 1.15rem; line-height: 1.4; }
-.studyLectureMarkdownBody .roadmapMarkdown h2 { margin-top: 2px; font-size: 1.05rem; }
-.studyLectureMarkdownBody .roadmapMarkdown h3 { font-size: .96rem; }
+.studyLectureMarkdownBody .roadmapMarkdown h1 { font-size: 1.35rem; }
+.studyLectureMarkdownBody .roadmapMarkdown h2 { margin-top: 2px; font-size: 1.2rem; }
+.studyLectureMarkdownBody .roadmapMarkdown h3 { font-size: 1.08rem; }
+.studyLectureMarkdownBody .roadmapMarkdown h4 { font-size: .98rem; }
+.studyLectureMarkdownBody .roadmapMarkdown h5 { font-size: .9rem; }
+.studyLectureMarkdownBody .roadmapMarkdown h6 { font-size: .82rem; }
 .studyLectureMarkdownBody .roadmapMarkdown p, .studyLectureMarkdownBody .roadmapMarkdown ul, .studyLectureMarkdownBody .roadmapMarkdown ol { margin: 3px 0; }
 .studyLectureMarkdownView { font-size: .96rem; }
 .studyReflectionFields { display: grid; gap: 12px; }
@@ -6156,9 +6159,7 @@ body > .topbar + .travelListPage { padding-top: 4px; }
   gap: 12px;
 }
 
-.roadmapMarkdown h1,
-.roadmapMarkdown h2,
-.roadmapMarkdown h3,
+.roadmapMarkdown :is(h1, h2, h3, h4, h5, h6),
 .roadmapMarkdown p,
 .roadmapMarkdown ul,
 .roadmapMarkdown ol,
@@ -6168,28 +6169,45 @@ body > .topbar + .travelListPage { padding-top: 4px; }
   margin: 0;
 }
 
+.roadmapMarkdown :is(h1, h2, h3, h4, h5, h6) {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
 .roadmapMarkdown h1 {
-  font-size: clamp(1.8rem, 4vw, 3rem);
-  line-height: 1.05;
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  font-weight: 900;
 }
 
 .roadmapMarkdown h2 {
   margin-top: 8px;
   color: var(--accent-strong);
-  font-size: 1.25rem;
+  font-size: 1.4rem;
+  font-weight: 800;
 }
 
 .roadmapMarkdown h3 {
   color: var(--gold);
-  font-size: 1rem;
+  font-size: 1.2rem;
+  font-weight: 800;
 }
 
-.roadmapMarkdown h4,
-.roadmapMarkdown h5,
+.roadmapMarkdown h4 {
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+
+.roadmapMarkdown h5 {
+  color: var(--ink);
+  font-size: .95rem;
+  font-weight: 700;
+}
+
 .roadmapMarkdown h6 {
-  margin: 0;
-  color: var(--accent-strong);
-  font-size: 0.96rem;
+  color: var(--muted);
+  font-size: .85rem;
+  font-weight: 700;
 }
 
 .roadmapMarkdownSection {
