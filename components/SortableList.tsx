@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-type SortableReview = { key: string; unitId?: string };
+type SortableItem = { key: string; groupId?: string };
 type DropPosition = { key: string; side: "before" | "after" };
 
-export function useStudyReviewOrder(items: SortableReview[], onReorder: (unitId: string, keys: string[]) => void) {
+export function useSortableList(items: SortableItem[], onReorder: (groupId: string, keys: string[]) => void) {
   const [drop, setDrop] = useState<DropPosition>();
   const [dragging, setDragging] = useState<string>();
   const pointer = useRef({ x: 0, y: 0 });
@@ -13,25 +13,25 @@ export function useStudyReviewOrder(items: SortableReview[], onReorder: (unitId:
 
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
 
-  function move(item: SortableReview, target: DropPosition) {
-    if (!item.unitId || item.key === target.key) return;
-    const keys = items.filter(({ unitId }) => unitId === item.unitId).map(({ key }) => key);
+  function move(item: SortableItem, target: DropPosition) {
+    if (!item.groupId || item.key === target.key) return;
+    const keys = items.filter(({ groupId }) => groupId === item.groupId).map(({ key }) => key);
     if (!keys.includes(target.key)) return;
     const order = keys.filter((key) => key !== item.key);
     order.splice(order.indexOf(target.key) + Number(target.side === "after"), 0, item.key);
-    if (order.some((key, index) => key !== keys[index])) onReorder(item.unitId, order);
+    if (order.some((key, index) => key !== keys[index])) onReorder(item.groupId, order);
   }
 
-  function positionAt(handle: HTMLButtonElement, item: SortableReview, x: number, y: number): DropPosition | undefined {
-    const card = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-review-order-key]");
-    if (!card || card.closest("[data-review-order-list]") !== handle.closest("[data-review-order-list]")) return;
-    const key = card.dataset.reviewOrderKey;
-    if (!key || key === item.key || !items.some((candidate) => candidate.key === key && candidate.unitId === item.unitId)) return;
+  function positionAt(handle: HTMLButtonElement, item: SortableItem, x: number, y: number): DropPosition | undefined {
+    const card = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-sort-order-key]");
+    if (!card || card.closest("[data-sort-order-list]") !== handle.closest("[data-sort-order-list]")) return;
+    const key = card.dataset.sortOrderKey;
+    if (!key || key === item.key || !items.some((candidate) => candidate.key === key && candidate.groupId === item.groupId)) return;
     const { top, height } = card.getBoundingClientRect();
     return { key, side: y < top + height / 2 ? "before" : "after" };
   }
 
-  function startDrag(handle: HTMLButtonElement, item: SortableReview, x: number, y: number) {
+  function startDrag(handle: HTMLButtonElement, item: SortableItem, x: number, y: number) {
     pointer.current = { x, y };
     setDragging(item.key);
     let lastTime = performance.now();
@@ -74,17 +74,17 @@ export function useStudyReviewOrder(items: SortableReview[], onReorder: (unitId:
 
   return {
     card: (key: string) => ({
-      "data-review-order-key": key,
-      "data-review-dragging": dragging === key || undefined,
-      "data-review-drop": drop?.key === key ? drop.side : undefined,
+      "data-sort-order-key": key,
+      "data-sort-dragging": dragging === key || undefined,
+      "data-sort-drop": drop?.key === key ? drop.side : undefined,
     }),
     handle: (key: string, label: string) => {
       const item = items.find((entry) => entry.key === key);
-      if (!item?.unitId) return null;
-      const siblings = items.filter(({ unitId }) => unitId === item.unitId);
+      if (!item?.groupId) return null;
+      const siblings = items.filter(({ groupId }) => groupId === item.groupId);
       if (siblings.length < 2) return null;
       return <><button
-        className="studyReviewDragHandle"
+        className="sortableDragHandle"
         type="button"
         aria-label={`${label}を並べ替え`}
         aria-keyshortcuts="ArrowUp ArrowDown"
@@ -121,7 +121,7 @@ export function useStudyReviewOrder(items: SortableReview[], onReorder: (unitId:
         </svg>
       </button>
         {dragging === key && createPortal(
-          <div ref={preview} className="studyReviewDragPreview" aria-hidden="true">{label}</div>,
+          <div ref={preview} className="sortableDragPreview" aria-hidden="true">{label}</div>,
           document.body,
         )}
       </>;

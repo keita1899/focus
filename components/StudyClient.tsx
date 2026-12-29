@@ -15,7 +15,7 @@ import { normalizeStudyDrills, StudyDrillMaster, StudyDrillsPage, type StudyDril
 import { StudyEnglishPage, type StudyEnglishEntry } from "./StudyEnglish";
 import { InlineEditableText } from "./InlineEditableText";
 import { StudyGoalsPage } from "./StudyGoals";
-import { useStudyReviewOrder } from "./StudyReviewOrder";
+import { useSortableList } from "./SortableList";
 
 type Level = 0 | 1 | 2;
 type ReviewAttempt = { answeredAt: string; answer: string };
@@ -352,7 +352,7 @@ function JournalCardList({ children, addLabel, renderForm, reorderable }: {
 }) {
   const [adding, setAdding] = useState(false);
   return <div className="studyJournalCards">
-    <ul className="studyJournalCardList" role="list" data-review-order-list={reorderable}>{children}</ul>
+    <ul className="studyJournalCardList" role="list" data-sort-order-list={reorderable}>{children}</ul>
     {renderForm && <JournalCardAddButton label={addLabel} onClick={() => setAdding(true)} />}
     {adding && renderForm?.(() => setAdding(false))}
   </div>;
@@ -466,7 +466,7 @@ function JournalReviewItem({ item, levels, unitName, orderProps, dragHandle, onS
   item: ReportReview;
   levels: UnderstandingLevel[];
   unitName?: string;
-  orderProps?: ReturnType<ReturnType<typeof useStudyReviewOrder>["card"]>;
+  orderProps?: ReturnType<ReturnType<typeof useSortableList>["card"]>;
   dragHandle?: ReactNode;
   onSave: (fields: ReviewFields) => void;
   onDelete: () => void;
@@ -822,7 +822,7 @@ const compareReviewOrder = (left: { unitOrder?: number }, right: { unitOrder?: n
 function UnitDetailPortal({ tab, unit, summary, items, levels, onSummaryChange, onAdd, onOpen, onReorder }: { tab: UnitDetailTab; unit: StudyUnit; summary: string; items: UnitReportListItem[]; levels: UnderstandingLevel[]; onSummaryChange: (value: string) => void; onAdd: (tab: ReportEntryTab) => void; onOpen: (tab: ReportEntryTab, item: UnitReportListItem) => void; onReorder: (unitId: string, keys: string[]) => void }) {
   const [target, setTarget] = useState<Element | null>(null);
   const [summaryMode, setSummaryMode] = useState<"editor" | "preview">("editor");
-  const reviewOrder = useStudyReviewOrder(tab === "review" ? items.map((item) => ({ key: reviewOrderKey(item.date, item.itemIndex), unitId: unit.id })) : [], onReorder);
+  const reviewOrder = useSortableList(tab === "review" ? items.map((item) => ({ key: reviewOrderKey(item.date, item.itemIndex), groupId: unit.id })) : [], onReorder);
   useEffect(() => {
     setTarget(document.querySelector(".studyUnitDetail"));
     const lectureTab = document.querySelectorAll(".studyUnitTabs button").item(1);
@@ -834,7 +834,7 @@ function UnitDetailPortal({ tab, unit, summary, items, levels, onSummaryChange, 
   const label = type === "learning" ? "講義" : "復習";
   const understandingName = (id?: string) => levels.find((level) => level.id === id)?.name || "";
   return createPortal(<section className="studyUnitEnhanced studyUnitEntries">
-    <div className="studyJournalEntries" data-review-order-list={type === "review"}>
+    <div className="studyJournalEntries" data-sort-order-list={type === "review"}>
       {items.map((item, index) => {
         const key = reviewOrderKey(item.date, item.itemIndex);
         return <article
@@ -1947,7 +1947,7 @@ export default function StudyClient({ initialValue, initialSection = "daily", in
   for (const reviews of dailyReviewsByUnit.values()) reviews.sort((left, right) => compareReviewOrder(left.item, right.item));
   const orderedDailyUnitReviews = dailyUnitReviewItems.map((entry) => dailyReviewsByUnit.get(entry.item.unitId)?.shift() ?? entry);
   const visibleJournalReviews = isUnitReviewTab ? orderedDailyUnitReviews : dailyEntries.filter((entry) => entry.type === "review");
-  const journalReviewOrder = useStudyReviewOrder(visibleJournalReviews.map(({ item, index }) => ({ key: reviewOrderKey(reportDate, index), unitId: item.unitId })), reorderUnitReviews);
+  const journalReviewOrder = useSortableList(visibleJournalReviews.map(({ item, index }) => ({ key: reviewOrderKey(reportDate, index), groupId: item.unitId })), reorderUnitReviews);
   const renderJournalReview = (item: ReportReview, index: number, unitName?: string) => {
     const key = reviewOrderKey(reportDate, index);
     return <JournalReviewItem

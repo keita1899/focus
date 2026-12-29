@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useSortableList } from "./SortableList";
 import AnnualRoadmapClient from "./AnnualRoadmapClient";
 import { withTaskDateWeekday } from "../lib/task-date";
 
@@ -1094,6 +1095,18 @@ export default function HomeClient({
   const [planner, setPlanner] = useState<PlannerState>(() =>
     initialPlannerValue ? normalizePlanner(initialPlannerValue) : initialState,
   );
+  const habitOrder = useSortableList(planner.habits.map(({ id }) => ({ key: id, groupId: "habits" })), (_, keys) => {
+    setPlanner((current) => {
+      const habitsById = new Map(current.habits.map((habit) => [habit.id, habit]));
+      const ordered = keys.flatMap((id) => {
+        const habit = habitsById.get(id);
+        return habit ? [habit] : [];
+      });
+      const sortedIds = new Set(keys);
+      let index = 0;
+      return { ...current, habits: current.habits.map((habit) => sortedIds.has(habit.id) ? ordered[index++] : habit) };
+    });
+  });
   const [plannerSaver] = useState(() => createAppStateSaver("/api/planner", planner));
   const [isReady, setIsReady] = useState(Boolean(initialPlannerValue));
   const hasStartedPlannerSavingRef = useRef(false);
@@ -3047,8 +3060,8 @@ export default function HomeClient({
               </header>
               <form className="habitAddForm" onSubmit={(event) => { event.preventDefault(); addHabit(); }}><input value={newHabitTitle} onChange={(event) => setNewHabitTitle(event.currentTarget.value)} placeholder="習慣名" aria-label="習慣名" /><button type="submit">追加</button></form>
               <div className="habitTableScroll">
-                <table className="habitTable"><thead><tr><th>習慣</th>{Array.from({ length: habitMonthDays }, (_, index) => <th key={index + 1}>{index + 1}</th>)}</tr></thead><tbody>
-                  {planner.habits.length === 0 ? <tr><td className="habitEmpty" colSpan={habitMonthDays + 1}>習慣を追加してください。</td></tr> : planner.habits.map((habit) => <tr key={habit.id}><th><span>{habit.title}</span><button type="button" onClick={() => removeHabit(habit.id)} aria-label={`${habit.title}を削除`}>×</button></th>{Array.from({ length: habitMonthDays }, (_, index) => { const day = index + 1; const dateKey = formatDateKey(new Date(habitMonth.getFullYear(), habitMonth.getMonth(), day)); const checked = habit.completedDates.includes(dateKey); const disabled = dateKey > todayKey; return <td key={day}><button className={checked ? "checked" : undefined} type="button" disabled={disabled} onClick={() => toggleHabit(habit.id, dateKey)} aria-label={`${habit.title} ${day}日${checked ? "のチェックを外す" : "をチェック"}`} /></td>; })}</tr>)}</tbody></table>
+                <table className="habitTable"><thead><tr><th>習慣</th>{Array.from({ length: habitMonthDays }, (_, index) => <th key={index + 1}>{index + 1}</th>)}</tr></thead><tbody data-sort-order-list>
+                  {planner.habits.length === 0 ? <tr><td className="habitEmpty" colSpan={habitMonthDays + 1}>習慣を追加してください。</td></tr> : planner.habits.map((habit) => <tr key={habit.id} {...habitOrder.card(habit.id)}><th scope="row">{habitOrder.handle(habit.id, habit.title || "習慣")}<span>{habit.title}</span><button className="habitDelete" type="button" onClick={() => removeHabit(habit.id)} aria-label={`${habit.title}を削除`}>×</button></th>{Array.from({ length: habitMonthDays }, (_, index) => { const day = index + 1; const dateKey = formatDateKey(new Date(habitMonth.getFullYear(), habitMonth.getMonth(), day)); const checked = habit.completedDates.includes(dateKey); const disabled = dateKey > todayKey; return <td key={day}><button className={checked ? "checked" : undefined} type="button" disabled={disabled} onClick={() => toggleHabit(habit.id, dateKey)} aria-label={`${habit.title} ${day}日${checked ? "のチェックを外す" : "をチェック"}`} /></td>; })}</tr>)}</tbody></table>
               </div>
             </section>
           )}
