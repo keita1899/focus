@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactElement, ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, FormEvent, KeyboardEvent as ReactKeyboardEvent, ReactElement, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getStateChanges, StateConflict } from "../lib/state-changes";
 import { nextStudyRounds } from "../lib/study-rounds";
@@ -1876,6 +1876,12 @@ function StudyClientContent({ initialValue, initialSection = "daily", initialDat
   const journalLectureRecord = reportLearnedItems.find((item) => journalLecture && item.lectureId === journalLecture.id && item.kind !== "unit");
   const journalStudyTasks = journalLecture ? getSubjectLectureTasks(state.subjectStudySteps, journalLecture.subject)
     .filter((task) => task.title.trim()).sort((left, right) => left.daysAfter - right.daysAfter) : [];
+  const journalTasksByDay = new Map<number, typeof journalStudyTasks>();
+  for (const task of journalStudyTasks) {
+    const group = journalTasksByDay.get(task.daysAfter);
+    if (group) group.push(task);
+    else journalTasksByDay.set(task.daysAfter, [task]);
+  }
   const toggleJournalLectureTask = (taskId: string) => {
     if (!journalLectureRecord) return;
     setReportLearnedItems((current) => current.map((item) => item === journalLectureRecord ? {
@@ -2114,20 +2120,28 @@ function StudyClientContent({ initialValue, initialSection = "daily", initialDat
                   <JournalLectureTabs lectures={dailyLectureTabs} selectedLectureId={selectedDailyLectureId} onSelectLecture={(id) => { setSelectedDailyLectureId(id); setReportDetailTab("learning"); }} onComplete={completeDailyLecture} onOpenLecture={openDailyLecture} />
                 </header>
                 <div className="studyJournalLecturePanel" id="study-journal-lecture-panel" role="tabpanel" aria-labelledby={`study-journal-lecture-tab-${selectedDailyLectureIndex}`}>
-                  {journalStudyTasks.length > 0 && <ol className="studyJournalLectureSteps" aria-label="講義のタスク" role="list">
-                    {journalStudyTasks.map((task) => {
-                      const done = journalLectureRecord?.taskCompletions?.[task.id] === true;
-                      const dueDate = addDateKey(reportDate, task.daysAfter);
-                      return <li key={task.id}>
-                        <button type="button" aria-pressed={done} onClick={() => toggleJournalLectureTask(task.id)}>
-                          <span className="studyJournalLectureStepCheck" aria-hidden="true">{done ? "✓" : ""}</span>
-                          <span className="studyJournalLectureStepTitle">{task.title}</span>
-                          {/^\d{4}-\d{2}-\d{2}$/.test(dueDate) && <time dateTime={dueDate}>{displayDate(dueDate)}</time>}
-                          <small>{task.daysAfter === 0 ? "当日" : `${task.daysAfter}日後`}</small>
-                        </button>
-                      </li>;
+                  {journalTasksByDay.size > 0 && <div className="studyJournalLectureTaskDays" role="group" aria-label="講義のタスク">
+                    {Array.from(journalTasksByDay, ([daysAfter, tasks]) => {
+                      const dueDate = addDateKey(reportDate, daysAfter);
+                      const validDate = /^\d{4}-\d{2}-\d{2}$/.test(dueDate);
+                      return <Fragment key={daysAfter}>
+                        <span className="studyJournalLectureTaskDay">
+                          {daysAfter === 0 ? "当日" : validDate ? <time dateTime={dueDate}>{dueDate.slice(5).split("-").map(Number).join("/")}</time> : `${daysAfter}日後`}
+                        </span>
+                        <ul className="studyJournalLectureSteps" role="list">
+                          {tasks.map((task) => {
+                            const done = journalLectureRecord?.taskCompletions?.[task.id] === true;
+                            return <li key={task.id}>
+                              <button type="button" aria-pressed={done} onClick={() => toggleJournalLectureTask(task.id)}>
+                                <span className="studyJournalLectureStepCheck" aria-hidden="true">{done ? "✓" : ""}</span>
+                                <span className="studyJournalLectureStepTitle">{task.title}</span>
+                              </button>
+                            </li>;
+                          })}
+                        </ul>
+                      </Fragment>;
                     })}
-                  </ol>}
+                  </div>}
 
                   {isUnitReviewTab ? <>
                     <JournalCardList key={reportDate} addLabel="単元の復習を追加" reorderable

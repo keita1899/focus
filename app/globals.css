@@ -218,9 +218,9 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalCalendar svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .studyJournalCalendar input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .studyJournalOverview { display: block; }
-.studyJournalGoals { display: grid; grid-template-columns: 1fr; gap: 0; border-radius: 16px; background: #e9ebef; padding: 11px 20px; }
+.studyJournalGoals { display: grid; grid-template-columns: 1fr; gap: 0; border-radius: 16px; background: #dbe7fb; padding: 11px 20px; }
 .studyJournalGoals label { display: grid; gap: 8px; padding: 12px 2px; }
-.studyJournalGoals .monthlyGoal { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; border-bottom: 1px solid #dde3ec; padding-block: 4px 10px; }
+.studyJournalGoals .monthlyGoal { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; border-bottom: 1px solid #bed0ee; padding-block: 4px 10px; }
 .studyJournalGoals .monthlyGoal > span:first-child { justify-content: flex-start; color: var(--muted); font-size: 1rem; font-weight: 500; white-space: nowrap; }
 .studyJournalGoals .monthlyGoal > span:first-child b { color: #546b91; font-size: 1.05rem; }
 .studyJournalGoals .monthlyGoal .studyInlineEditText { min-height: 0; color: var(--muted); font-size: 1rem; font-weight: 500; }
@@ -267,7 +267,8 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalLectureStepCheck { display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid currentColor; border-radius: 4px; }
 .studyJournalLectureSteps button[aria-pressed="true"] { border-color: #bad8c6; background: #e7f4ed; color: #246244; }
 .studyJournalLectureSteps button[aria-pressed="true"] .studyJournalLectureStepTitle { text-decoration: line-through; }
-.studyJournalLectureSteps time, .studyJournalLectureSteps small { color: var(--muted); white-space: nowrap; }
+.studyJournalLectureTaskDays { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: start; gap: 8px 12px; }
+.studyJournalLectureTaskDay { padding-block: 7px; color: #254c82; font-size: .85rem; font-weight: 800; white-space: nowrap; }
 .studyJournalListHeader h2 { color: #111827; font-size: 1.25rem; }
 .studyJournalListHeader span { color: var(--muted); font-weight: 800; }
 .studyJournalListHeader > h2, .studyJournalListHeader > span { display: none; }
