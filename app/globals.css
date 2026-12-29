@@ -262,7 +262,12 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournal .studyDailyReportFrame { min-width: 0; border-radius: 16px; background: white; padding: clamp(12px, 2vw, 20px); }
 .studyJournalListHeader { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #d8e1fa; padding-bottom: 12px; }
 .studyJournalLectureSteps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
-.studyJournalLectureSteps li { max-width: 100%; border-radius: 6px; background: #edf2fa; color: #254c82; padding: 4px 9px; font-size: .82rem; font-weight: 700; overflow-wrap: anywhere; }
+.studyJournalLectureSteps li { max-width: 100%; }
+.studyJournalLectureSteps button { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 7px; min-height: 34px; max-width: 100%; border: 1px solid #d8e1fa; border-radius: 6px; background: #edf2fa; color: #254c82; padding: 4px 8px; font-size: .82rem; font-weight: 700; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.studyJournalLectureStepCheck { display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid currentColor; border-radius: 4px; }
+.studyJournalLectureSteps button[aria-pressed="true"] { border-color: #bad8c6; background: #e7f4ed; color: #246244; }
+.studyJournalLectureSteps button[aria-pressed="true"] .studyJournalLectureStepTitle { text-decoration: line-through; }
+.studyJournalLectureSteps time, .studyJournalLectureSteps small { color: var(--muted); white-space: nowrap; }
 .studyJournalListHeader h2 { color: #111827; font-size: 1.25rem; }
 .studyJournalListHeader span { color: var(--muted); font-weight: 800; }
 .studyJournalListHeader > h2, .studyJournalListHeader > span { display: none; }
@@ -273,16 +278,17 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyDailyLectureHeader, .studyJournalEntryToolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; }
 .studyDailyLectureList, .studyJournalEntryToolbar > .studyDailyReportTabs { flex: 1 1 auto; width: auto; min-width: 0; overflow-x: auto; }
 .studyDailyLectureList button, .studyJournalEntryToolbar button { white-space: nowrap; }
-.studyDailyLectureTab { display: flex; flex: 0 0 auto; align-items: center; border-bottom: 3px solid transparent; }
+.studyDailyLectureTab { display: flex; flex: 0 0 auto; align-items: center; border-bottom: 3px solid transparent; border-radius: 8px; background: #f8faff; }
 .studyDailyLectureTab > [role="tab"] { border-bottom: 0; }
-.studyDailyLectureTab.active { border-bottom-color: #3159a7; }
+.studyDailyLectureTab.active { border-bottom-color: #3159a7; background: #e9efff; }
 .studyDailyLectureTab.active > [role="tab"] { color: #3159a7; }
+.studyDailyLectureTab:has(> .studyJournalTabActionsTrigger) > [role="tab"] { padding-inline-end: 4px; }
+.studyDailyLectureTab > .studyJournalTabActionsTrigger { min-width: 30px; border: 0; border-radius: 6px; padding-inline: 5px; color: #3159a7; }
+.studyDailyLectureTab > .studyJournalTabActionsTrigger:hover, .studyDailyLectureTab > .studyJournalTabActionsTrigger:focus-visible { background: #d3e1fa; }
 .studyDailyLectureList .studyLectureTaskComplete { display: grid; place-items: center; width: 22px; height: 22px; min-height: 0; margin-left: 8px; border: 1.5px solid #9daf9f; border-radius: 50%; background: white; color: #176b55; padding: 0; line-height: 1; }
 .studyDailyLectureList .studyLectureTaskComplete:not(:disabled):hover { border-color: #176b55; background: #e8f3ec; }
 .studyDailyLectureList .studyLectureTaskComplete:disabled { border-color: #176b55; background: #176b55; color: white; opacity: 1; }
 .studyJournalLecturePanel { display: grid; gap: 14px; min-width: 0; }
-.studyDailyLectureActions { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; margin-left: auto; }
-.studyDailyLectureActions button { min-height: 32px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--accent-strong); padding: 0 11px; font-weight: 900; }
 .studyJournalCreateEntry { min-height: 32px; border: 1px solid #bad8c6; border-radius: 8px; background: #e7f4ed; color: #246244; padding: 0 11px; font-weight: 900; }
 .studyJournalCreateEntry { margin-left: auto; }
 .studyJournalUnitActions { position: absolute; top: 9px; right: 10px; display: flex; align-items: center; gap: 4px; }
@@ -303,12 +309,9 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalUnitTab { display: inline-flex; align-items: center; flex: 0 0 auto; border-bottom: 3px solid transparent; border-radius: 8px; background: #f8faff; }
 .studyJournalUnitTab:has(> button.active) { border-bottom-color: #3159a7; background: #e9efff; }
 .studyJournalUnitTabs .studyJournalUnitTab > button { min-height: 35px; border: 0; border-radius: 6px; background: transparent; font-size: 1rem; }
-.studyJournalUnitTab:has(> .studyJournalUnitMenuTrigger) > button:first-child { padding-inline-end: 4px; }
-.studyJournalUnitTabs .studyJournalUnitTab > .studyJournalUnitMenuTrigger { min-width: 30px; padding-inline: 5px; color: #3159a7; }
-.studyJournalUnitTabs .studyJournalUnitTab > .studyJournalUnitMenuTrigger:hover, .studyJournalUnitTabs .studyJournalUnitTab > .studyJournalUnitMenuTrigger:focus-visible { background: #d3e1fa; }
-.studyJournalUnitMenu { position: fixed; inset: auto; width: min(220px, calc(100vw - 16px)); margin: 0; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: white; box-shadow: 0 6px 16px #172f5630; }
-.studyJournalUnitTabs .studyJournalUnitMenu button { width: 100%; background: transparent; color: var(--danger); font-size: .85rem; text-align: left; }
-.studyJournalUnitTabs .studyJournalUnitMenu button:hover, .studyJournalUnitTabs .studyJournalUnitMenu button:focus-visible { background: #fdf0f0; }
+.studyJournalUnitTab:has(> .studyJournalTabActionsTrigger) > button:first-child { padding-inline-end: 4px; }
+.studyJournalUnitTabs .studyJournalUnitTab > .studyJournalTabActionsTrigger { min-width: 30px; padding-inline: 5px; color: #3159a7; }
+.studyJournalUnitTabs .studyJournalUnitTab > .studyJournalTabActionsTrigger:hover, .studyJournalUnitTabs .studyJournalUnitTab > .studyJournalTabActionsTrigger:focus-visible { background: #d3e1fa; }
 .studyJournalCardFormActions button { min-height: 32px; border: 1px solid var(--line); border-radius: 7px; background: white; color: var(--accent-strong); padding: 0 10px; font-weight: 800; }
 .studyJournalCardFormActions button[type="submit"], .studyJournalCardAdd { border-color: #3159a7; background: #3159a7; color: white; }
 .studyJournalCardFormActions button:disabled { opacity: .5; }
@@ -787,9 +790,16 @@ article.reviewMissingContent::after { content: "内容未入力"; border: 1px so
 .studyMasterSettings > .masterSection[hidden] { display: none; }
 .studySubjectStepsSettings { display: grid; gap: 8px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
 .studySubjectStepsSettings label { display: grid; gap: 6px; color: var(--muted); font-size: .88rem; font-weight: 800; }
-.studySubjectStepsSettings select, .studySubjectStepsSettings textarea { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: white; padding: 8px 10px; color: var(--ink); }
-.studySubjectStepsSettings select { max-width: 260px; }
-.studySubjectStepsSettings textarea { min-height: 110px; }
+.studySubjectStepsSettings select, .studyLectureTaskSettingRow input { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: white; padding: 8px 10px; color: var(--ink); }
+.studySubjectStepsSettings select { width: min(100%, 260px); }
+.studyLectureTaskSettings { display: grid; gap: 10px; }
+.studyLectureTaskSettings fieldset { display: grid; gap: 6px; min-width: 0; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; }
+.studyLectureTaskSettings legend { padding: 0 5px; font-size: .88rem; font-weight: 800; }
+.studyLectureTaskSettingRow { display: flex; align-items: center; gap: 6px; }
+.studyLectureTaskSettingRow > input { flex: 1; width: 0; }
+.studyLectureTaskSettingRow label { display: flex; align-items: center; white-space: nowrap; }
+.studyLectureTaskSettingRow label input { width: 65px; }
+.studyLectureTaskSettings button { justify-self: start; min-height: 32px; border: 1px solid var(--line); border-radius: 6px; background: white; color: var(--accent-strong); padding: 0 8px; cursor: pointer; }
 .studyWeekStartSetting { display: grid; gap: 7px; max-width: 260px; color: var(--muted); font-weight: 900; }
 .studyWeekStartSetting select, .studyWeekStartSetting input { min-height: 40px; border: 1px solid var(--line); border-radius: 8px; background: white; padding-inline: 10px; }
 .studyRuleRows .masterRow { grid-template-columns: 28px minmax(0, 1fr) auto; }
