@@ -25,6 +25,13 @@ export function getSubjectLectureTasks(source: SubjectLectureTasks, subject: str
     line.trim() ? [{ id: `legacy-${index}`, title: line.trim(), daysAfter: 0 }] : []);
 }
 
+export function LectureTaskButton({ task, done, onToggle }: { task: LectureTask; done: boolean; onToggle: () => void }) {
+  return <button type="button" aria-pressed={done} onClick={onToggle}>
+    <span className="studyJournalLectureStepCheck" aria-hidden="true">{done ? "✓" : ""}</span>
+    <span className="studyJournalLectureStepTitle">{task.title}</span>
+  </button>;
+}
+
 export function LectureTaskSettings({ tasks, onChange }: {
   tasks: LectureTask[];
   onChange: (tasks: LectureTask[]) => void;

@@ -15,7 +15,7 @@ import { normalizeStudyDrills, StudyDrillMaster, StudyDrillsPage, type StudyDril
 import { StudyEnglishPage, type StudyEnglishEntry } from "./StudyEnglish";
 import { InlineEditableText } from "./InlineEditableText";
 import { StudyGoalsPage } from "./StudyGoals";
-import { getSubjectLectureTasks, LectureTaskSettings, normalizeSubjectLectureTasks, type SubjectLectureTasks } from "./StudyLectureTasks";
+import { getSubjectLectureTasks, LectureTaskButton, LectureTaskSettings, type LectureTask, normalizeSubjectLectureTasks, type SubjectLectureTasks } from "./StudyLectureTasks";
 import { StudyDeleteButton, StudyDeleteConfirmation } from "./StudyDeleteConfirmation";
 import { useSortableList } from "./SortableList";
 
@@ -41,7 +41,8 @@ type DailyReport = { date: string; learned: string; learnedItems: ReportLearned[
 type State = { intervals: number[]; reviewSchedules: ReviewSchedule[]; reviewMorningTime: string; reviewRecalls: Record<string, string>; weekStartDay: number; weeklyLectureQuota: number | null; weeklyLectureTarget: number | null; reflections: StudyReflection[]; studyRules: string[]; categories: string[]; subjects: string[]; subjectStudySteps: SubjectLectureTasks; materials: StudyMaterial[]; units: StudyUnit[]; lectures: StudyLecture[]; drills: StudyDrill[]; englishEntries: StudyEnglishEntry[]; understandingLevels: UnderstandingLevel[]; mistakeReasons: string[]; journalTasks: StudyJournalTask[]; weeklyGoals: Record<string, string>; monthlyGoals: Record<string, string>; cards: Card[]; doubts: Doubt[]; reports: DailyReport[] };
 type SortOrder = "newest" | "oldest";
 type LevelFilter = "all" | "0" | "1" | "2";
-type DailyTab = "report" | "review" | "doubts";
+const dailyTabs = [["report", "日報"], ["tasks", "学習タスク"]] as const;
+type DailyTab = (typeof dailyTabs)[number][0];
 type ReportViewMode = "editor" | "preview" | "split";
 type ReportEntryTab = "learning" | "review" | "doubts" | "mistakes";
 type JournalEntryTab = "learning" | "review";
@@ -1911,12 +1912,44 @@ function StudyClientContent({ initialValue, initialSection = "daily", initialDat
     if (group) group.push(task);
     else journalTasksByDay.set(task.daysAfter, [task]);
   }
-  const toggleJournalLectureTask = (taskId: string) => {
-    if (!journalLectureRecord) return;
-    setReportLearnedItems((current) => current.map((item) => item === journalLectureRecord ? {
-      ...item, taskCompletions: { ...item.taskCompletions, [taskId]: !item.taskCompletions?.[taskId] },
-    } : item));
+  const toggleJournalLectureTask = (sourceDate: string, lectureId: string, taskId: string) => {
+    const update = (items: ReportLearned[]) => {
+      const index = items.findIndex((item) => item.lectureId === lectureId && item.kind !== "unit");
+      return index < 0 ? items : items.map((item, itemIndex) => itemIndex === index
+        ? { ...item, taskCompletions: { ...item.taskCompletions, [taskId]: !item.taskCompletions?.[taskId] } }
+        : item);
+    };
+    if (sourceDate === reportDate) {
+      setReportLearnedItems(update);
+      return;
+    }
+    setState((current) => ({
+      ...current,
+      reports: current.reports.map((report) => report.date === sourceDate
+        ? { ...report, learnedItems: update(report.learnedItems) }
+        : report),
+    }));
   };
+  const dailyTaskGroups: { sourceDate: string; lecture: StudyLecture; record: ReportLearned; tasks: LectureTask[] }[] = [];
+  if (section === "daily" && dailyTab === "tasks") {
+    const lectures = new Map(state.lectures.map((lecture) => [lecture.id, lecture]));
+    const reports = [
+      { date: reportDate, learnedItems: reportLearnedItems },
+      ...state.reports.filter((report) => report.date < reportDate).sort((left, right) => right.date.localeCompare(left.date)),
+    ];
+    for (const report of reports) {
+      const seen = new Set<string>();
+      for (const record of report.learnedItems) {
+        if (record.kind === "unit" || !record.lectureId || seen.has(record.lectureId)) continue;
+        seen.add(record.lectureId);
+        const lecture = lectures.get(record.lectureId);
+        if (!lecture) continue;
+        const tasks = getSubjectLectureTasks(state.subjectStudySteps, lecture.subject).filter((task) =>
+          task.title.trim() && addDateKey(report.date, task.daysAfter) === reportDate);
+        if (tasks.length) dailyTaskGroups.push({ sourceDate: report.date, lecture, record, tasks });
+      }
+    }
+  }
   const journalUnits = state.units.filter((unit) => unit.subject === journalLecture?.subject);
   const journalLectureKey = `${reportDate}:${selectedDailyLectureId}`;
   const addJournalUnitNote = (unitId: string) => {
@@ -2125,7 +2158,7 @@ function StudyClientContent({ initialValue, initialSection = "daily", initialDat
         {section === "daily" && (
           <section className="studyDaily studyJournal">
             <header className="studyJournalDateHeader"><section className="studyJournalGoals"><label className="monthlyGoal"><span><b aria-hidden="true">⚑</b>{reportDateValue.getMonth() + 1}月の目標</span><InlineEditableText value={state.monthlyGoals[monthKey] || ""} placeholder="目標を設定" ariaLabel="月間目標" onChange={(value) => setState((current) => ({ ...current, monthlyGoals: { ...current.monthlyGoals, [monthKey]: value } }))} />{isMonthEnd && <a className="studyReflectionReminder" href={`/study?page=reflection&type=month&date=${reportDate}`}>振り返り</a>}</label><label className="weeklyGoal"><span>今週の目標 <small>{weekLabel}</small></span><InlineEditableText value={state.weeklyGoals[weekKey] || ""} placeholder="目標を設定" ariaLabel="週間目標" onChange={(value) => setState((current) => ({ ...current, weeklyGoals: { ...current.weeklyGoals, [weekKey]: value } }))} /></label></section></header>
-            <nav className="studyJournalWeekDates" aria-label="週の日報">
+            <nav className="studyJournalWeekDates" aria-label="週の日付">
               <button className="studyJournalWeekArrow" type="button" aria-label="前の週へ" onClick={() => moveReportDate(-7)}>‹</button>
               {Array.from({ length: 7 }, (_, offset) => {
                 const day = new Date(weekMonday);
@@ -2135,7 +2168,7 @@ function StudyClientContent({ initialValue, initialSection = "daily", initialDat
                 const isToday = key === todayDate;
                 const weekday = "日月火水木金土"[day.getDay()];
                 return <button key={key} className={isToday ? "studyJournalWeekToday" : undefined} type="button" aria-current={selected ? "date" : undefined}
-                  aria-label={`${isToday ? "今日、" : ""}${day.getFullYear()}年${day.getMonth() + 1}月${day.getDate()}日（${weekday}）の日報`}
+                  aria-label={`${isToday ? "今日、" : ""}${day.getFullYear()}年${day.getMonth() + 1}月${day.getDate()}日（${weekday}）の${dailyTab === "tasks" ? "学習タスク" : "日報"}`}
                   onClick={() => { if (!selected) handleReportDateChange(key); }}>
                   <time dateTime={key}>{day.getMonth() + 1}/{day.getDate()}</time>
                   <small>{weekday}</small>
@@ -2143,99 +2176,119 @@ function StudyClientContent({ initialValue, initialSection = "daily", initialDat
               })}
               <button className="studyJournalWeekArrow" type="button" aria-label="次の週へ" onClick={() => moveReportDate(7)}>›</button>
             </nav>
-            <section className="studyCard studyDailyReportForm studyDailyReportFrame" aria-label="日報">
-              {reportDateControls}
-              {dailyLectureTabs.length > 0 && <div className="studyDailyReportForm studyDailyReportSimple">
-                <header className="studyJournalListHeader">
-                  <JournalLectureTabs lectures={dailyLectureTabs} selectedLectureId={selectedDailyLectureId} onSelectLecture={(id) => { setSelectedDailyLectureId(id); setReportDetailTab("learning"); }} onComplete={completeDailyLecture} onOpenLecture={openDailyLecture} />
-                </header>
-                <div className="studyJournalLecturePanel" id="study-journal-lecture-panel" role="tabpanel" aria-labelledby={`study-journal-lecture-tab-${selectedDailyLectureIndex}`}>
-                  {journalTasksByDay.size > 0 && <div className="studyJournalLectureTaskDays" role="group" aria-label="講義のタスク">
-                    {Array.from(journalTasksByDay, ([daysAfter, tasks]) => {
-                      const dueDate = addDateKey(reportDate, daysAfter);
-                      const validDate = /^\d{4}-\d{2}-\d{2}$/.test(dueDate);
-                      return <Fragment key={daysAfter}>
-                        <span className="studyJournalLectureTaskDay">
-                          {daysAfter === 0 ? "当日" : validDate ? <time dateTime={dueDate}>{dueDate.slice(5).split("-").map(Number).join("/")}</time> : `${daysAfter}日後`}
-                        </span>
-                        <ul className="studyJournalLectureSteps" role="list">
-                          {tasks.map((task) => {
-                            const done = journalLectureRecord?.taskCompletions?.[task.id] === true;
-                            return <li key={task.id}>
-                              <button type="button" aria-pressed={done} onClick={() => toggleJournalLectureTask(task.id)}>
-                                <span className="studyJournalLectureStepCheck" aria-hidden="true">{done ? "✓" : ""}</span>
-                                <span className="studyJournalLectureStepTitle">{task.title}</span>
-                              </button>
-                            </li>;
-                          })}
-                        </ul>
-                      </Fragment>;
-                    })}
-                  </div>}
-
-                  {isUnitReviewTab ? <>
-                    <JournalCardList key={reportDate} addLabel="単元の復習を追加" reorderable
-                      renderForm={canAddUnitReview && state.units.length ? (close) => <JournalReviewForm units={state.units} initialUnitId={lastUnitReviewUnitId} levels={state.understandingLevels} onCancel={close}
-                        onSave={(fields, unit) => { addUnitReview(fields, unit); close(); }} /> : undefined}>
-                      {orderedDailyUnitReviews.map(({ item, index }) => renderJournalReview(item, index, [item.subject, getUnitName(item.unitId)].filter(Boolean).join(" / ")))}
-                    </JournalCardList>
-                    {canAddUnitReview && !state.units.length && <p className="emptyText">復習を追加するには、設定で単元を登録してください。</p>}
-                  </> : <>
-                    {(journalUnitIds.length > 0 || journalLecture) && <div className="studyJournalEntryToolbar">
-                      <div className="studyDailyReportTabs studyJournalUnitTabs" role="group" aria-label="講義の単元">
-                        {journalUnitIds.map((unitId) => {
-                          const unitName = unitId ? getUnitName(unitId) || "単元" : "単元未設定";
-                          const selected = selectedJournalUnitId === unitId;
-                          return <div className="studyJournalUnitTab" key={unitId}>
-                            <button className={selected ? "active" : undefined} type="button" aria-pressed={selected}
-                              onClick={() => setJournalUnitSelection({ lectureKey: journalLectureKey, unitId })}>{unitName}</button>
-                            {selected && (Boolean(unitId && selectedDailyLectureId !== "unlinked") || journalUnitNoteIndices.size > 0) &&
-                              <button className="studyJournalTabActionsTrigger" type="button" aria-label={`${unitName}を編集`}
-                                aria-haspopup="dialog" onClick={() => setEditingJournalUnitKey(journalUnitEditorKey)}>⋯</button>}
-                          </div>;
-                        })}
-                      </div>
-                      {journalLecture && availableJournalUnits.length > 0 && <button className="studyJournalCreateEntry" type="button" onClick={() => setJournalUnitPickerKey(journalLectureKey)}>＋ 単元を追加</button>}
+            <div className="studyDailyReportTabs studyJournalMainTabs" role="tablist" aria-label="日報と学習タスク" onKeyDown={navigateJournalTabs}>
+              {dailyTabs.map(([tab, label]) => <button key={tab} id={`study-daily-tab-${tab}`}
+                type="button" role="tab" className={dailyTab === tab ? "active" : undefined}
+                aria-selected={dailyTab === tab} aria-controls="study-daily-main-panel" tabIndex={dailyTab === tab ? 0 : -1}
+                onClick={() => setDailyTab(tab)}>{label}</button>)}
+            </div>
+            <section className="studyCard studyDailyReportForm studyDailyReportFrame" id="study-daily-main-panel"
+              role="tabpanel" aria-labelledby={`study-daily-tab-${dailyTab}`}>
+              {dailyTab === "tasks" ? <>
+                <h2 className="studyDailyTaskHeading">{reportDateValue.getMonth() + 1}/{reportDateValue.getDate()}の学習タスク</h2>
+                {dailyTaskGroups.length > 0 ? <div className="studyDailyTaskGroups">
+                  {dailyTaskGroups.map(({ sourceDate, lecture, record, tasks }) => <section className="studyDailyTaskGroup" key={`${sourceDate}:${lecture.id}`}>
+                    <header>
+                      <h3>{lecture.subject} {lecture.name}</h3>
+                      {sourceDate !== reportDate && <small><time dateTime={sourceDate}>{displayDate(sourceDate)}</time> 受講</small>}
+                    </header>
+                    <ul className="studyJournalLectureSteps" role="list">
+                      {tasks.map((task) => <li key={task.id}>
+                        <LectureTaskButton task={task} done={record.taskCompletions?.[task.id] === true}
+                          onToggle={() => toggleJournalLectureTask(sourceDate, lecture.id, task.id)} />
+                      </li>)}
+                    </ul>
+                  </section>)}
+                </div> : <p className="emptyText">この日の学習タスクはありません。</p>}
+              </> : <>
+                {reportDateControls}
+                {dailyLectureTabs.length > 0 && <div className="studyDailyReportForm studyDailyReportSimple">
+                  <header className="studyJournalListHeader">
+                    <JournalLectureTabs lectures={dailyLectureTabs} selectedLectureId={selectedDailyLectureId} onSelectLecture={(id) => { setSelectedDailyLectureId(id); setReportDetailTab("learning"); }} onComplete={completeDailyLecture} onOpenLecture={openDailyLecture} />
+                  </header>
+                  <div className="studyJournalLecturePanel" id="study-journal-lecture-panel" role="tabpanel" aria-labelledby={`study-journal-lecture-tab-${selectedDailyLectureIndex}`}>
+                    {journalTasksByDay.size > 0 && <div className="studyJournalLectureTaskDays" role="group" aria-label="講義のタスク">
+                      {Array.from(journalTasksByDay, ([daysAfter, tasks]) => {
+                        const dueDate = addDateKey(reportDate, daysAfter);
+                        const validDate = /^\d{4}-\d{2}-\d{2}$/.test(dueDate);
+                        return <Fragment key={daysAfter}>
+                          <span className="studyJournalLectureTaskDay">
+                            {daysAfter === 0 ? "当日" : validDate ? <time dateTime={dueDate}>{dueDate.slice(5).split("-").map(Number).join("/")}</time> : `${daysAfter}日後`}
+                          </span>
+                          <ul className="studyJournalLectureSteps" role="list">
+                            {journalLecture && tasks.map((task) => <li key={task.id}>
+                              <LectureTaskButton task={task} done={journalLectureRecord?.taskCompletions?.[task.id] === true}
+                                onToggle={() => toggleJournalLectureTask(reportDate, journalLecture.id, task.id)} />
+                            </li>)}
+                          </ul>
+                        </Fragment>;
+                      })}
                     </div>}
-                    {journalUnitPickerKey === journalLectureKey && <JournalUnitPicker units={availableJournalUnits} onAdd={addJournalUnitNote} onClose={() => setJournalUnitPickerKey(null)} />}
-                    {editingJournalUnitKey === journalUnitEditorKey && <JournalUnitPicker
-                      units={journalUnits.filter((unit) => unit.id === selectedJournalUnitId || availableJournalUnits.includes(unit))}
-                      initialUnitId={selectedJournalUnitId} linked={selectedDailyLectureId !== "unlinked"}
-                      onAdd={editJournalUnit} onRemove={removeJournalUnit} onClose={() => setEditingJournalUnitKey(null)} />}
-                    {showJournalUnitContent && <>
-                      <div className="studyJournalEntryToolbar">
-                        <div className="studyDailyReportTabs" role="tablist" aria-label="講義の記録" onKeyDown={navigateJournalTabs}>
-                          {journalEntryTabs.map((tab) => <button
-                            key={tab.type}
-                            id={`study-journal-tab-${tab.type}`}
-                            className={reportDetailTab === tab.type ? "active" : undefined}
-                            type="button"
-                            role="tab"
-                            aria-selected={reportDetailTab === tab.type}
-                            aria-controls="study-journal-entry-panel"
-                            tabIndex={reportDetailTab === tab.type ? 0 : -1}
-                            onClick={() => setReportDetailTab(tab.type)}
-                          >{tab.label}{tab.type !== "learning" && <small className="studyJournalTabCount" aria-label={`${journalEntryCounts[tab.type]}件`}>{journalEntryCounts[tab.type]}</small>}</button>)}
+
+                    {isUnitReviewTab ? <>
+                      <JournalCardList key={reportDate} addLabel="単元の復習を追加" reorderable
+                        renderForm={canAddUnitReview && state.units.length ? (close) => <JournalReviewForm units={state.units} initialUnitId={lastUnitReviewUnitId} levels={state.understandingLevels} onCancel={close}
+                          onSave={(fields, unit) => { addUnitReview(fields, unit); close(); }} /> : undefined}>
+                        {orderedDailyUnitReviews.map(({ item, index }) => renderJournalReview(item, index, [item.subject, getUnitName(item.unitId)].filter(Boolean).join(" / ")))}
+                      </JournalCardList>
+                      {canAddUnitReview && !state.units.length && <p className="emptyText">復習を追加するには、設定で単元を登録してください。</p>}
+                    </> : <>
+                      {(journalUnitIds.length > 0 || journalLecture) && <div className="studyJournalEntryToolbar">
+                        <div className="studyDailyReportTabs studyJournalUnitTabs" role="group" aria-label="講義の単元">
+                          {journalUnitIds.map((unitId) => {
+                            const unitName = unitId ? getUnitName(unitId) || "単元" : "単元未設定";
+                            const selected = selectedJournalUnitId === unitId;
+                            return <div className="studyJournalUnitTab" key={unitId}>
+                              <button className={selected ? "active" : undefined} type="button" aria-pressed={selected}
+                                onClick={() => setJournalUnitSelection({ lectureKey: journalLectureKey, unitId })}>{unitName}</button>
+                              {selected && (Boolean(unitId && selectedDailyLectureId !== "unlinked") || journalUnitNoteIndices.size > 0) &&
+                                <button className="studyJournalTabActionsTrigger" type="button" aria-label={`${unitName}を編集`}
+                                  aria-haspopup="dialog" onClick={() => setEditingJournalUnitKey(journalUnitEditorKey)}>⋯</button>}
+                            </div>;
+                          })}
                         </div>
-                      </div>
-                      <div id="study-journal-entry-panel" role="tabpanel" aria-labelledby={`study-journal-tab-${reportDetailTab}`}>
-                        {reportDetailTab === "learning" && <div className="studyJournalEntries" key={`${journalLectureKey}:${selectedJournalUnitId}`}>
-                          {dailyEntries.map((entry) => entry.type === "learning" && <JournalUnitNote
-                            key={`${entry.createdAt}-${entry.index}`}
-                            item={entry.item}
-                            unitName={getUnitName(entry.item.unitId)}
-                            onSave={(fields) => setReportLearnedItems((current) => current.map((item, index) => index === entry.index ? { ...item, ...fields } : item))}
-                          />)}
-                        </div>}
-                        {reportDetailTab === "review" && <JournalCardList key={`review:${journalLectureKey}:${selectedJournalUnitId}`} addLabel="復習を追加" reorderable
-                          renderForm={canAddJournalEntry ? (close) => <JournalReviewForm levels={state.understandingLevels} onCancel={close} onSave={(fields) => { addJournalReview(fields); close(); }} /> : undefined}>
-                          {dailyEntries.map((entry) => entry.type === "review" && renderJournalReview(entry.item, entry.index))}
-                        </JournalCardList>}
-                      </div>
+                        {journalLecture && availableJournalUnits.length > 0 && <button className="studyJournalCreateEntry" type="button" onClick={() => setJournalUnitPickerKey(journalLectureKey)}>＋ 単元を追加</button>}
+                      </div>}
+                      {journalUnitPickerKey === journalLectureKey && <JournalUnitPicker units={availableJournalUnits} onAdd={addJournalUnitNote} onClose={() => setJournalUnitPickerKey(null)} />}
+                      {editingJournalUnitKey === journalUnitEditorKey && <JournalUnitPicker
+                        units={journalUnits.filter((unit) => unit.id === selectedJournalUnitId || availableJournalUnits.includes(unit))}
+                        initialUnitId={selectedJournalUnitId} linked={selectedDailyLectureId !== "unlinked"}
+                        onAdd={editJournalUnit} onRemove={removeJournalUnit} onClose={() => setEditingJournalUnitKey(null)} />}
+                      {showJournalUnitContent && <>
+                        <div className="studyJournalEntryToolbar">
+                          <div className="studyDailyReportTabs" role="tablist" aria-label="講義の記録" onKeyDown={navigateJournalTabs}>
+                            {journalEntryTabs.map((tab) => <button
+                              key={tab.type}
+                              id={`study-journal-tab-${tab.type}`}
+                              className={reportDetailTab === tab.type ? "active" : undefined}
+                              type="button"
+                              role="tab"
+                              aria-selected={reportDetailTab === tab.type}
+                              aria-controls="study-journal-entry-panel"
+                              tabIndex={reportDetailTab === tab.type ? 0 : -1}
+                              onClick={() => setReportDetailTab(tab.type)}
+                            >{tab.label}{tab.type !== "learning" && <small className="studyJournalTabCount" aria-label={`${journalEntryCounts[tab.type]}件`}>{journalEntryCounts[tab.type]}</small>}</button>)}
+                          </div>
+                        </div>
+                        <div id="study-journal-entry-panel" role="tabpanel" aria-labelledby={`study-journal-tab-${reportDetailTab}`}>
+                          {reportDetailTab === "learning" && <div className="studyJournalEntries" key={`${journalLectureKey}:${selectedJournalUnitId}`}>
+                            {dailyEntries.map((entry) => entry.type === "learning" && <JournalUnitNote
+                              key={`${entry.createdAt}-${entry.index}`}
+                              item={entry.item}
+                              unitName={getUnitName(entry.item.unitId)}
+                              onSave={(fields) => setReportLearnedItems((current) => current.map((item, index) => index === entry.index ? { ...item, ...fields } : item))}
+                            />)}
+                          </div>}
+                          {reportDetailTab === "review" && <JournalCardList key={`review:${journalLectureKey}:${selectedJournalUnitId}`} addLabel="復習を追加" reorderable
+                            renderForm={canAddJournalEntry ? (close) => <JournalReviewForm levels={state.understandingLevels} onCancel={close} onSave={(fields) => { addJournalReview(fields); close(); }} /> : undefined}>
+                            {dailyEntries.map((entry) => entry.type === "review" && renderJournalReview(entry.item, entry.index))}
+                          </JournalCardList>}
+                        </div>
+                      </>}
                     </>}
-                  </>}
-                </div>
-              </div>}
+                  </div>
+                </div>}
+              </>}
             </section>
           </section>
         )}
