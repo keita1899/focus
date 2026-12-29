@@ -243,6 +243,9 @@ const initialState: PlannerState = {
 
 function VisionPanel({ vision, editing, onEdit, onChange, onConfirm }: { vision: Vision; editing: boolean; onEdit: () => void; onChange: (value: Vision) => void; onConfirm?: () => void }) {
   const circledNumbers = ["①", "②", "③", "④", "⑤"];
+  const futureRows = vision.future.split(/\r?\n/);
+  const futureItems = futureRows.map((item) => item.trim()).filter(Boolean);
+  const updateFuture = (rows: string[]) => onChange({ ...vision, future: rows.join("\n") });
   const examDate = (value: string) => new Intl.DateTimeFormat("ja-JP", { year: "numeric", month: "long", day: "numeric", weekday: "short" }).format(new Date(`${value}T00:00:00`));
   const daysUntil = (value: string) => { const today = new Date(); today.setHours(0, 0, 0, 0); const remaining = Math.ceil((new Date(`${value}T00:00:00`).getTime() - today.getTime()) / 86_400_000); return remaining >= 0 ? `あと${remaining.toLocaleString()}日` : `${Math.abs(remaining).toLocaleString()}日前`; };
   if (editing) return <section className="visionPanel"><header><h2>ビジョン</h2><button type="button" onClick={onEdit}>表示に戻る</button></header><div className="visionForm">
@@ -250,11 +253,20 @@ function VisionPanel({ vision, editing, onEdit, onChange, onConfirm }: { vision:
     <div className="visionExamRow"><label>短答式試験<input type="date" value={vision.shortExamMonth} onChange={(event) => onChange({ ...vision, shortExamMonth: event.currentTarget.value })} /></label><label>論文式試験<input type="date" value={vision.essayExamMonth} onChange={(event) => onChange({ ...vision, essayExamMonth: event.currentTarget.value })} /></label></div>
     <fieldset><legend>会計士になれたら手に入るもの</legend>{vision.reasons.map((reason, index) => <label key={index}><span>{circledNumbers[index]}</span><textarea value={reason} onChange={(event) => onChange({ ...vision, reasons: vision.reasons.map((item, itemIndex) => itemIndex === index ? event.currentTarget.value : item) })} /></label>)}</fieldset>
     <fieldset><legend>5つのルール</legend>{vision.rules.map((rule, index) => <label key={index}><span>{circledNumbers[index]}</span><textarea value={rule} onChange={(event) => onChange({ ...vision, rules: vision.rules.map((item, itemIndex) => itemIndex === index ? event.currentTarget.value : item) })} /></label>)}</fieldset>
-    <label>実現したい未来<textarea className="visionAutoResizeTextarea" rows={1} value={vision.future} ref={(textarea) => { if (textarea) resizeVisionTextarea(textarea); }} onInput={(event) => resizeVisionTextarea(event.currentTarget)} onChange={(event) => onChange({ ...vision, future: event.currentTarget.value })} /></label>
+    <fieldset className="visionFutureFields">
+      <legend>実現したい未来</legend>
+      {futureRows.map((item, index) => <div className="visionFutureRow" key={index}>
+        <input type="text" value={item} aria-label={`実現したい未来 ${index + 1}`}
+          onChange={(event) => updateFuture(futureRows.map((row, rowIndex) => rowIndex === index ? event.currentTarget.value : row))} />
+        <button type="button" aria-label={`実現したい未来 ${index + 1}を削除`}
+          onClick={() => updateFuture(futureRows.filter((_, rowIndex) => rowIndex !== index))}>×</button>
+      </div>)}
+      <button type="button" onClick={() => updateFuture([...futureRows, ""])}>＋ 項目を追加</button>
+    </fieldset>
     <label className="visionTimeField">毎日表示する時間<input type="time" value={vision.showAfterTime} onChange={(event) => onChange({ ...vision, showAfterTime: event.currentTarget.value })} /></label>
   </div></section>;
   const text = (value: string) => value.trim() || "未設定";
-  return <section className="visionPanel visionDisplay"><header><h2>ビジョン</h2><button type="button" onClick={onEdit}>編集</button></header><section className="visionGoal"><h3>目標</h3><p>{text(vision.goal)}</p></section><div className="visionExamRow visionExamDisplay"><section><h3>短答式試験</h3><p>{examDate(vision.shortExamMonth)}</p><strong>{daysUntil(vision.shortExamMonth)}</strong></section><section><h3>論文式試験</h3><p>{examDate(vision.essayExamMonth)}</p><strong>{daysUntil(vision.essayExamMonth)}</strong></section></div><section><h3>会計士になれたら手に入るもの</h3><ul className="visionNumberedList">{vision.reasons.map((reason, index) => <li key={index}><span>{circledNumbers[index]}</span>{text(reason)}</li>)}</ul></section><section><h3>5つのルール</h3><ul className="visionNumberedList">{vision.rules.map((rule, index) => <li key={index}><span>{circledNumbers[index]}</span>{text(rule)}</li>)}</ul></section><section className="visionFuture"><h3>実現したい未来</h3><p>{text(vision.future)}</p></section>{onConfirm && <button className="visionConfirmButton" type="button" onClick={onConfirm}>確認した</button>}</section>;
+  return <section className="visionPanel visionDisplay"><header><h2>ビジョン</h2><button type="button" onClick={onEdit}>編集</button></header><section className="visionGoal"><h3>目標</h3><p>{text(vision.goal)}</p></section><div className="visionExamRow visionExamDisplay"><section><h3>短答式試験</h3><p>{examDate(vision.shortExamMonth)}</p><strong>{daysUntil(vision.shortExamMonth)}</strong></section><section><h3>論文式試験</h3><p>{examDate(vision.essayExamMonth)}</p><strong>{daysUntil(vision.essayExamMonth)}</strong></section></div><section><h3>会計士になれたら手に入るもの</h3><ul className="visionNumberedList">{vision.reasons.map((reason, index) => <li key={index}><span>{circledNumbers[index]}</span>{text(reason)}</li>)}</ul></section><section><h3>5つのルール</h3><ul className="visionNumberedList">{vision.rules.map((rule, index) => <li key={index}><span>{circledNumbers[index]}</span>{text(rule)}</li>)}</ul></section><section className="visionFuture"><h3>実現したい未来</h3>{futureItems.length > 0 ? <ul>{futureItems.map((item, index) => <li key={index}>{item}</li>)}</ul> : <p>未設定</p>}</section>{onConfirm && <button className="visionConfirmButton" type="button" onClick={onConfirm}>確認した</button>}</section>;
 }
 
 function getAchievementYearLabel(offset: number) {
