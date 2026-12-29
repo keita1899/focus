@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useState } from "react";
+import { StudyDeleteButton } from "./StudyDeleteConfirmation";
 import { nextStudyRounds } from "../lib/study-rounds";
 
 const drillKinds = {
@@ -49,6 +50,16 @@ function groupDrillsBySubject(items: StudyDrill[]) {
   }
   for (const rounds of subjects.values()) rounds.sort((left, right) => left.round - right.round);
   return subjects;
+}
+
+function DrillActionIcon({ action }: { action: "edit" | "delete" }) {
+  return <svg aria-hidden="true" viewBox="0 0 24 24">
+    <path d={action === "edit" ? "m4 16-1 5 5-1L20 8l-4-4L4 16Zm10-10 4 4" : "M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"} />
+  </svg>;
+}
+
+function createEmptyMistake(): DrillMistake {
+  return { id: crypto.randomUUID(), problem: "", mistake: "", reason: "", action: "" };
 }
 
 export function StudyDrillMaster({ drills, subjects, onAdd, onSave, onRemove }: {
@@ -116,17 +127,18 @@ export function StudyDrillMaster({ drills, subjects, onAdd, onSave, onRemove }: 
           <div className="studyDrillActions">
             <button className="studyDrillIconButton" type="button" title="編集" aria-label={`第${item.round}回 ${item.subject}を編集`}
               onClick={() => { setEditingId(item.id); setError(""); }}>
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16-1 5 5-1L20 8l-4-4L4 16Zm10-10 4 4" /></svg>
+              <DrillActionIcon action="edit" />
             </button>
-            <button className="studyDrillIconButton" type="button" title="削除" aria-label={`第${item.round}回 ${item.subject}を削除`} onClick={() => {
-              const hasRecord = item.result || item.heldOn || item.completedReviews?.length || item.reflection?.trim();
-              if (!window.confirm(hasRecord ? "答練と保存した記録を削除しますか？" : "この答練を削除しますか？")) return;
-              onRemove(item.id);
-              if (editingId === item.id) setEditingId("");
-              setError("");
-            }}>
-              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" /></svg>
-            </button>
+            <StudyDeleteButton className="studyDrillIconButton" title="削除" aria-label={`第${item.round}回 ${item.subject}を削除`}
+              message={item.result || item.heldOn || item.completedReviews?.length || item.reflection?.trim()
+                ? "答練と保存した記録を削除しますか？" : "この答練を削除しますか？"}
+              onDelete={() => {
+                onRemove(item.id);
+                if (editingId === item.id) setEditingId("");
+                setError("");
+              }}>
+              <DrillActionIcon action="delete" />
+            </StudyDeleteButton>
           </div>
         </div>)}
         {editing ? <form className="studyDrillMasterForm" key={editing.id} onSubmit={saveDrill} onChange={() => setError("")}>
@@ -161,12 +173,13 @@ function scoreLabel({ score, maxScore }: DrillResult) {
   return maxScore === null ? `${score}点` : `${score} / ${maxScore}点`;
 }
 
-function DrillResultEditor({ result, onSave, onCancel }: {
+function DrillResultEditor({ result, initialMistake, onSave, onCancel }: {
   result?: DrillResult;
+  initialMistake?: DrillMistake;
   onSave: (result: DrillResult) => void;
   onCancel: () => void;
 }) {
-  const [mistakes, setMistakes] = useState(result?.mistakes ?? []);
+  const [mistakes, setMistakes] = useState(() => [...(result?.mistakes ?? []), ...(initialMistake ? [initialMistake] : [])]);
   const [error, setError] = useState("");
 
   function updateMistake(id: string, field: keyof Omit<DrillMistake, "id">, value: string) {
@@ -196,17 +209,18 @@ function DrillResultEditor({ result, onSave, onCancel }: {
       <label>満点（任意）<input name="maxScore" type="number" min="0" step="any" defaultValue={result?.maxScore ?? ""} /></label>
     </div>
     <h3>間違えた問題</h3>
+    {mistakes.length === 0 && <p className="emptyText">記録された問題はありません。</p>}
     {mistakes.map((item, index) => <fieldset className="studyDrillMistake" key={item.id}>
       <legend>間違えた問題 {index + 1}</legend>
       <div className="studyDrillProblemField">
         <label>問題番号<input required value={item.problem} onChange={(event) => updateMistake(item.id, "problem", event.currentTarget.value)} placeholder="例：問2（3）" /></label>
-        <button type="button" aria-label={`間違えた問題 ${index + 1}を削除`} onClick={() => setMistakes((current) => current.filter((entry) => entry.id !== item.id))}>削除</button>
+        <StudyDeleteButton aria-label={`間違えた問題 ${index + 1}を削除`} message="この問題の記録を削除しますか？" onDelete={() => setMistakes((current) => current.filter((entry) => entry.id !== item.id))}>削除</StudyDeleteButton>
       </div>
       {mistakeFields.map(([field, label]) => <label key={field}>{label}<textarea rows={2} value={item[field]} onChange={(event) => updateMistake(item.id, field, event.currentTarget.value)} /></label>)}
     </fieldset>)}
     <button className="studyDrillAddProblem" type="button" onClick={() => {
-      const id = crypto.randomUUID();
-      setMistakes((current) => [...current, { id, problem: "", mistake: "", reason: "", action: "" }]);
+      const item = createEmptyMistake();
+      setMistakes((current) => [...current, item]);
     }}>＋ 問題を追加</button>
     {error && <p className="studyDrillError" role="alert">{error}</p>}
     <div className="studyDrillActions">
@@ -223,6 +237,11 @@ export function StudyDrillsPage({ drills, onChange }: {
   const [kind, setKind] = useState<DrillKind>(() => kindOptions.find((option) => drills.some((item) => item.kind === option)) ?? "check");
   const [selectedId, setSelectedId] = useState("");
   const [editing, setEditing] = useState(false);
+  const [initialMistake, setInitialMistake] = useState<DrillMistake>();
+  function closeEditor() {
+    setEditing(false);
+    setInitialMistake(undefined);
+  }
   const visibleDrills = drills.filter((item) => item.kind === kind);
   const selected = visibleDrills.find((item) => item.id === selectedId);
   const completedReviews = selected?.completedReviews ?? [];
@@ -233,7 +252,7 @@ export function StudyDrillsPage({ drills, onChange }: {
       if (kind === nextKind) return;
       setKind(nextKind);
       setSelectedId("");
-      setEditing(false);
+      closeEditor();
     }} />
     {visibleDrills.length === 0 ? <p className="emptyText">設定の「答練」で科目を選び、{drillKinds[kind]}の回を作成してください。</p> :
       <div className="studyDrillLayout">
@@ -243,6 +262,7 @@ export function StudyDrillsPage({ drills, onChange }: {
             <ul>{rounds.map((item) => <li key={item.id}><button type="button" aria-pressed={selectedId === item.id} onClick={() => {
               if (selectedId === item.id) return;
               setSelectedId(item.id);
+              setInitialMistake(undefined);
               setEditing(!item.result);
             }}><span>第{item.round}回</span><small>{item.result ? scoreLabel(item.result) : "未記録"}</small></button></li>)}</ul>
           </details>)}
@@ -250,8 +270,21 @@ export function StudyDrillsPage({ drills, onChange }: {
         <div className="studyDrillDetail">
           {!selected ? <p className="emptyText">記録する答練を選択してください。</p> : <>
             <header>
-              <h2>{selected.subject} 第{selected.round}回</h2>
-              {!editing && <button type="button" onClick={() => setEditing(true)}>{selected.result ? "編集" : "結果を記録"}</button>}
+              <div className="studyDrillTitle">
+                <h2>{selected.subject} 第{selected.round}回</h2>
+                {selected.result && <span className="studyDrillScore">{scoreLabel(selected.result)}</span>}
+              </div>
+              {!editing && <div className="studyDrillActions">
+                {selected.result ? <>
+                  <button className="studyDrillIconButton" type="button" title="編集" aria-label="答練の結果を編集" onClick={() => setEditing(true)}>
+                    <DrillActionIcon action="edit" />
+                  </button>
+                  <StudyDeleteButton className="studyDrillIconButton" title="削除" aria-label="答練の結果を削除"
+                    message="得点と間違えた問題の記録を削除しますか？" onDelete={() => onChange(selected.id, { result: undefined })}>
+                    <DrillActionIcon action="delete" />
+                  </StudyDeleteButton>
+                </> : <button type="button" onClick={() => setEditing(true)}>結果を記録</button>}
+              </div>}
             </header>
             <div className="studyDrillProgress">
               <label>実施日<input type="date" value={selected.heldOn ?? ""} onChange={(event) => onChange(selected.id, { heldOn: event.currentTarget.value || undefined })} /></label>
@@ -269,19 +302,19 @@ export function StudyDrillsPage({ drills, onChange }: {
               <textarea rows={3} value={typeof selected.reflection === "string" ? selected.reflection : ""}
                 onChange={(event) => onChange(selected.id, { reflection: event.currentTarget.value })} />
             </label>
-            {editing ? <DrillResultEditor key={selected.id} result={selected.result} onCancel={() => setEditing(false)} onSave={(result) => {
+            {editing ? <DrillResultEditor key={selected.id} result={selected.result} initialMistake={initialMistake} onCancel={closeEditor} onSave={(result) => {
               onChange(selected.id, { result });
-              setEditing(false);
-            }} /> : selected.result && <>
-              <p className="studyDrillScore">{scoreLabel(selected.result)}</p>
+              closeEditor();
+            }} /> : <>
               <h3>間違えた問題</h3>
-              {selected.result.mistakes.length ? selected.result.mistakes.map((item) => <article className="studyDrillMistake" key={item.id}>
+              {selected.result?.mistakes.length ? selected.result.mistakes.map((item) => <article className="studyDrillMistake" key={item.id}>
                 <h4>{item.problem}</h4>
                 <dl>{mistakeFields.map(([field, label]) => <div key={field}><dt>{label}</dt><dd>{item[field] || "未入力"}</dd></div>)}</dl>
               </article>) : <p className="emptyText">記録された問題はありません。</p>}
-              <div className="studyDrillActions"><button type="button" onClick={() => {
-                if (window.confirm("得点と間違えた問題の記録を削除しますか？")) onChange(selected.id, { result: undefined });
-              }}>記録を削除</button></div>
+              <button className="studyDrillAddProblem" type="button" onClick={() => {
+                setInitialMistake(createEmptyMistake());
+                setEditing(true);
+              }}>＋ 問題を追加</button>
             </>}
           </>}
         </div>

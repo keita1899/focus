@@ -283,7 +283,7 @@ body:has(.studyShell) .topbar { color: var(--ink); }
 .studyJournalLecturePanel { display: grid; gap: 14px; min-width: 0; }
 .studyDailyLectureActions { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; margin-left: auto; }
 .studyDailyLectureActions button { min-height: 32px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--accent-strong); padding: 0 11px; font-weight: 900; }
-.studyJournalCreateEntry { min-height: 32px; border: 0; border-radius: 8px; background: #3159a7; color: white; padding: 0 11px; font-weight: 900; }
+.studyJournalCreateEntry { min-height: 32px; border: 1px solid #bad8c6; border-radius: 8px; background: #e7f4ed; color: #246244; padding: 0 11px; font-weight: 900; }
 .studyJournalCreateEntry { margin-left: auto; }
 .studyJournalUnitActions { position: absolute; top: 9px; right: 10px; display: flex; align-items: center; gap: 4px; }
 .studyJournalUnitTitle { padding-right: 32px; font-size: 1.15rem; }
@@ -529,6 +529,11 @@ article.reviewMissingContent::after { content: "内容未入力"; border: 1px so
 .studyReportEntryModal > label:has(select[name="understandingLevelId"]), .studyReportEntryModal > .studyReportProblemReference:has(select[name="understandingLevelId"]) { order: 90; }
 .studyReportEntryModal > .studyReportModalActions { order: 100; }
 .studyReportModalActions button { min-height: 38px; border: 1px solid var(--line); border-radius: 8px; background: white; color: var(--ink); padding: 0 14px; font-weight: 900; }
+.studyDeleteDialog { width: min(420px, calc(100% - 32px)); margin: auto; padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: white; color: var(--ink); }
+.studyDeleteDialog::backdrop { background: rgba(19, 31, 57, .52); }
+.studyDeleteDialog h2 { margin: 0; font-size: 1.1rem; }
+.studyDeleteDialog p { margin: 10px 0 18px; }
+.studyDeleteDialog .studyDeleteConfirm { border-color: #a33333; background: #a33333; color: white; }
 .studyReportModalActions .studyLectureEditDelete { margin-right: auto; color: var(--danger); }
 .studyReportModalActions button[type="submit"] { border-color: #3159a7; background: #3159a7; color: white; }
 .studyReportResolved { display: flex !important; grid-template-columns: none !important; align-items: center; gap: 7px !important; }
@@ -848,7 +853,8 @@ article.reviewMissingContent::after { content: "内容未入力"; border: 1px so
 .studyDrillProgress legend { color: var(--muted); font-weight: 800; }
 .studyDrillProgress fieldset label { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
 .studyDrillProgress input[type="checkbox"] { accent-color: #3159a7; }
-.studyDrillDetail .studyDrillScore { margin: 0; color: var(--accent-strong); font-size: 1.7rem; font-weight: 900; }
+.studyDrillTitle { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.studyDrillDetail .studyDrillScore { color: var(--accent-strong); font-size: 1.15rem; font-weight: 900; white-space: nowrap; }
 .studyDrillMistake { display: grid; gap: 10px; min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
 .studyDrillMistake legend { padding-inline: 5px; font-weight: 800; }
 .studyDrillMistake dl { display: grid; gap: 8px; margin: 0; }
