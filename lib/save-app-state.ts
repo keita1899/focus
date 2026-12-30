@@ -33,6 +33,7 @@ export function saveAppState(
   name: string,
   sync?: (tx: Prisma.TransactionClient, userId: string, previous: SavedState, next: SavedState) => Promise<void>,
   normalize?: (value: SavedState) => unknown,
+  applyChanges = applyStateChanges,
 ) {
   return async (request: Request) => {
     const userId = await getUserId();
@@ -51,7 +52,7 @@ export function saveAppState(
       const saved = await tx.appState.findUnique({ where: { key }, select: { value: true } });
       const raw: SavedState = saved ? JSON.parse(saved.value) : {};
       const previous: SavedState = normalize ? JSON.parse(JSON.stringify(normalize(raw))) : raw;
-      const next = applyStateChanges(previous, changes);
+      const next = applyChanges(previous, changes);
       const value = JSON.stringify(next);
       if (value === saved?.value || changes.length === 0) return;
       await tx.appState.upsert({ where: { key }, create: { key, userId, value }, update: { value } });

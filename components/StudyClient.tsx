@@ -1522,7 +1522,7 @@ function StudyClientContent({ initialValue, initialSection = "daily", initialDat
     const createdAt = reportEntryIndex === null ? new Date().toISOString() : (reportEntryModal === "learning" ? reportLearnedItems[reportEntryIndex]?.createdAt : reportEntryModal === "review" ? reportReviewItems[reportEntryIndex]?.createdAt : reportEntryModal === "doubts" ? reportDoubtItems[reportEntryIndex]?.createdAt : reportMistakeItems[reportEntryIndex]?.createdAt) || new Date().toISOString();
     if (reportEntryModal === "learning" && isUnitEntry) {
       if (!lectureId || !state.units.some((unit) => unit.id === unitId && unit.subject === subject)) return;
-      const entry: ReportLearned = { kind: "unit", subject, unitId, lectureId, createdAt, oneLineSummary: editingLearning?.oneLineSummary, text: String(form.get("text") || "").trim() };
+      const entry: ReportLearned = { id: editingLearning?.id ?? crypto.randomUUID(), kind: "unit", subject, unitId, lectureId, createdAt, oneLineSummary: editingLearning?.oneLineSummary, text: String(form.get("text") || "").trim() };
       setReportLearnedItems((current) => reportEntryIndex === null
         ? [...current.filter((item) => item.lectureId || item.subject || item.text), entry]
         : current.map((item, index) => index === reportEntryIndex ? entry : item));
@@ -1539,6 +1539,7 @@ function StudyClientContent({ initialValue, initialSection = "daily", initialDat
         return;
       }
       const entry: ReportLearned = {
+        id: editingLearning?.id ?? crypto.randomUUID(),
         subject, unitId: editingLearning?.unitId, lectureId, createdAt, title: editingLearning?.title || "",
         oneLineSummary: editingLearning?.oneLineSummary,
         text: String(form.get("text") ?? editingLearning?.text ?? "").trim(),
@@ -1591,7 +1592,7 @@ function StudyClientContent({ initialValue, initialSection = "daily", initialDat
       const text = String(form.get("text") || "").trim();
       const cue = String(form.get("cue") || "").trim();
       if (!cue && !text) return;
-      const entry: ReportReview = { subject, unitId, lectureId: editingReview?.unitReview ? undefined : lectureId, unitReview: editingReview?.unitReview, createdAt, unitOrder: editingReview?.unitId === unitId ? editingReview?.unitOrder : undefined, understandingLevelId: String(form.get("understandingLevelId") || ""), cue, text, completedTimingKeys: editingReview?.completedTimingKeys || [] };
+      const entry: ReportReview = { id: editingReview?.id ?? crypto.randomUUID(), subject, unitId, lectureId: editingReview?.unitReview ? undefined : lectureId, unitReview: editingReview?.unitReview, createdAt, unitOrder: editingReview?.unitId === unitId ? editingReview?.unitOrder : undefined, understandingLevelId: String(form.get("understandingLevelId") || ""), cue, text, completedTimingKeys: editingReview?.completedTimingKeys || [] };
       if (reportEntryIndex === null) {
         pendingReviewScroll.current = createdAt;
         if (section === "review") {
@@ -1922,7 +1923,7 @@ function StudyClientContent({ initialValue, initialSection = "daily", initialDat
   const addJournalUnitNote = (unitId: string) => {
     if (!journalLecture || !availableJournalUnits.some((unit) => unit.id === unitId)) return;
     const item: ReportLearned = {
-      kind: "unit", lectureId: journalLecture.id, subject: journalLecture.subject, unitId,
+      id: crypto.randomUUID(), kind: "unit", lectureId: journalLecture.id, subject: journalLecture.subject, unitId,
       text: "", createdAt: new Date().toISOString(),
     };
     setReportLearnedItems((current) => [...current, item]);
@@ -1933,7 +1934,7 @@ function StudyClientContent({ initialValue, initialSection = "daily", initialDat
   const addJournalReview = (fields: ReviewFields) => {
     if (!journalLecture || !selectedJournalUnitId) return;
     const createdAt = now();
-    const item: ReportReview = { ...fields, lectureId: journalLecture.id, subject: journalLecture.subject, unitId: selectedJournalUnitId, createdAt };
+    const item: ReportReview = { ...fields, id: crypto.randomUUID(), lectureId: journalLecture.id, subject: journalLecture.subject, unitId: selectedJournalUnitId, createdAt };
     pendingReviewScroll.current = createdAt;
     setReportReviewItems((current) => [...current, item]);
   };
@@ -1943,7 +1944,7 @@ function StudyClientContent({ initialValue, initialSection = "daily", initialDat
     setLastUnitReviewUnitId(unit.id);
     const registrationDate = date();
     const createdAt = now();
-    const item: ReportReview = { ...fields, unitReview: true, unitId: unit.id, subject: unit.subject, createdAt };
+    const item: ReportReview = { ...fields, id: crypto.randomUUID(), unitReview: true, unitId: unit.id, subject: unit.subject, createdAt };
     pendingReviewScroll.current = createdAt;
     if (reportDate !== registrationDate) {
       handleReportDateChange(registrationDate);

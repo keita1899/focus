@@ -1,7 +1,7 @@
 export type JournalRow = { id: string; debitAccount: string; debitAmount: string; creditAccount: string; creditAmount: string };
 export type ReportDoubt = { subject?: string; unitId?: string; lectureId?: string; createdAt?: string; question: string; answer: string; resolved: boolean };
-export type ReportLearned = { subject: string; unitId?: string; lectureId?: string; createdAt?: string; title?: string; oneLineSummary?: string; text: string; kind?: "unit"; completed?: boolean; taskCompletions?: Record<string, boolean>; completedTimingKeys?: string[]; understandingLevelId?: string };
-export type ReportReview = { subject: string; unitReview?: true; unitId?: string; unitOrder?: number; lectureId?: string; createdAt?: string; understandingLevelId?: string; cue?: string; text: string; completedTimingKeys?: string[] };
+export type ReportLearned = { id?: string; subject: string; unitId?: string; lectureId?: string; createdAt?: string; title?: string; oneLineSummary?: string; text: string; kind?: "unit"; completed?: boolean; taskCompletions?: Record<string, boolean>; completedTimingKeys?: string[]; understandingLevelId?: string };
+export type ReportReview = { id?: string; subject: string; unitReview?: true; unitId?: string; unitOrder?: number; lectureId?: string; createdAt?: string; understandingLevelId?: string; cue?: string; text: string; completedTimingKeys?: string[] };
 export type ReportMistake = { subject?: string; unitId?: string; lectureId?: string; createdAt?: string; material?: string; page?: string; reason?: string; reasonDetail?: string; understandingLevelId?: string; answerMode?: "text" | "journal"; answerJournalRows?: JournalRow[]; question: string; answer: string };
 export type DailyReport = { date: string; learned: string; learnedItems: ReportLearned[]; minutes: number; hours: number; reviewItems: ReportReview[]; doubtItems: ReportDoubt[]; mistakeItems: ReportMistake[]; memo: string };
 
@@ -23,10 +23,11 @@ function recordFields(value: Record<string, unknown>) {
   };
 }
 
-function normalizeLearned(value: unknown): ReportLearned {
+function normalizeLearned(value: unknown, legacyId: string): ReportLearned {
   const item = object(value);
   return {
     ...item,
+    id: string(item.id) || legacyId,
     ...recordFields(item),
     title: string(item.title),
     oneLineSummary: optionalString(item.oneLineSummary),
@@ -35,18 +36,23 @@ function normalizeLearned(value: unknown): ReportLearned {
     completed: typeof item.completed === "boolean" ? item.completed : undefined,
     taskCompletions: item.taskCompletions && typeof item.taskCompletions === "object" && !Array.isArray(item.taskCompletions)
       ? Object.fromEntries(Object.entries(object(item.taskCompletions)).filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean"))
-      : undefined,
+      : {},
     completedTimingKeys: strings(item.completedTimingKeys),
     understandingLevelId: optionalString(item.understandingLevelId),
   };
 }
 
-function normalizeReview(value: unknown): ReportReview | undefined {
+function hasRecordData(value: unknown) {
+  return Object.values(object(value)).some((field) => Array.isArray(field) ? field.length > 0 : Boolean(field) || field === 0);
+}
+
+function normalizeReview(value: unknown, legacyId: string): ReportReview | undefined {
   const item = typeof value === "string" ? { text: value } : object(value);
   // Older journal forms used an empty row as an editing placeholder. It is not a saved review.
-  if (!Object.values(item).some((field) => Array.isArray(field) ? field.length > 0 : Boolean(field) || field === 0)) return undefined;
+  if (!hasRecordData(item)) return undefined;
   return {
     ...item,
+    id: string(item.id) || legacyId,
     ...recordFields(item),
     unitReview: item.unitReview === true ? true : undefined,
     unitOrder: typeof item.unitOrder === "number" && Number.isSafeInteger(item.unitOrder) && item.unitOrder >= 0 ? item.unitOrder : undefined,
@@ -78,23 +84,28 @@ function normalizeMistake(value: unknown): ReportMistake {
   };
 }
 
+export function emptyStudyReport(date: string): DailyReport {
+  return { date, learned: "", learnedItems: [], minutes: 0, hours: 0, reviewItems: [], doubtItems: [], mistakeItems: [], memo: "" };
+}
+
 export function normalizeStudyReports(value: unknown): DailyReport[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((entry) => {
     const item = object(entry);
     if (typeof item.date !== "string") return [];
+    const date = item.date.slice(0, 10);
     const learned = string(item.learned);
     const minutes = nonnegative(item.minutes);
     return [{
       ...item,
-      date: item.date.slice(0, 10),
+      date,
       learned,
-      learnedItems: (Array.isArray(item.learnedItems) ? item.learnedItems : [{ text: learned }]).map(normalizeLearned),
+      learnedItems: (Array.isArray(item.learnedItems) ? item.learnedItems : [{ text: learned }]).filter(hasRecordData).map((note, index) => normalizeLearned(note, `legacy-learning-${date}-${index}`)),
       minutes,
       hours: nonnegative(item.hours, minutes / 60),
-      reviewItems: Array.isArray(item.reviewItems) ? item.reviewItems.map(normalizeReview).filter((review) => review !== undefined) : [],
-      doubtItems: (Array.isArray(item.doubtItems) ? item.doubtItems : [{}]).map(normalizeDoubt),
-      mistakeItems: (Array.isArray(item.mistakeItems) ? item.mistakeItems : [{}]).map(normalizeMistake),
+      reviewItems: Array.isArray(item.reviewItems) ? item.reviewItems.map((review, index) => normalizeReview(review, `legacy-review-${date}-${index}`)).filter((review) => review !== undefined) : [],
+      doubtItems: Array.isArray(item.doubtItems) ? item.doubtItems.filter((value) => typeof value === "string" ? Boolean(value) : hasRecordData(value)).map(normalizeDoubt) : [],
+      mistakeItems: Array.isArray(item.mistakeItems) ? item.mistakeItems.filter((value) => typeof value === "string" ? Boolean(value) : hasRecordData(value)).map(normalizeMistake) : [],
       memo: string(item.memo),
     }];
   });
